@@ -5,10 +5,10 @@ abstract final class AppConfig {
   /// Used only if the native side cannot report the installed version.
   static const fallbackVersion = '1.0.0';
 
-  /// Replace OWNER with your GitHub username / organisation.
-  /// While this is still 'OWNER' the in-app update check is disabled.
-  static const repoOwner = 'OWNER';
-  static const repoName = 'nexbyte';
+  /// GitHub repository that publishes the releases.
+  /// While repoOwner is still 'OWNER' the in-app update check is disabled.
+  static const repoOwner = 'pabitra-senpai';
+  static const repoName = 'Nexbyte';
 
   static const repoUrl = 'https://github.com/$repoOwner/$repoName';
   static const latestReleaseApi =
