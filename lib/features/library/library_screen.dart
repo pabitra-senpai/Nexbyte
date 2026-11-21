@@ -7,6 +7,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
+import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/widgets.dart';
 import 'library_provider.dart';
 
@@ -80,10 +81,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             title: all.isEmpty ? 'Nothing saved yet' : 'No matches',
             subtitle: all.isEmpty ? 'Finished downloads appear here.' : 'Try another search or filter.',
           ),
-        for (final item in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _LibraryRow(item: item),
+        for (var i = 0; i < items.length; i++)
+          NxAppear(
+            key: ValueKey(items[i].id),
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _LibraryRow(item: items[i]),
+            ),
           ),
       ],
     );
