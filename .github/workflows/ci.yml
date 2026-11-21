@@ -35,3 +35,10 @@ jobs:
         run: test -d android || bash tools/setup_android.sh
       - run: flutter pub get
       - run: flutter build apk --debug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexbyte-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
