@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
+import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/widgets.dart';
 import 'downloads_provider.dart';
 
@@ -34,10 +35,19 @@ class DownloadsScreen extends ConsumerWidget {
             title: 'No downloads yet',
             subtitle: 'Paste a link on Home to start.',
           ),
-        for (final t in tasks)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _TaskCard(task: t),
+        for (var i = 0; i < tasks.length; i++)
+          NxAppear(
+            key: ValueKey(tasks[i].id),
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _TaskCard(task: tasks[i]),
+              ),
+            ),
           ),
       ],
     );
@@ -126,7 +136,13 @@ class _TaskCard extends ConsumerWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.check_rounded, color: AppColors.lime),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.elasticOut,
+            builder: (context, v, child) => Transform.scale(scale: v, child: child),
+            child: const Icon(Icons.check_rounded, color: AppColors.lime),
+          ),
         );
         subtitle = 'Saved · Tap to open';
         onTap = () => _open(ref);
