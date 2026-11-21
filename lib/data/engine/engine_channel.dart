@@ -1,0 +1,99 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'engine_errors.dart';
+
+/// Dart side of the native bridge (Kotlin: EngineBridge.kt).
+class EngineChannel {
+  static const _method = MethodChannel('nexbyte/engine');
+  static const _events = EventChannel('nexbyte/progress');
+
+  Stream<Map<String, dynamic>> get events =>
+      _events.receiveBroadcastStream().map((e) => Map<String, dynamic>.from(e as Map));
+
+  Future<T?> _call<T>(String name, [Map<String, Object?>? args]) async {
+    try {
+      return await _method.invokeMethod<T>(name, args);
+    } on PlatformException catch (e) {
+      throw EngineException(e.code, e.message ?? e.code);
+    } on MissingPluginException {
+      throw EngineException('unavailable', 'Native engine not available');
+    }
+  }
+
+  /// Initialises yt-dlp + ffmpeg. Returns the yt-dlp version.
+  Future<String> init() async => (await _call<String>('init')) ?? 'unknown';
+
+  /// Runs yt-dlp `--dump-single-json` and returns the parsed JSON.
+  Future<Map<String, dynamic>> getInfo(String url, List<String> args) async {
+    final out = (await _call<String>('getInfo', {'url': url, 'args': args})) ?? '';
+    final line = out.split('\n').map((l) => l.trim()).lastWhere((l) => l.startsWith('{'), orElse: () => '');
+    if (line.isEmpty) throw EngineException('parse', 'Could not read the details of this link');
+    return jsonDecode(line) as Map<String, dynamic>;
+  }
+
+  Future<void> startDownload({
+    required String taskId,
+    required String url,
+    required List<String> args,
+    required String displayBase,
+    required String title,
+  }) =>
+      _call<void>('startDownload', {
+        'taskId': taskId,
+        'url': url,
+        'args': args,
+        'displayBase': displayBase,
+        'title': title,
+      });
+
+  Future<void> cancelDownload(String taskId, {bool deleteTemp = false}) =>
+      _call<void>('cancelDownload', {'taskId': taskId, 'deleteTemp': deleteTemp});
+
+  Future<Map<String, dynamic>> updateEngine() async {
+    final r = await _call<Map>('updateEngine');
+    return Map<String, dynamic>.from(r ?? const {});
+  }
+
+  /// Copies a temp file into Download/Nexbyte. Returns {uri, path, name, mime, size}.
+  Future<Map<String, dynamic>> saveToPublic(String tempPath, String name, String mime) async {
+    final r = await _call<Map>('saveToPublic', {'tempPath': tempPath, 'name': name, 'mime': mime});
+    return Map<String, dynamic>.from(r ?? const {});
+  }
+
+  Future<void> openFile(String uri, String mime) => _call<void>('openFile', {'uri': uri, 'mime': mime});
+  Future<void> shareFile(String uri, String mime) => _call<void>('shareFile', {'uri': uri, 'mime': mime});
+
+  Future<bool> deleteFile(String uri, String path) async =>
+      (await _call<bool>('deleteFile', {'uri': uri, 'path': path})) ?? false;
+
+  Future<bool> fileExists(String uri, String path) async =>
+      (await _call<bool>('fileExists', {'uri': uri, 'path': path})) ?? true;
+
+  Future<bool> isWifi() async => (await _call<bool>('isWifi')) ?? true;
+  Future<int?> freeBytes() => _call<int>('freeBytes');
+  Future<String> cacheDir() async => (await _call<String>('cacheDir')) ?? '';
+
+  Future<void> updateService({required int count, required int percent, required String text}) =>
+      _call<void>('updateService', {'count': count, 'percent': percent, 'text': text});
+
+  Future<void> stopService() => _call<void>('stopService');
+
+  Future<void> installApk(String path) => _call<void>('installApk', {'path': path});
+  Future<bool> canInstallApks() async => (await _call<bool>('canInstallApks')) ?? false;
+  Future<void> openInstallSettings() => _call<void>('openInstallSettings');
+
+  Future<String?> appVersion() => _call<String>('appVersion');
+
+  Future<List<String>> supportedAbis() async {
+    final r = await _call<List>('supportedAbis');
+    return [for (final a in r ?? const []) a.toString()];
+  }
+
+  Future<void> openUrl(String url) => _call<void>('openUrl', {'url': url});
+  Future<void> requestNotificationPermission() => _call<void>('requestNotificationPermission');
+}
+
+final engineProvider = Provider<EngineChannel>((ref) => EngineChannel());

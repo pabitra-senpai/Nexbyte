@@ -1,0 +1,32 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+
+/// 6px progress bar. `value` is 0.0 – 1.0.
+class NxProgressBar extends StatelessWidget {
+  const NxProgressBar({super.key, required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0);
+    return Semantics(
+      label: 'Progress',
+      value: '${(v * 100).round()}%',
+      child: Container(
+        height: 6,
+        decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(3)),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: v,
+            child: Container(
+              decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(3)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

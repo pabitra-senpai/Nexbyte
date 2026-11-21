@@ -1,0 +1,303 @@
+enum MediaKind { video, audio, image }
+
+enum DownloadStatus { queued, downloading, paused, completed, failed }
+
+enum ImageQuality { original, hd, standard }
+
+/// One selectable row on the Format screen.
+class FormatOption {
+  const FormatOption(
+    this.label, {
+    this.tag,
+    this.height,
+    this.audioFormat,
+    this.audioQuality,
+    this.imageQuality,
+  });
+
+  final String label;
+  final String? tag;
+  final int? height; // video
+  final String? audioFormat; // 'mp3' | 'm4a'
+  final String? audioQuality; // '192K'
+  final ImageQuality? imageQuality; // image
+}
+
+class ImageAsset {
+  const ImageAsset({required this.original, this.hd, this.standard});
+
+  final String original;
+  final String? hd;
+  final String? standard;
+
+  String urlFor(ImageQuality q) => switch (q) {
+        ImageQuality.original => original,
+        ImageQuality.hd => hd ?? original,
+        ImageQuality.standard => standard ?? hd ?? original,
+      };
+
+  String get preview => standard ?? original;
+}
+
+/// Everything the Format screen needs to know about a link.
+class MediaInfo {
+  const MediaInfo({
+    required this.id,
+    required this.sourceUrl,
+    required this.platformId,
+    required this.platformName,
+    required this.title,
+    required this.author,
+    this.duration,
+    this.thumbnailUrl,
+    this.videoHeights = const [],
+    this.images = const [],
+  });
+
+  final String id;
+  final String sourceUrl;
+  final String platformId;
+  final String platformName;
+  final String title;
+  final String author;
+  final Duration? duration;
+  final String? thumbnailUrl;
+  final List<int> videoHeights; // sorted, highest first
+  final List<ImageAsset> images;
+
+  bool get hasVideo => videoHeights.isNotEmpty || duration != null;
+
+  /// Tabs to show on the Format screen.
+  List<MediaKind> get kinds => [
+        if (hasVideo) MediaKind.video,
+        if (hasVideo) MediaKind.audio,
+        if (images.isNotEmpty) MediaKind.image,
+      ];
+
+  List<FormatOption> optionsFor(MediaKind kind) => switch (kind) {
+        MediaKind.video => videoHeights.isEmpty
+            ? const [FormatOption('Best available · MP4', tag: 'Best')]
+            : [
+                for (var i = 0; i < videoHeights.length; i++)
+                  FormatOption('${videoHeights[i]}p · MP4', tag: i == 0 ? 'Best' : null, height: videoHeights[i]),
+              ],
+        MediaKind.audio => const [
+            FormatOption('M4A', tag: 'Best', audioFormat: 'm4a'),
+            FormatOption('MP3 · 192 kbps', audioFormat: 'mp3', audioQuality: '192K'),
+            FormatOption('MP3 · 128 kbps', audioFormat: 'mp3', audioQuality: '128K'),
+          ],
+        MediaKind.image => images.length > 1
+            ? const [FormatOption('Original · JPG', tag: 'Best', imageQuality: ImageQuality.original)]
+            : const [
+                FormatOption('Original · JPG', tag: 'Best', imageQuality: ImageQuality.original),
+                FormatOption('Thumbnail · HD', imageQuality: ImageQuality.hd),
+                FormatOption('Thumbnail · Standard', imageQuality: ImageQuality.standard),
+              ],
+      };
+}
+
+/// What the user asked to download. Stored with the task so it can be retried.
+class DownloadRequest {
+  const DownloadRequest({
+    required this.url,
+    required this.title,
+    required this.platformId,
+    required this.platformName,
+    required this.kind,
+    required this.optionLabel,
+    this.thumbnailUrl,
+    this.height,
+    this.audioFormat,
+    this.audioQuality,
+    this.imageUrls = const [],
+    this.isThumbnail = false,
+    this.extraArgs = const [],
+  });
+
+  final String url;
+  final String title;
+  final String platformId;
+  final String platformName;
+  final MediaKind kind;
+  final String optionLabel;
+  final String? thumbnailUrl;
+  final int? height;
+  final String? audioFormat;
+  final String? audioQuality;
+  final List<String> imageUrls;
+  final bool isThumbnail;
+  final List<String> extraArgs;
+
+  Map<String, dynamic> toJson() => {
+        'url': url,
+        'title': title,
+        'platformId': platformId,
+        'platformName': platformName,
+        'kind': kind.name,
+        'optionLabel': optionLabel,
+        'thumbnailUrl': thumbnailUrl,
+        'height': height,
+        'audioFormat': audioFormat,
+        'audioQuality': audioQuality,
+        'imageUrls': imageUrls,
+        'isThumbnail': isThumbnail,
+        'extraArgs': extraArgs,
+      };
+
+  factory DownloadRequest.fromJson(Map<String, dynamic> j) => DownloadRequest(
+        url: j['url'] as String,
+        title: j['title'] as String,
+        platformId: j['platformId'] as String,
+        platformName: j['platformName'] as String,
+        kind: MediaKind.values.byName(j['kind'] as String),
+        optionLabel: j['optionLabel'] as String,
+        thumbnailUrl: j['thumbnailUrl'] as String?,
+        height: j['height'] as int?,
+        audioFormat: j['audioFormat'] as String?,
+        audioQuality: j['audioQuality'] as String?,
+        imageUrls: List<String>.from(j['imageUrls'] as List? ?? const []),
+        isThumbnail: j['isThumbnail'] as bool? ?? false,
+        extraArgs: List<String>.from(j['extraArgs'] as List? ?? const []),
+      );
+}
+
+class DownloadTask {
+  const DownloadTask({
+    required this.id,
+    required this.request,
+    required this.status,
+    this.progress = 0,
+    this.speed,
+    this.message,
+    this.error,
+    this.outputUri,
+    this.outputMime,
+  });
+
+  final String id;
+  final DownloadRequest request;
+  final DownloadStatus status;
+  final double progress;
+  final String? speed;
+  final String? message;
+  final String? error;
+  final String? outputUri;
+  final String? outputMime;
+
+  String get title => request.title;
+  MediaKind get kind => request.kind;
+  String get formatLabel => request.optionLabel;
+
+  /// [clearInfo] resets speed, message and error.
+  DownloadTask copyWith({
+    DownloadStatus? status,
+    double? progress,
+    String? speed,
+    String? message,
+    String? error,
+    String? outputUri,
+    String? outputMime,
+    bool clearInfo = false,
+  }) =>
+      DownloadTask(
+        id: id,
+        request: request,
+        status: status ?? this.status,
+        progress: progress ?? this.progress,
+        speed: clearInfo ? speed : (speed ?? this.speed),
+        message: clearInfo ? message : (message ?? this.message),
+        error: clearInfo ? error : (error ?? this.error),
+        outputUri: outputUri ?? this.outputUri,
+        outputMime: outputMime ?? this.outputMime,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'request': request.toJson(),
+        'status': status.name,
+        'progress': progress,
+        'error': error,
+        'outputUri': outputUri,
+        'outputMime': outputMime,
+      };
+
+  factory DownloadTask.fromJson(Map<String, dynamic> j) => DownloadTask(
+        id: j['id'] as String,
+        request: DownloadRequest.fromJson(Map<String, dynamic>.from(j['request'] as Map)),
+        status: DownloadStatus.values.byName(j['status'] as String),
+        progress: (j['progress'] as num?)?.toDouble() ?? 0,
+        error: j['error'] as String?,
+        outputUri: j['outputUri'] as String?,
+        outputMime: j['outputMime'] as String?,
+      );
+}
+
+class LibraryItem {
+  const LibraryItem({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.meta,
+    required this.uri,
+    required this.path,
+    required this.mime,
+    required this.createdAt,
+    this.thumbnailUrl,
+    this.sizeBytes,
+    this.missing = false,
+  });
+
+  final String id;
+  final String title;
+  final MediaKind kind;
+
+  /// e.g. "MP4 · YouTube"
+  final String meta;
+  final String uri; // content:// URI of the saved file
+  final String path; // absolute path (only on Android 9 and below)
+  final String mime;
+  final DateTime createdAt;
+  final String? thumbnailUrl;
+  final int? sizeBytes;
+  final bool missing;
+
+  LibraryItem copyWith({bool? missing}) => LibraryItem(
+        id: id,
+        title: title,
+        kind: kind,
+        meta: meta,
+        uri: uri,
+        path: path,
+        mime: mime,
+        createdAt: createdAt,
+        thumbnailUrl: thumbnailUrl,
+        sizeBytes: sizeBytes,
+        missing: missing ?? this.missing,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'kind': kind.name,
+        'meta': meta,
+        'uri': uri,
+        'path': path,
+        'mime': mime,
+        'createdAt': createdAt.millisecondsSinceEpoch,
+        'thumbnailUrl': thumbnailUrl,
+        'sizeBytes': sizeBytes,
+      };
+
+  factory LibraryItem.fromJson(Map<String, dynamic> j) => LibraryItem(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        kind: MediaKind.values.byName(j['kind'] as String),
+        meta: j['meta'] as String,
+        uri: j['uri'] as String,
+        path: (j['path'] as String?) ?? '',
+        mime: (j['mime'] as String?) ?? '*/*',
+        createdAt: DateTime.fromMillisecondsSinceEpoch(j['createdAt'] as int),
+        thumbnailUrl: j['thumbnailUrl'] as String?,
+        sizeBytes: j['sizeBytes'] as int?,
+      );
+}

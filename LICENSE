@@ -1,0 +1,8 @@
+Nexbyte is licensed under the GNU General Public License v3.0 (GPL-3.0).
+
+IMPORTANT: replace the contents of this file with the full official license text:
+  https://www.gnu.org/licenses/gpl-3.0.txt
+(When you create the GitHub repository you can also choose "GNU GPLv3" as the license
+template and GitHub will add the correct file for you.)
+
+Why GPL-3.0: Nexbyte uses youtubedl-android, which is GPL-3.0.

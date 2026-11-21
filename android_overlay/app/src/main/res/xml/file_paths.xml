@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Update APK is stored in the app cache -->
+    <cache-path name="cache" path="." />
+    <!-- Android 9 and below: files saved to Download/Nexbyte -->
+    <external-path name="nexbyte_downloads" path="Download/Nexbyte/" />
+</paths>

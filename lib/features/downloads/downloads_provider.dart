@@ -1,0 +1,360 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/utils/file_names.dart';
+import '../../data/engine/engine_channel.dart';
+import '../../data/engine/engine_errors.dart';
+import '../../data/engine/info_parser.dart';
+import '../../data/models/media_models.dart';
+import '../../data/repositories/prefs.dart';
+import '../library/library_provider.dart';
+import '../settings/settings_provider.dart';
+
+/// Queue + progress + saving. Video/audio run in yt-dlp (native);
+/// images are fetched over HTTP here and saved with MediaStore (native).
+class DownloadsNotifier extends Notifier<List<DownloadTask>> {
+  static const _key = 'downloads_v1';
+
+  StreamSubscription<Map<String, dynamic>>? _sub;
+  Timer? _retryTimer;
+  int _lastNotifKey = -1;
+
+  EngineChannel get _engine => ref.read(engineProvider);
+
+  @override
+  List<DownloadTask> build() {
+    _sub = _engine.events.listen(_onEvent, onError: (_) {});
+    ref.onDispose(() {
+      _sub?.cancel();
+      _retryTimer?.cancel();
+    });
+    final loaded = _load();
+    Future.microtask(_pump);
+    return loaded;
+  }
+
+  // ---------- storage ----------
+
+  List<DownloadTask> _load() {
+    final raw = ref.read(sharedPrefsProvider).getString(_key);
+    if (raw == null) return const [];
+    try {
+      final list = [
+        for (final e in jsonDecode(raw) as List) DownloadTask.fromJson(Map<String, dynamic>.from(e as Map)),
+      ];
+      // The app was closed while these were running: let the user resume them.
+      return [
+        for (final t in list)
+          t.status == DownloadStatus.downloading ? t.copyWith(status: DownloadStatus.paused, clearInfo: true) : t,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _persist() {
+    var completed = 0;
+    final keep = <DownloadTask>[];
+    for (final t in state) {
+      if (t.status == DownloadStatus.completed) {
+        completed++;
+        if (completed > 20) continue;
+      }
+      keep.add(t);
+    }
+    ref.read(sharedPrefsProvider).setString(_key, jsonEncode([for (final t in keep) t.toJson()]));
+  }
+
+  // ---------- public actions ----------
+
+  /// Returns false if the same download is already in the list.
+  bool add(DownloadRequest request) {
+    final duplicate = state.any((t) =>
+        t.request.url == request.url &&
+        t.request.optionLabel == request.optionLabel &&
+        t.request.imageUrls.join() == request.imageUrls.join() &&
+        t.status != DownloadStatus.completed &&
+        t.status != DownloadStatus.failed);
+    if (duplicate) return false;
+
+    final task = DownloadTask(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      request: request,
+      status: DownloadStatus.queued,
+    );
+    state = [task, ...state];
+    _persist();
+    _pump();
+    return true;
+  }
+
+  void togglePause(String id) {
+    final t = _find(id);
+    if (t == null) return;
+    if (t.status == DownloadStatus.downloading) {
+      // yt-dlp cannot truly pause: stop the process, keep partial files,
+      // and let "Resume" continue from them.
+      _update(id, (x) => x.copyWith(status: DownloadStatus.paused, clearInfo: true));
+      _quiet(_engine.cancelDownload(id, deleteTemp: false));
+      _pump();
+    } else if (t.status == DownloadStatus.paused || t.status == DownloadStatus.failed) {
+      _update(id, (x) => x.copyWith(status: DownloadStatus.queued, clearInfo: true));
+      _pump();
+    }
+  }
+
+  void retry(String id) => togglePause(id);
+
+  void cancel(String id) {
+    final t = _find(id);
+    if (t == null) return;
+    state = state.where((x) => x.id != id).toList();
+    _quiet(_engine.cancelDownload(id, deleteTemp: true));
+    _persist();
+    _syncService();
+    _pump();
+  }
+
+  void clearFinished() {
+    state = state.where((t) => t.status != DownloadStatus.completed).toList();
+    _persist();
+  }
+
+  // ---------- queue ----------
+
+  DownloadTask? _find(String id) {
+    for (final t in state) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  bool _isActive(String id) => _find(id)?.status == DownloadStatus.downloading;
+
+  void _pump() {
+    final max = ref.read(settingsProvider).maxDownloads;
+    var running = state.where((t) => t.status == DownloadStatus.downloading).length;
+    for (final t in state.where((t) => t.status == DownloadStatus.queued).toList()) {
+      if (running >= max) break;
+      if (_find(t.id)?.status != DownloadStatus.queued) continue;
+      running++;
+      _start(t);
+    }
+  }
+
+  Future<void> _start(DownloadTask t) async {
+    _update(t.id, (x) => x.copyWith(status: DownloadStatus.downloading, clearInfo: true));
+    try {
+      if (ref.read(settingsProvider).wifiOnly && !await _engine.isWifi()) {
+        if (_isActive(t.id)) {
+          _update(t.id, (x) => x.copyWith(status: DownloadStatus.queued, message: 'Waiting for Wi-Fi'));
+        }
+        _retryTimer ??= Timer(const Duration(seconds: 10), () {
+          _retryTimer = null;
+          _pump();
+        });
+        return;
+      }
+      final free = await _engine.freeBytes();
+      if (free != null && free < 30 * 1024 * 1024) {
+        throw EngineException('storage', 'No space left on device');
+      }
+      if (!_isActive(t.id)) return; // paused or canceled while checking
+
+      if (t.request.kind == MediaKind.image) {
+        await _runImages(t);
+      } else {
+        await _engine.startDownload(
+          taskId: t.id,
+          url: t.request.url,
+          args: buildYtDlpArgs(t.request),
+          displayBase: safeFileName(t.request.title),
+          title: t.request.title,
+        );
+      }
+    } catch (e) {
+      _fail(t.id, e);
+    }
+  }
+
+  // ---------- images (HTTP) ----------
+
+  Future<void> _runImages(DownloadTask t) async {
+    final urls = t.request.imageUrls;
+    if (urls.isEmpty) throw EngineException('image', 'No image selected');
+    final cache = await _engine.cacheDir();
+    final client = HttpClient()..userAgent = 'Nexbyte';
+    String? lastUri;
+    String? lastMime;
+    try {
+      for (var i = 0; i < urls.length; i++) {
+        if (!_isActive(t.id)) return;
+        final req = await client.getUrl(Uri.parse(urls[i]));
+        final res = await req.close();
+        if (res.statusCode >= 400) {
+          await res.drain<void>();
+          throw EngineException('http', 'Download failed (${res.statusCode})');
+        }
+        final ext = _imageExt(urls[i], res.headers.contentType?.mimeType);
+        final tmp = File('$cache/${t.id}_$i.$ext');
+        await res.pipe(tmp.openWrite());
+        if (!_isActive(t.id)) {
+          _deleteQuietly(tmp);
+          return;
+        }
+        final suffix = urls.length > 1 ? '_${i + 1}' : (t.request.isThumbnail ? '_thumbnail' : '');
+        final name = '${safeFileName(t.request.title)}$suffix.$ext';
+        final saved = await _engine.saveToPublic(tmp.path, name, _imageMime(ext));
+        _deleteQuietly(tmp);
+        final item = _libraryItem(t, saved);
+        ref.read(libraryProvider.notifier).add(item);
+        lastUri = item.uri;
+        lastMime = item.mime;
+        _update(t.id, (x) => x.copyWith(progress: (i + 1) / urls.length));
+      }
+      if (_isActive(t.id)) _markCompleted(t.id, lastUri, lastMime);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  String _imageExt(String url, String? mime) {
+    final path = url.toLowerCase().split('?').first;
+    for (final e in const ['jpg', 'jpeg', 'png', 'webp']) {
+      if (path.endsWith('.$e')) return e == 'jpeg' ? 'jpg' : e;
+    }
+    return switch (mime) {
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      _ => 'jpg',
+    };
+  }
+
+  String _imageMime(String ext) => switch (ext) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+
+  void _deleteQuietly(File f) {
+    try {
+      f.deleteSync();
+    } catch (_) {}
+  }
+
+  // ---------- engine events ----------
+
+  void _onEvent(Map<String, dynamic> e) {
+    final id = e['taskId'] as String?;
+    if (id == null || !_isActive(id)) return; // late event for a paused/removed task
+
+    switch (e['type']) {
+      case 'progress':
+        final pct = ((e['progress'] as num?) ?? 0).toDouble();
+        _update(
+          id,
+          (x) => x.copyWith(
+            progress: (pct / 100).clamp(0.0, 1.0),
+            speed: e['speed'] as String?,
+            message: '',
+          ),
+        );
+      case 'status':
+        _update(id, (x) => x.copyWith(message: e['message'] as String?));
+      case 'done':
+        _finishNative(id, Map<String, dynamic>.from(e));
+      case 'error':
+        _fail(id, EngineException((e['code'] ?? 'engine').toString(), (e['message'] ?? '').toString()));
+    }
+  }
+
+  void _finishNative(String id, Map<String, dynamic> saved) {
+    final t = _find(id);
+    if (t == null) return;
+    final item = _libraryItem(t, saved);
+    ref.read(libraryProvider.notifier).add(item);
+    _markCompleted(id, item.uri, item.mime);
+  }
+
+  void _markCompleted(String id, String? uri, String? mime) {
+    _update(
+      id,
+      (x) => x.copyWith(
+        status: DownloadStatus.completed,
+        progress: 1,
+        clearInfo: true,
+        outputUri: uri,
+        outputMime: mime,
+      ),
+    );
+    _pump();
+  }
+
+  void _fail(String id, Object error) {
+    if (!_isActive(id)) return;
+    _update(id, (x) => x.copyWith(status: DownloadStatus.failed, clearInfo: true, error: friendlyError(error)));
+    _pump();
+  }
+
+  LibraryItem _libraryItem(DownloadTask t, Map<String, dynamic> saved) {
+    final name = (saved['name'] as String?) ?? t.title;
+    final ext = name.contains('.') ? name.split('.').last.toUpperCase() : '';
+    final r = t.request;
+    final label = r.kind == MediaKind.image && r.isThumbnail ? 'Thumbnail' : r.platformName;
+    return LibraryItem(
+      id: 'lib_${DateTime.now().microsecondsSinceEpoch}',
+      title: r.title,
+      kind: r.kind,
+      meta: ext.isEmpty ? label : '$ext · $label',
+      uri: (saved['uri'] as String?) ?? '',
+      path: (saved['path'] as String?) ?? '',
+      mime: (saved['mime'] as String?) ?? '*/*',
+      createdAt: DateTime.now(),
+      thumbnailUrl: r.thumbnailUrl,
+      sizeBytes: (saved['size'] as num?)?.toInt(),
+    );
+  }
+
+  // ---------- state helpers ----------
+
+  void _update(String id, DownloadTask Function(DownloadTask) change) {
+    final list = [...state];
+    final i = list.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    final old = list[i];
+    final next = change(old);
+    list[i] = next;
+    state = list;
+    if (next.status != old.status) _persist();
+    _syncService();
+  }
+
+  /// Keeps the foreground-service notification in step with the queue.
+  void _syncService() {
+    final active = state.where((t) => t.status == DownloadStatus.downloading).toList();
+    if (active.isEmpty) {
+      if (_lastNotifKey != -1) {
+        _lastNotifKey = -1;
+        _quiet(_engine.stopService());
+      }
+      return;
+    }
+    final pct = (active.map((t) => t.progress).reduce((a, b) => a + b) / active.length * 100).round();
+    final key = active.length * 1000 + pct;
+    if (key == _lastNotifKey) return;
+    _lastNotifKey = key;
+    _quiet(_engine.updateService(
+      count: active.length,
+      percent: pct,
+      text: active.length == 1 ? active.first.title : '${active.length} downloads',
+    ));
+  }
+
+  void _quiet(Future<void> f) => unawaited(f.catchError((_) {}));
+}
+
+final downloadsProvider =
+    NotifierProvider<DownloadsNotifier, List<DownloadTask>>(DownloadsNotifier.new);

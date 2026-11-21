@@ -1,0 +1,35 @@
+import '../engine/engine_channel.dart';
+import '../engine/info_parser.dart';
+import '../models/media_models.dart';
+
+/// One supported website. To add a new site:
+///   1. create `<site>_handler.dart` extending this class,
+///   2. add it to the list in `platform_registry.dart`,
+///   3. set `enabled => true`.
+/// No UI changes are needed.
+abstract class PlatformHandler {
+  const PlatformHandler();
+
+  String get id; // 'youtube'
+  String get displayName; // 'YouTube'
+
+  /// false = shown as "Soon" on the Home screen.
+  bool get enabled;
+
+  /// Does this link belong to the site?
+  bool matches(Uri uri);
+
+  /// Cleans the link (removes tracking parameters, converts short links).
+  Uri normalize(Uri uri) => uri;
+
+  /// Extra yt-dlp arguments used when reading metadata.
+  List<String> get infoArgs => const [];
+
+  /// Extra yt-dlp arguments used when downloading.
+  List<String> get downloadArgs => const [];
+
+  Future<MediaInfo> fetchInfo(Uri uri, EngineChannel engine) async {
+    final json = await engine.getInfo(uri.toString(), infoArgs);
+    return parseMediaInfo(json, sourceUrl: uri.toString(), platformId: id, platformName: displayName);
+  }
+}

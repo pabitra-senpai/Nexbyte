@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+
+/// Pill chip. `active` = lime fill. `onTap` null = display only.
+class NxChip extends StatelessWidget {
+  const NxChip({super.key, required this.label, this.active = false, this.muted = false, this.onTap});
+
+  final String label;
+  final bool active;
+  final bool muted;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? AppColors.onLime : (muted ? AppColors.muted : AppColors.text);
+    final pill = Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: active ? AppColors.lime : AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: active ? AppColors.lime : AppColors.border),
+      ),
+      child: Text(label, style: AppText.chip.copyWith(color: fg)),
+    );
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      selected: active,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(widthFactor: 1, child: pill),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,394 @@
+package io.nexbyte.app
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.StatFs
+import android.provider.Settings
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/**
+ * Bridge between Flutter and yt-dlp (youtubedl-android).
+ * Channels:  "nexbyte/engine" (commands)  and  "nexbyte/progress" (events).
+ */
+object EngineBridge {
+    private lateinit var appContext: Context
+    private val main = Handler(Looper.getMainLooper())
+    private val pool = Executors.newCachedThreadPool()
+    private var sink: EventChannel.EventSink? = null
+    private var initialized = false
+
+    /** Task ids the user paused/canceled, so their threads stay silent. */
+    private val stopped = ConcurrentHashMap.newKeySet<String>()
+
+    fun attach(activity: Activity, messenger: BinaryMessenger) {
+        appContext = activity.applicationContext
+        Notifier.ensureChannels(appContext)
+
+        MethodChannel(messenger, "nexbyte/engine").setMethodCallHandler { call, result ->
+            try {
+                handle(activity, call, result)
+            } catch (e: Throwable) {
+                result.error("ENGINE", e.message ?: e.javaClass.simpleName, null)
+            }
+        }
+        EventChannel(messenger, "nexbyte/progress").setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                sink = events
+            }
+
+            override fun onCancel(arguments: Any?) {
+                sink = null
+            }
+        })
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    @Synchronized
+    private fun ensureInit() {
+        if (initialized) return
+        YoutubeDL.getInstance().init(appContext)
+        FFmpeg.getInstance().init(appContext)
+        initialized = true
+    }
+
+    private fun emit(map: Map<String, Any?>) {
+        main.post { sink?.success(map) }
+    }
+
+    /** Runs [block] on a worker thread and replies on the main thread. */
+    private fun async(result: MethodChannel.Result, block: () -> Any?) {
+        pool.execute {
+            try {
+                val value = block()
+                main.post { result.success(value) }
+            } catch (e: Throwable) {
+                main.post { result.error("ENGINE", e.message ?: e.javaClass.simpleName, null) }
+            }
+        }
+    }
+
+    /** "-f" "best" "--newline"  ->  addOption("-f","best") addOption("--newline") */
+    private fun addOptions(request: YoutubeDLRequest, args: List<String>) {
+        var i = 0
+        while (i < args.size) {
+            val token = args[i]
+            val next = args.getOrNull(i + 1)
+            if (token.startsWith("-") && next != null && !next.startsWith("-")) {
+                request.addOption(token, next)
+                i += 2
+            } else {
+                request.addOption(token)
+                i += 1
+            }
+        }
+    }
+
+    private fun mimeFor(ext: String): String = when (ext.lowercase()) {
+        "mp4", "m4v" -> "video/mp4"
+        "mkv" -> "video/x-matroska"
+        "webm" -> "video/webm"
+        "mov" -> "video/quicktime"
+        "mp3" -> "audio/mpeg"
+        "m4a" -> "audio/mp4"
+        "aac" -> "audio/aac"
+        "opus" -> "audio/ogg"
+        "ogg" -> "audio/ogg"
+        "wav" -> "audio/wav"
+        "flac" -> "audio/flac"
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        else -> "application/octet-stream"
+    }
+
+    private fun tempDir(): File = File(appContext.cacheDir, "dl").apply { mkdirs() }
+
+    private fun cleanTemp(taskId: String) {
+        tempDir().listFiles { f -> f.name.startsWith("$taskId.") }?.forEach { it.delete() }
+    }
+
+    private fun parseSpeed(line: String): String? =
+        Regex("""at\s+([\d.]+\s?\w+/s)""").find(line)?.groupValues?.get(1)
+
+    // ---------------------------------------------------------------- commands
+
+    private fun handle(activity: Activity, call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "init" -> async(result) {
+                ensureInit()
+                YoutubeDL.getInstance().version(appContext) ?: "unknown"
+            }
+
+            "getInfo" -> {
+                val url = call.argument<String>("url")!!
+                val args = call.argument<List<String>>("args") ?: emptyList()
+                async(result) {
+                    ensureInit()
+                    val request = YoutubeDLRequest(url)
+                    request.addOption("--dump-single-json")
+                    request.addOption("--no-warnings")
+                    addOptions(request, args)
+                    YoutubeDL.getInstance().execute(request).out
+                }
+            }
+
+            "startDownload" -> {
+                startDownload(
+                    taskId = call.argument<String>("taskId")!!,
+                    url = call.argument<String>("url")!!,
+                    args = call.argument<List<String>>("args") ?: emptyList(),
+                    displayBase = call.argument<String>("displayBase") ?: "nexbyte",
+                    title = call.argument<String>("title") ?: "Nexbyte",
+                )
+                result.success(null)
+            }
+
+            "cancelDownload" -> {
+                val taskId = call.argument<String>("taskId")!!
+                val deleteTemp = call.argument<Boolean>("deleteTemp") ?: false
+                stopped.add(taskId)
+                pool.execute {
+                    try {
+                        YoutubeDL.getInstance().destroyProcessById(taskId)
+                    } catch (_: Throwable) {
+                    }
+                    if (deleteTemp) cleanTemp(taskId)
+                }
+                result.success(null)
+            }
+
+            "updateEngine" -> async(result) {
+                ensureInit()
+                val status = YoutubeDL.getInstance().updateYoutubeDL(appContext, YoutubeDL.UpdateChannel.STABLE)
+                mapOf(
+                    "status" to (status?.toString() ?: "UNKNOWN"),
+                    "version" to (YoutubeDL.getInstance().version(appContext) ?: ""),
+                )
+            }
+
+            "saveToPublic" -> {
+                val temp = call.argument<String>("tempPath")!!
+                val name = call.argument<String>("name")!!
+                val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                async(result) { MediaStoreSaver.save(appContext, File(temp), name, mime) }
+            }
+
+            "openFile" -> {
+                val uri = Uri.parse(call.argument<String>("uri")!!)
+                val mime = call.argument<String>("mime") ?: "*/*"
+                try {
+                    val view = Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, mime)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    activity.startActivity(Intent.createChooser(view, "Open with"))
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("NO_APP", "No app can open this file", null)
+                }
+            }
+
+            "shareFile" -> {
+                val uri = Uri.parse(call.argument<String>("uri")!!)
+                val mime = call.argument<String>("mime") ?: "*/*"
+                try {
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType(mime)
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    activity.startActivity(Intent.createChooser(send, "Share"))
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("SHARE", "Could not share this file", null)
+                }
+            }
+
+            "deleteFile" -> {
+                val uri = call.argument<String>("uri") ?: ""
+                val path = call.argument<String>("path") ?: ""
+                async(result) { MediaStoreSaver.delete(appContext, uri, path) }
+            }
+
+            "fileExists" -> {
+                val uri = call.argument<String>("uri") ?: ""
+                val path = call.argument<String>("path") ?: ""
+                async(result) { MediaStoreSaver.exists(appContext, uri, path) }
+            }
+
+            "isWifi" -> {
+                val cm = appContext.getSystemService(ConnectivityManager::class.java)
+                val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                result.success(
+                    caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
+                        caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+                )
+            }
+
+            "freeBytes" -> {
+                @Suppress("DEPRECATION")
+                val dir = Environment.getExternalStorageDirectory() ?: appContext.cacheDir
+                result.success(StatFs(dir.path).availableBytes)
+            }
+
+            "cacheDir" -> result.success(appContext.cacheDir.absolutePath)
+
+            "updateService" -> {
+                DownloadService.update(
+                    appContext,
+                    call.argument<Int>("count") ?: 1,
+                    call.argument<Int>("percent") ?: 0,
+                    call.argument<String>("text") ?: "Downloading",
+                )
+                result.success(null)
+            }
+
+            "stopService" -> {
+                DownloadService.stop(appContext)
+                result.success(null)
+            }
+
+            "installApk" -> {
+                try {
+                    ApkInstaller.install(activity, call.argument<String>("path")!!)
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("INSTALL", e.message ?: "Could not open the installer", null)
+                }
+            }
+
+            "canInstallApks" -> {
+                result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                        appContext.packageManager.canRequestPackageInstalls()
+                )
+            }
+
+            "openInstallSettings" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${appContext.packageName}"),
+                    )
+                    activity.startActivity(intent)
+                }
+                result.success(null)
+            }
+
+            "appVersion" -> {
+                @Suppress("DEPRECATION")
+                val info = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+                result.success(info.versionName)
+            }
+
+            "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
+
+            "openUrl" -> {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url")!!))
+                    activity.startActivity(intent)
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("OPEN_URL", "Could not open the link", null)
+                }
+            }
+
+            "requestNotificationPermission" -> {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+                }
+                result.success(null)
+            }
+
+            else -> result.notImplemented()
+        }
+    }
+
+    // ---------------------------------------------------------------- download
+
+    private fun startDownload(
+        taskId: String,
+        url: String,
+        args: List<String>,
+        displayBase: String,
+        title: String,
+    ) {
+        stopped.remove(taskId)
+        pool.execute {
+            try {
+                ensureInit()
+                val dir = tempDir()
+                val request = YoutubeDLRequest(url)
+                addOptions(request, args)
+                request.addOption("-o", File(dir, "$taskId.%(ext)s").absolutePath)
+
+                var lastPercent = -1
+                YoutubeDL.getInstance().execute(request, taskId) { progress, eta, line ->
+                    when {
+                        line.contains("[Merger]") ->
+                            emit(mapOf("type" to "status", "taskId" to taskId, "message" to "Merging…"))
+                        line.contains("[ExtractAudio]") || line.contains("[VideoConvertor]") ->
+                            emit(mapOf("type" to "status", "taskId" to taskId, "message" to "Converting…"))
+                    }
+                    val percent = progress.toInt()
+                    if (percent >= 0 && percent != lastPercent) {
+                        lastPercent = percent
+                        emit(
+                            mapOf(
+                                "type" to "progress",
+                                "taskId" to taskId,
+                                "progress" to percent,
+                                "eta" to eta,
+                                "speed" to parseSpeed(line),
+                            )
+                        )
+                    }
+                }
+
+                if (stopped.remove(taskId)) return@execute
+
+                val output = dir.listFiles { f ->
+                    f.name.startsWith("$taskId.") &&
+                        !f.name.endsWith(".part") && !f.name.endsWith(".ytdl") && !f.name.endsWith(".temp")
+                }?.maxByOrNull { it.length() } ?: throw IllegalStateException("No output file was created")
+
+                val ext = output.extension.lowercase()
+                val mime = mimeFor(ext)
+                val saved = MediaStoreSaver.save(appContext, output, "$displayBase.$ext", mime)
+                cleanTemp(taskId)
+                Notifier.done(appContext, title)
+                emit(saved + mapOf("type" to "done", "taskId" to taskId))
+            } catch (e: Throwable) {
+                if (stopped.remove(taskId)) return@execute // paused or canceled by the user
+                emit(
+                    mapOf(
+                        "type" to "error",
+                        "taskId" to taskId,
+                        "code" to "ENGINE",
+                        "message" to (e.message ?: e.javaClass.simpleName),
+                    )
+                )
+            }
+        }
+    }
+}
