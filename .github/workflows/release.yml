@@ -1,12 +1,24 @@
 name: Release
 
-# Push a tag like v1.0.0 to build signed APKs and publish a GitHub Release.
+# Every push to main builds APKs and publishes (or refreshes) the GitHub Release
+# for the version in pubspec.yaml. No manual tag is needed.
+# Signing: uses your real key when the 4 GitHub secrets exist, otherwise the
+# public dummy key in tools/dummy-release.jks (test builds only).
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -14,13 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check tag matches pubspec version
+      - name: Read version from pubspec.yaml
+        id: ver
         run: |
           V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          if [ "v$V" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match pubspec version v$V"
-            exit 1
-          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$V"
 
       - uses: actions/setup-java@v4
         with:
@@ -39,17 +50,26 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-      - name: Decode keystore
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
-
-      - name: Write key.properties
+      - name: Prepare signing key
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          cat > android/key.properties <<EOF
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          storeFile=upload-keystore.jks
-          EOF
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+            SP="$KEYSTORE_PASSWORD"; KP="$KEY_PASSWORD"; KA="$KEY_ALIAS"
+            echo "dummy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing secrets found: using the dummy test key."
+            cp tools/dummy-release.jks android/app/upload-keystore.jks
+            SP="nexbyte-dummy"; KP="nexbyte-dummy"; KA="nexbyte"
+            echo "dummy=true" >> "$GITHUB_OUTPUT"
+          fi
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
+            "$SP" "$KP" "$KA" > android/key.properties
 
       - name: Build release APKs
         run: flutter build apk --release --split-per-abi
@@ -59,15 +79,39 @@ jobs:
           cd build/app/outputs/flutter-apk
           for f in app-*-release.apk; do
             abi=${f#app-}; abi=${abi%-release.apk}
-            mv "$f" "nexbyte-${GITHUB_REF_NAME}-${abi}.apk"
+            mv "$f" "nexbyte-${abi}.apk"
           done
           sha256sum nexbyte-*.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Write release notes
+        env:
+          DUMMY: ${{ steps.sign.outputs.dummy }}
+        run: |
+          {
+            echo "Automatic build of commit ${GITHUB_SHA::7}."
+            echo
+            echo "Most phones: **nexbyte-arm64-v8a.apk**. Older 32-bit phones: nexbyte-armeabi-v7a.apk."
+            if [ "$DUMMY" = "true" ]; then
+              echo
+              echo "> Test build signed with a temporary key. When the official key is introduced, uninstall this version once before installing the new one."
+            fi
+          } > release_notes.md
+
+      - name: Point the version tag at this commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "v${{ steps.ver.outputs.version }}"
+          git push -f origin "refs/tags/v${{ steps.ver.outputs.version }}"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Nexbyte v${{ steps.ver.outputs.version }}
+          body_path: release_notes.md
+          make_latest: true
           files: |
             build/app/outputs/flutter-apk/nexbyte-*.apk
             build/app/outputs/flutter-apk/SHA256SUMS.txt
-          generate_release_notes: true
