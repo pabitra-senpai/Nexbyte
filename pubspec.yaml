@@ -22,6 +22,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon/icon.png
   fonts:
     # Sora: headings, buttons, brand. Manrope: body text, labels, navigation.
     - family: Sora
