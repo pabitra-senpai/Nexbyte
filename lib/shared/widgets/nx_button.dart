@@ -1,10 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
 /// Primary lime button (52px high, radius 14). Pass `onPressed: null` to disable.
-class NxButton extends StatelessWidget {
+/// Shrinks slightly while pressed and gives a light haptic tap.
+class NxButton extends StatefulWidget {
   const NxButton({super.key, required this.label, required this.onPressed, this.expand = true});
 
   final String label;
@@ -12,21 +14,48 @@ class NxButton extends StatelessWidget {
   final bool expand;
 
   @override
+  State<NxButton> createState() => _NxButtonState();
+}
+
+class _NxButtonState extends State<NxButton> {
+  bool _pressed = false;
+
+  void _set(bool v) {
+    if (_pressed != v && widget.onPressed != null) setState(() => _pressed = v);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      width: expand ? double.infinity : null,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.lime,
-          foregroundColor: AppColors.onLime,
-          disabledBackgroundColor: AppColors.surface,
-          disabledForegroundColor: AppColors.muted,
-          textStyle: AppText.button,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    final onPressed = widget.onPressed;
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeOut,
+        child: SizedBox(
+          height: 52,
+          width: widget.expand ? double.infinity : null,
+          child: FilledButton(
+            onPressed: onPressed == null
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    onPressed();
+                  },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.lime,
+              foregroundColor: AppColors.onLime,
+              disabledBackgroundColor: AppColors.surface,
+              disabledForegroundColor: AppColors.muted,
+              textStyle: AppText.button,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            child: Text(widget.label),
+          ),
         ),
-        child: Text(label),
       ),
     );
   }

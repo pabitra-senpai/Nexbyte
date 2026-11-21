@@ -19,10 +19,15 @@ class NxProgressBar extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(3)),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: v,
-            child: Container(
-              decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(3)),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: v),
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => FractionallySizedBox(
+              widthFactor: value.clamp(0.0, 1.0),
+              child: Container(
+                decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(3)),
+              ),
             ),
           ),
         ),

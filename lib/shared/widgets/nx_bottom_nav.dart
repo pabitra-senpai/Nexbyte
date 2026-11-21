@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -16,6 +17,8 @@ class NxBottomNav extends StatelessWidget {
     (Icons.settings_outlined, 'Settings'),
   ];
 
+  static const _pillWidth = 56.0;
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
@@ -27,18 +30,44 @@ class NxBottomNav extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-          child: Row(
-            children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    icon: _items[i].$1,
-                    label: _items[i].$2,
-                    selected: i == currentIndex,
-                    onTap: () => onTap(i),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final itemWidth = box.maxWidth / _items.length;
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    top: 3,
+                    left: currentIndex * itemWidth + (itemWidth - _pillWidth) / 2,
+                    width: _pillWidth,
+                    height: 30,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0x26C6FF3D),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
                   ),
-                ),
-            ],
+                  Row(
+                    children: [
+                      for (var i = 0; i < _items.length; i++)
+                        Expanded(
+                          child: _NavItem(
+                            icon: _items[i].$1,
+                            label: _items[i].$2,
+                            selected: i == currentIndex,
+                            onTap: () {
+                              if (i != currentIndex) HapticFeedback.selectionClick();
+                              onTap(i);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -56,7 +85,6 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.lime : AppColors.muted;
     return Semantics(
       button: true,
       selected: selected,
@@ -67,14 +95,28 @@ class _NavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 22, color: color),
-              const SizedBox(height: 4),
-              Text(label, style: AppText.nav.copyWith(color: color)),
-            ],
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: selected ? AppColors.lime : AppColors.muted),
+            duration: const Duration(milliseconds: 220),
+            builder: (context, color, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 30,
+                  child: Center(
+                    child: AnimatedScale(
+                      scale: selected ? 1.1 : 1.0,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      child: Icon(icon, size: 22, color: color),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(label, style: AppText.nav.copyWith(color: color)),
+              ],
+            ),
           ),
         ),
       ),
