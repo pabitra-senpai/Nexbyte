@@ -1,7 +1,8 @@
 name: Release
 
-# Every push to main builds APKs and publishes (or refreshes) the GitHub Release
-# for the version in pubspec.yaml. No manual tag is needed.
+# Every push to main builds APKs and publishes a NEW GitHub Release.
+# Version = MAJOR.MINOR from pubspec.yaml + the workflow run number as PATCH
+# (e.g. 1.0.7), so the version and tag go up automatically on every build.
 # Signing: uses your real key when the 4 GitHub secrets exist, otherwise the
 # public dummy key in tools/dummy-release.jks (test builds only).
 on:
@@ -26,12 +27,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Read version from pubspec.yaml
+      - name: Compute version (pubspec MAJOR.MINOR + run number)
         id: ver
         run: |
-          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          BASE=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//' | cut -d. -f1,2)
+          V="$BASE.${GITHUB_RUN_NUMBER}"
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "Releasing v$V"
+          echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$V (build ${GITHUB_RUN_NUMBER})"
 
       - uses: actions/setup-java@v4
         with:
@@ -72,7 +75,7 @@ jobs:
             "$SP" "$KP" "$KA" > android/key.properties
 
       - name: Build release APKs
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --build-name=${{ steps.ver.outputs.version }} --build-number=${{ steps.ver.outputs.build }}
 
       - name: Rename APKs and create checksums
         run: |
