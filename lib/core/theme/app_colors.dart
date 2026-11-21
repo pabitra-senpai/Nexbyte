@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Brand colors. Keep every color here so a light theme is easy to add later.
 abstract final class AppColors {
