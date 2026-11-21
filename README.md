@@ -25,8 +25,8 @@ You can also follow releases with [Obtainium](https://github.com/ImranR98/Obtain
 ## Build from source
 Requirements: Flutter (stable), JDK 17, Android SDK.
 
-    git clone https://github.com/OWNER/nexbyte.git
-    cd nexbyte
+    git clone https://github.com/pabitra-senpai/Nexbyte.git
+    cd Nexbyte
     bash tools/setup_android.sh      # Windows: powershell -File tools\setup_android.ps1
     flutter pub get
     flutter run
