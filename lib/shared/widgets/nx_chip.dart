@@ -18,13 +18,12 @@ class NxChip extends StatelessWidget {
     final pill = Container(
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: active ? AppColors.lime : AppColors.surface,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: active ? AppColors.lime : AppColors.border),
       ),
-      child: Text(label, style: AppText.chip.copyWith(color: fg)),
+      child: Center(widthFactor: 1, child: Text(label, style: AppText.chip.copyWith(color: fg))),
     );
     if (onTap == null) return pill;
     return Semantics(
