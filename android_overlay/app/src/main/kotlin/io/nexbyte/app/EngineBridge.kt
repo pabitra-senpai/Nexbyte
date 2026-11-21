@@ -24,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Bridge between Flutter and yt-dlp (youtubedl-android).
@@ -36,8 +37,13 @@ object EngineBridge {
     private var sink: EventChannel.EventSink? = null
     private var initialized = false
 
-    /** Task ids the user paused/canceled, so their threads stay silent. */
-    private val stopped = ConcurrentHashMap.newKeySet<String>()
+    /**
+     * Latest run token per task id. A paused/canceled run loses its token, so its
+     * thread stays silent even if the user resumes the same task right away
+     * (the old thread must not report an error for the new run).
+     */
+    private val runs = ConcurrentHashMap<String, Long>()
+    private val runCounter = AtomicLong(0)
 
     fun attach(activity: Activity, messenger: BinaryMessenger) {
         appContext = activity.applicationContext
@@ -166,14 +172,14 @@ object EngineBridge {
             "cancelDownload" -> {
                 val taskId = call.argument<String>("taskId")!!
                 val deleteTemp = call.argument<Boolean>("deleteTemp") ?: false
-                stopped.add(taskId)
-                pool.execute {
-                    try {
-                        YoutubeDL.getInstance().destroyProcessById(taskId)
-                    } catch (_: Throwable) {
-                    }
-                    if (deleteTemp) cleanTemp(taskId)
+                runs.remove(taskId) // invalidates the running thread
+                // Destroy the process right away: doing it later on the pool could kill
+                // a new run that was started with the same task id after "Resume".
+                try {
+                    YoutubeDL.getInstance().destroyProcessById(taskId)
+                } catch (_: Throwable) {
                 }
+                if (deleteTemp) pool.execute { cleanTemp(taskId) }
                 result.success(null)
             }
 
@@ -333,7 +339,9 @@ object EngineBridge {
         displayBase: String,
         title: String,
     ) {
-        stopped.remove(taskId)
+        val runId = runCounter.incrementAndGet()
+        runs[taskId] = runId
+        fun stale() = runs[taskId] != runId // paused, canceled or replaced by a newer run
         pool.execute {
             try {
                 ensureInit()
@@ -344,6 +352,7 @@ object EngineBridge {
 
                 var lastPercent = -1
                 YoutubeDL.getInstance().execute(request, taskId) { progress, eta, line ->
+                    if (stale()) return@execute
                     when {
                         line.contains("[Merger]") ->
                             emit(mapOf("type" to "status", "taskId" to taskId, "message" to "Merging…"))
@@ -365,7 +374,7 @@ object EngineBridge {
                     }
                 }
 
-                if (stopped.remove(taskId)) return@execute
+                if (stale()) return@execute
 
                 val output = dir.listFiles { f ->
                     f.name.startsWith("$taskId.") &&
@@ -376,10 +385,13 @@ object EngineBridge {
                 val mime = mimeFor(ext)
                 val saved = MediaStoreSaver.save(appContext, output, "$displayBase.$ext", mime)
                 cleanTemp(taskId)
+                if (stale()) return@execute
+                runs.remove(taskId, runId)
                 Notifier.done(appContext, title)
                 emit(saved + mapOf("type" to "done", "taskId" to taskId))
             } catch (e: Throwable) {
-                if (stopped.remove(taskId)) return@execute // paused or canceled by the user
+                if (stale()) return@execute // paused or canceled by the user
+                runs.remove(taskId, runId)
                 emit(
                     mapOf(
                         "type" to "error",
