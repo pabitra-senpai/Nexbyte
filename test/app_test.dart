@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexbyte/app.dart';
 import 'package:nexbyte/data/repositories/prefs.dart';
+import 'package:nexbyte/features/home/home_screen.dart';
 import 'package:nexbyte/features/onboarding/welcome_screen.dart';
+import 'package:nexbyte/shared/widgets/app_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -32,11 +34,25 @@ void main() {
 
     // Left the welcome screen and reached Home (separate checks make a failure easy to read)
     expect(find.text('Before you start'), findsNothing, reason: 'still on the welcome screen');
-    expect(
-      find.text('Videos, audio, images and thumbnails from a share link, saved to your phone.'),
-      findsOneWidget,
-      reason: 'Home did not render',
-    );
+    const homeLine = 'Videos, audio, images and thumbnails from a share link, saved to your phone.';
+    if (find.text(homeLine).evaluate().isEmpty) {
+      String count(Finder f) => f.evaluate().length.toString();
+      final texts = find
+          .byType(Text, skipOffstage: false)
+          .evaluate()
+          .map((e) => (e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText() ?? '?')
+          .toList();
+      fail(
+        'Home did not render. '
+        'AppShell=${count(find.byType(AppShell, skipOffstage: false))} '
+        'HomeScreen=${count(find.byType(HomeScreen, skipOffstage: false))} '
+        'WelcomeScreen=${count(find.byType(WelcomeScreen, skipOffstage: false))} '
+        'ListView=${count(find.byType(ListView, skipOffstage: false))} '
+        'ErrorWidget=${count(find.byType(ErrorWidget, skipOffstage: false))} '
+        'pendingException=${tester.takeException()} '
+        'texts=$texts',
+      );
+    }
 
     // Home: supported chips come from the registry
     expect(find.text('SUPPORTED'), findsOneWidget);
