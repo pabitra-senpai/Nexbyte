@@ -12,6 +12,13 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     firstRunAccepted.value = false;
 
+    // Tall surface: Home is a lazy ListView, so lower items (SUPPORTED chips)
+    // must fit on screen to be built in the test.
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(ProviderScope(
       overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
       child: const NexbyteApp(),
@@ -22,6 +29,14 @@ void main() {
     expect(find.text('I understand'), findsOneWidget);
     await tester.tap(find.text('I understand'));
     await tester.pumpAndSettle();
+
+    // Left the welcome screen and reached Home (separate checks make a failure easy to read)
+    expect(find.text('Before you start'), findsNothing, reason: 'still on the welcome screen');
+    expect(
+      find.text('Videos, audio, images and thumbnails from a share link, saved to your phone.'),
+      findsOneWidget,
+      reason: 'Home did not render',
+    );
 
     // Home: supported chips come from the registry
     expect(find.text('SUPPORTED'), findsOneWidget);
