@@ -43,12 +43,32 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/format',
       parentNavigatorKey: _rootKey,
-      builder: (c, s) => FormatScreen(url: (s.extra as String?) ?? ''),
+      pageBuilder: (c, s) => _slideUpPage(s, FormatScreen(url: (s.extra as String?) ?? '')),
     ),
     GoRoute(
       path: '/welcome',
       parentNavigatorKey: _rootKey,
-      builder: (c, s) => const WelcomeScreen(),
+      pageBuilder: (c, s) => _slideUpPage(s, const WelcomeScreen()),
     ),
   ],
 );
+
+/// Full-screen routes slide up a little and fade in.
+CustomTransitionPage<void> _slideUpPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
