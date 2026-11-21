@@ -15,7 +15,7 @@ ThemeData buildDarkTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    fontFamily: 'Inter',
+    fontFamily: 'Manrope',
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
     splashFactory: InkRipple.splashFactory,
@@ -35,7 +35,7 @@ ThemeData buildDarkTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.surface,
-      contentTextStyle: const TextStyle(color: AppColors.text, fontFamily: 'Inter'),
+      contentTextStyle: const TextStyle(color: AppColors.text, fontFamily: 'Manrope'),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
