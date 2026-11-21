@@ -31,6 +31,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: test -d android || { echo "android/ is missing"; exit 1; }
+      - name: Create android/ if it is not committed
+        run: test -d android || bash tools/setup_android.sh
       - run: flutter pub get
       - run: flutter build apk --debug

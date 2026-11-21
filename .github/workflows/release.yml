@@ -14,9 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check that the android folder exists
-        run: test -d android || { echo "android/ is missing. Run tools/setup_android.sh and commit the android folder."; exit 1; }
-
       - name: Check tag matches pubspec version
         run: |
           V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
@@ -34,6 +31,9 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      - name: Create android/ if it is not committed
+        run: test -d android || bash tools/setup_android.sh
 
       - run: flutter pub get
       - run: flutter analyze
