@@ -1,12 +1,31 @@
 # Releasing Nexbyte
 
-## One-time: signing key
-Every release must be signed with the **same key**, otherwise Android refuses to update the app.
-If you lose this key you can never update existing installs. Back it up safely (not in the repo).
+## How releases work now
+Every push to `main` (except changes to `*.md`, `docs/` and `LICENSE`) runs the **Release**
+workflow. It runs analyze + tests, builds one APK per CPU and publishes or refreshes the GitHub
+Release for the version in `pubspec.yaml`. The tag `vX.Y.Z` is moved to the newest commit.
+You can also start it by hand: Actions -> Release -> Run workflow.
+
+To publish a **new version number**: edit `version:` in `pubspec.yaml` (e.g. `1.0.1+2`, the part
+after `+` must always increase), update `CHANGELOG.md`, push. Installed apps then offer the update.
+
+APK names are fixed (`nexbyte-arm64-v8a.apk`, ...), so the README button
+`releases/latest/download/nexbyte-arm64-v8a.apk` always points to the newest build.
+
+## Signing
+- **Now (testing):** no secrets are set, so the workflow signs with the public dummy key in
+  `tools/dummy-release.jks`. The release notes say so. Do not treat these builds as final.
+- **Later (official):** add the 4 secrets below. The workflow switches to your key automatically,
+  nothing else changes. Phones that installed a dummy-signed build must uninstall it once, because
+  Android refuses updates signed with a different key.
+
+### Create the real key (one time)
+Every release must be signed with the **same key**. If you lose it you can never update existing
+installs. Back it up safely (not in the repo).
 
     keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias nexbyte
 
-## One-time: GitHub secrets
+### GitHub secrets
 Repository -> Settings -> Secrets and variables -> Actions -> New repository secret:
 
 | Secret | Value |
@@ -20,23 +39,6 @@ Base64 encode:
 - Linux: `base64 -w0 upload-keystore.jks`
 - macOS: `base64 -i upload-keystore.jks | pbcopy`
 - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload-keystore.jks")) | Set-Clipboard`
-
-## Every release
-1. Edit `version:` in `pubspec.yaml` (e.g. `1.0.1+2`, the part after `+` is the build number and must always increase).
-2. Update `CHANGELOG.md`.
-3. Commit and push.
-4. Tag and push the tag (the tag must equal the version, with a leading `v`):
-
-       git tag v1.0.1
-       git push origin v1.0.1
-
-5. Open the repository's Actions tab. When the "Release" workflow finishes, the new release appears under Releases with per-CPU APKs and `SHA256SUMS.txt`.
-6. Installed apps will offer the update (Settings -> Check for app update, or automatically on launch).
-
-## Before the first release
-- Set `repoOwner` in `lib/core/app_config.dart` to your GitHub username.
-- Make sure `android/` is committed (run `tools/setup_android.sh` first).
-- Test locally: `flutter build apk --release --split-per-abi`.
 
 ## Test the update flow
 Install `v1.0.0`, publish `v1.0.1`, open the app: the update card should appear in Settings.
