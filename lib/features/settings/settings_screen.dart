@@ -73,24 +73,9 @@ class SettingsScreen extends ConsumerWidget {
           error: (_, __) => '—',
         );
 
-    final showUpdateCard = update.release != null &&
-        (update.status == UpdateStatus.available ||
-            update.status == UpdateStatus.downloading ||
-            update.status == UpdateStatus.ready ||
-            update.status == UpdateStatus.error);
-
     return ScreenScaffold(
       title: 'Settings',
       children: [
-        if (showUpdateCard) ...[
-          _UpdateCard(
-            state: update,
-            current: version,
-            onUpdate: () => ref.read(updateProvider.notifier).startUpdate(),
-            onInstall: () => ref.read(updateProvider.notifier).install(),
-          ),
-          const SizedBox(height: 8),
-        ],
         const _SectionLabel('DOWNLOADS'),
         NxCard(
           child: Column(
@@ -144,20 +129,6 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             children: [
               _Row(
-                icon: Icons.autorenew_rounded,
-                title: 'Check for updates',
-                value: s.autoUpdateCheck ? 'Automatic' : 'Manual',
-                onTap: () async {
-                  final v = await showChoiceSheet<bool>(
-                    context,
-                    title: 'Check for updates',
-                    selected: s.autoUpdateCheck,
-                    options: const [('Automatic', true), ('Manual', false)],
-                  );
-                  if (v != null) n.setAutoUpdateCheck(v);
-                },
-              ),
-              _Row(
                 icon: Icons.system_update_rounded,
                 title: 'Check for app update',
                 value: _updateLabel(update),
@@ -203,7 +174,6 @@ class SettingsScreen extends ConsumerWidget {
                   }
                 },
               ),
-              const _Row(icon: Icons.gavel_rounded, title: 'License', value: 'GPL-3.0'),
               _Row(icon: Icons.info_outline_rounded, title: 'Version', value: version, divider: false),
             ],
           ),
@@ -223,82 +193,6 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Text(text, style: AppText.sectionLabel),
-    );
-  }
-}
-
-class _UpdateCard extends StatelessWidget {
-  const _UpdateCard({required this.state, required this.current, required this.onUpdate, required this.onInstall});
-
-  final UpdateState state;
-  final String current;
-  final VoidCallback onUpdate;
-  final VoidCallback onInstall;
-
-  @override
-  Widget build(BuildContext context) {
-    const dark = AppColors.onLime;
-    final label = switch (state.status) {
-      UpdateStatus.downloading => 'DOWNLOADING UPDATE',
-      UpdateStatus.ready => 'READY TO INSTALL',
-      UpdateStatus.error => 'UPDATE PROBLEM',
-      _ => 'UPDATE AVAILABLE',
-    };
-    final sub = switch (state.status) {
-      UpdateStatus.ready => state.message ?? 'Tap Install to continue.',
-      UpdateStatus.error => state.message ?? 'Something went wrong.',
-      UpdateStatus.downloading => '${(state.progress * 100).round()}%',
-      _ => 'From GitHub Releases. You have v$current.',
-    };
-    final buttonLabel = switch (state.status) {
-      UpdateStatus.ready => 'Install',
-      UpdateStatus.error => 'Try again',
-      UpdateStatus.downloading => null,
-      _ => 'Update now',
-    };
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppText.sectionLabel.copyWith(color: dark)),
-          const SizedBox(height: 4),
-          Text('Nexbyte v${state.release?.version ?? ''}', style: AppText.appName.copyWith(color: dark, fontSize: 18)),
-          const SizedBox(height: 2),
-          Text(sub, style: AppText.metaSmall.copyWith(color: dark)),
-          if (state.status == UpdateStatus.downloading) ...[
-            const SizedBox(height: 12),
-            Container(
-              height: 6,
-              decoration: BoxDecoration(color: const Color(0x33090C10), borderRadius: BorderRadius.circular(3)),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: state.progress.clamp(0.0, 1.0),
-                  child: Container(decoration: BoxDecoration(color: dark, borderRadius: BorderRadius.circular(3))),
-                ),
-              ),
-            ),
-          ],
-          if (buttonLabel != null) ...[
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: state.status == UpdateStatus.ready ? onInstall : onUpdate,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                backgroundColor: AppColors.bg,
-                foregroundColor: AppColors.lime,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: AppText.chip.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-              child: Text(buttonLabel),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

@@ -4,7 +4,6 @@ import '../../core/app_config.dart';
 import '../../core/utils/semver.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/repositories/update_repository.dart';
-import 'settings_provider.dart';
 
 enum UpdateStatus { idle, checking, upToDate, available, downloading, ready, error }
 
@@ -15,6 +14,14 @@ class UpdateState {
   final ReleaseInfo? release;
   final double progress;
   final String? message;
+
+  /// True while a newer release exists and the app must be updated before use.
+  bool get blocksApp =>
+      release != null &&
+      (status == UpdateStatus.available ||
+          status == UpdateStatus.downloading ||
+          status == UpdateStatus.ready ||
+          status == UpdateStatus.error);
 
   UpdateState copyWith({UpdateStatus? status, double? progress, String? message}) => UpdateState(
         status: status ?? this.status,
@@ -41,9 +48,10 @@ class UpdateNotifier extends Notifier<UpdateState> {
     }
   }
 
-  /// Called at app start. Silent: errors are ignored.
+  /// Called at app start and when the app comes back to the foreground.
+  /// Silent: errors are ignored.
   Future<void> autoCheck() async {
-    if (!ref.read(settingsProvider).autoUpdateCheck) return;
+    if (state.release != null) return; // an update is already pending
     await check(silent: true);
   }
 
