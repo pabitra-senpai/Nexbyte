@@ -32,25 +32,43 @@ void main() {
     await tester.tap(find.text('I understand'));
     await tester.pumpAndSettle();
 
+    // Let any page transition finish before looking at Home.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
     // Left the welcome screen and reached Home (separate checks make a failure easy to read)
     expect(find.text('Before you start'), findsNothing, reason: 'still on the welcome screen');
     const homeLine = 'Videos, audio, images and thumbnails from a share link, saved to your phone.';
     if (find.text(homeLine).evaluate().isEmpty) {
-      String count(Finder f) => f.evaluate().length.toString();
-      final texts = find
-          .byType(Text, skipOffstage: false)
-          .evaluate()
-          .map((e) => (e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText() ?? '?')
-          .toList();
+      String safe(String Function() f) {
+        try {
+          return f();
+        } catch (e) {
+          return 'n/a($e)';
+        }
+      }
+
+      final all = find.text(homeLine, skipOffstage: false);
+      final offstageFlags = <bool>[];
+      final tickerFlags = <bool>[];
+      if (all.evaluate().isNotEmpty) {
+        all.evaluate().first.visitAncestorElements((a) {
+          final w = a.widget;
+          if (w is Offstage) offstageFlags.add(w.offstage);
+          if (w is TickerMode) tickerFlags.add(w.enabled);
+          return true;
+        });
+      }
       fail(
-        'Home did not render. '
-        'AppShell=${count(find.byType(AppShell, skipOffstage: false))} '
-        'HomeScreen=${count(find.byType(HomeScreen, skipOffstage: false))} '
-        'WelcomeScreen=${count(find.byType(WelcomeScreen, skipOffstage: false))} '
-        'ListView=${count(find.byType(ListView, skipOffstage: false))} '
-        'ErrorWidget=${count(find.byType(ErrorWidget, skipOffstage: false))} '
-        'pendingException=${tester.takeException()} '
-        'texts=$texts',
+        'Home text not onstage. '
+        'found(offstage included)=${all.evaluate().length} '
+        'offstageAncestors=$offstageFlags tickerModeAncestors=$tickerFlags '
+        'view=${tester.view.physicalSize}@${tester.view.devicePixelRatio} '
+        'listView=${safe(() => tester.getSize(find.byType(ListView, skipOffstage: false)).toString())} '
+        'homeScreen=${safe(() => tester.getSize(find.byType(HomeScreen, skipOffstage: false)).toString())} '
+        'appShell=${safe(() => tester.getSize(find.byType(AppShell, skipOffstage: false)).toString())} '
+        'scaffolds=${safe(() => find.byType(Scaffold, skipOffstage: false).evaluate().map((e) => tester.getSize(find.byWidget(e.widget, skipOffstage: false))).toList().toString())} '
+        'pendingException=${tester.takeException()}',
       );
     }
 
