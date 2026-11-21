@@ -12,3 +12,6 @@ local.properties
 key.properties
 *.jks
 *.keystore
+
+# Public dummy key used for test builds until real signing secrets exist
+!tools/dummy-release.jks
