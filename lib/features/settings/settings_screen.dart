@@ -89,13 +89,15 @@ class SettingsScreen extends ConsumerWidget {
             onUpdate: () => ref.read(updateProvider.notifier).startUpdate(),
             onInstall: () => ref.read(updateProvider.notifier).install(),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
         ],
+        const _SectionLabel('DOWNLOADS'),
         NxCard(
           child: Column(
             children: [
-              const _Row(title: 'Download folder', value: 'Downloads/Nexbyte'),
+              const _Row(icon: Icons.folder_rounded, title: 'Download folder', value: 'Downloads/Nexbyte'),
               _Row(
+                icon: Icons.tune_rounded,
                 title: 'Default quality',
                 value: s.quality,
                 onTap: () async {
@@ -115,12 +117,15 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
               _Row(
+                icon: Icons.wifi_rounded,
                 title: 'Wi-Fi only',
                 trailing: NxToggle(label: 'Wi-Fi only', value: s.wifiOnly, onChanged: n.setWifiOnly),
               ),
               _Row(
+                icon: Icons.layers_rounded,
                 title: 'Max downloads',
                 value: '${s.maxDownloads}',
+                divider: false,
                 onTap: () async {
                   final v = await showChoiceSheet<int>(
                     context,
@@ -131,10 +136,17 @@ class SettingsScreen extends ConsumerWidget {
                   if (v != null) n.setMaxDownloads(v);
                 },
               ),
+            ],
+          ),
+        ),
+        const _SectionLabel('APP'),
+        NxCard(
+          child: Column(
+            children: [
               _Row(
+                icon: Icons.autorenew_rounded,
                 title: 'Check for updates',
                 value: s.autoUpdateCheck ? 'Automatic' : 'Manual',
-                divider: false,
                 onTap: () async {
                   final v = await showChoiceSheet<bool>(
                     context,
@@ -145,14 +157,8 @@ class SettingsScreen extends ConsumerWidget {
                   if (v != null) n.setAutoUpdateCheck(v);
                 },
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        NxCard(
-          child: Column(
-            children: [
               _Row(
+                icon: Icons.system_update_rounded,
                 title: 'Check for app update',
                 value: _updateLabel(update),
                 onTap: update.status == UpdateStatus.checking
@@ -165,16 +171,28 @@ class SettingsScreen extends ConsumerWidget {
                         }
                       },
               ),
-              _Row(title: 'Download engine', value: 'yt-dlp $engineVersion', onTap: () => _updateEngine(ref)),
-              _Row(title: 'Clear history', divider: false, onTap: () => _clearHistory(context, ref)),
+              _Row(
+                icon: Icons.memory_rounded,
+                title: 'Download engine',
+                value: 'yt-dlp $engineVersion',
+                onTap: () => _updateEngine(ref),
+              ),
+              _Row(
+                icon: Icons.delete_outline_rounded,
+                title: 'Clear history',
+                danger: true,
+                divider: false,
+                onTap: () => _clearHistory(context, ref),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const _SectionLabel('ABOUT'),
         NxCard(
           child: Column(
             children: [
               _Row(
+                icon: Icons.code_rounded,
                 title: 'Source code',
                 value: 'GitHub',
                 onTap: () async {
@@ -185,12 +203,26 @@ class SettingsScreen extends ConsumerWidget {
                   }
                 },
               ),
-              const _Row(title: 'License', value: 'GPL-3.0'),
-              _Row(title: 'Version', value: version, divider: false),
+              const _Row(icon: Icons.gavel_rounded, title: 'License', value: 'GPL-3.0'),
+              _Row(icon: Icons.info_outline_rounded, title: 'Version', value: version, divider: false),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: Text(text, style: AppText.sectionLabel),
     );
   }
 }
@@ -272,31 +304,54 @@ class _UpdateCard extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, this.value, this.trailing, this.onTap, this.divider = true});
+  const _Row({
+    required this.icon,
+    required this.title,
+    this.value,
+    this.trailing,
+    this.onTap,
+    this.divider = true,
+    this.danger = false,
+  });
 
+  final IconData icon;
   final String title;
   final String? value;
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool divider;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
+    final accent = danger ? AppColors.error : AppColors.lime;
     final row = Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         border: divider ? const Border(bottom: BorderSide(color: AppColors.border)) : null,
       ),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: AppText.body)),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: Color(danger ? 0x1FFF6B6B : 0x1FC6FF3D),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: accent, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(title, style: danger ? AppText.body.copyWith(color: AppColors.error) : AppText.body),
+          ),
           if (value != null && value!.isNotEmpty)
             Flexible(child: Text(value!, style: AppText.meta, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
           if (trailing != null) trailing!,
           if (onTap != null) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.radioOff, size: 20),
           ],
         ],
       ),
