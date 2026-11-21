@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets code outside the widget tree (share intake, services) show snackbars.
 final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
