@@ -59,6 +59,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+  void _clear() {
+    setState(() => _controller.clear());
+  }
+
   void _fetch() {
     final r = _result;
     if (!r.isOk) return;
@@ -69,7 +73,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    final hint = _controller.text.trim().isEmpty ? null : result.message;
+    final hasText = _controller.text.trim().isNotEmpty;
+    final hint = hasText ? result.message : null;
+    final soon = result.status == LinkStatus.soon;
 
     return SafeArea(
       child: ListView(
@@ -159,32 +165,65 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton(
-                  onPressed: _paste,
+                  onPressed: hasText ? _clear : _paste,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 44),
-                    foregroundColor: AppColors.lime,
+                    foregroundColor: hasText ? AppColors.muted : AppColors.lime,
                     backgroundColor: AppColors.bg,
                     side: const BorderSide(color: AppColors.border),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     textStyle: AppText.chip.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
-                  child: const Text('Paste'),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: hasText
+                        ? const Row(
+                            key: ValueKey('clear'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.close_rounded, size: 18),
+                              SizedBox(width: 4),
+                              Text('Clear'),
+                            ],
+                          )
+                        : const Text('Paste', key: ValueKey('paste')),
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
           NxButton(label: 'Fetch', onPressed: result.isOk ? _fetch : null),
-          if (hint != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                hint,
-                style: AppText.metaSmall.copyWith(
-                  color: result.status == LinkStatus.soon ? AppColors.muted : AppColors.error,
-                ),
-              ),
-            ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: hint == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: soon ? AppColors.surface : const Color(0x14FFC45A),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: soon ? AppColors.border : const Color(0x33FFC45A)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
+                            size: 18,
+                            color: soon ? AppColors.muted : const Color(0xFFFFC45A),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(hint, style: AppText.metaSmall)),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
           const SizedBox(height: 32),
           const Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
