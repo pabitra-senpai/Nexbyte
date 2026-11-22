@@ -1,73 +1,70 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_config.dart';
+import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../data/engine/engine_channel.dart';
+import '../../data/models/media_models.dart';
+import '../../data/platforms/platform_handler.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
+import '../downloads/downloads_provider.dart';
+import '../library/library_provider.dart';
 
-class HomeScreen extends StatefulWidget {
+/// Soft lime tint used for "ready / active" accents (12% and 20% lime).
+const _limeTint = Color(0x1FC6FF3D);
+const _limeTintBorder = Color(0x33C6FF3D);
+
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _controller = TextEditingController();
-  String? _clip; // supported link found in the clipboard
-  String? _dismissed;
 
   LinkResult get _result => resolveLink(_controller.text);
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _checkClipboard();
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkClipboard();
-  }
-
-  Future<void> _checkClipboard() async {
+  /// Empty field: paste from the clipboard and fetch right away if it is a supported link.
+  Future<void> _pasteAndFetch() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim();
-    if (!mounted || text == null || text.isEmpty) return;
-    if (text == _dismissed || text == _controller.text.trim()) return;
-    if (resolveLink(text).isOk) setState(() => _clip = text);
+    if (!mounted) return;
+    if (text == null || text.isEmpty) {
+      showToast('Clipboard is empty');
+      return;
+    }
+    setState(() => _controller.text = text);
+    if (_result.isOk) _fetch();
   }
 
-  Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text?.trim();
-    if (text == null || text.isEmpty) return;
-    setState(() {
-      _controller.text = text;
-      _clip = null;
-    });
-  }
-
-  void _clear() {
-    setState(() => _controller.clear());
-  }
+  void _clear() => setState(() => _controller.clear());
 
   void _fetch() {
     final r = _result;
     if (!r.isOk) return;
     FocusScope.of(context).unfocus();
     context.push('/format', extra: r.uri.toString());
+  }
+
+  Future<void> _openRecent(LibraryItem item) async {
+    try {
+      await ref.read(engineProvider).openFile(item.uri, item.mime);
+    } catch (_) {
+      showToast('No app can open this file');
+    }
   }
 
   @override
@@ -77,123 +74,86 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final hint = hasText ? result.message : null;
     final soon = result.status == LinkStatus.soon;
 
+    final activeCount = ref
+        .watch(downloadsProvider)
+        .where((t) => t.status == DownloadStatus.downloading || t.status == DownloadStatus.queued)
+        .length;
+    final recent = ref.watch(libraryProvider).where((i) => !i.missing).take(2).toList();
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         children: [
-          const Row(
+          Row(
             children: [
-              NxBrandMark(),
-              SizedBox(width: 10),
-              Text(AppConfig.appName, style: AppText.appName),
+              const NxBrandMark(size: 32),
+              const SizedBox(width: 10),
+              const Expanded(child: Text(AppConfig.appName, style: AppText.appName)),
+              if (activeCount > 0) _ActivePill(count: activeCount, onTap: () => context.go('/downloads')),
             ],
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 28),
           Text.rich(
             TextSpan(children: [
               const TextSpan(text: 'Paste a link.\n'),
-              TextSpan(text: 'Get the file.', style: AppText.headline.copyWith(color: AppColors.lime)),
+              TextSpan(text: 'Get the file.', style: AppText.title.copyWith(color: AppColors.lime)),
             ]),
-            style: AppText.headline,
+            style: AppText.title,
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Videos, audio, images and thumbnails from a share link, saved to your phone.',
-            style: AppText.meta,
-          ),
-          const SizedBox(height: 32),
-          if (_clip != null) ...[
-            NxCard(
-              padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Link found in clipboard', style: AppText.bodyStrong),
-                        const SizedBox(height: 2),
-                        Text(_clip!, style: AppText.metaSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _controller.text = _clip!;
-                      _clip = null;
-                    }),
-                    style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: AppColors.lime),
-                    child: const Text('Use it'),
-                  ),
-                  IconButton(
-                    tooltip: 'Dismiss',
-                    onPressed: () => setState(() {
-                      _dismissed = _clip;
-                      _clip = null;
-                    }),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 20),
           NxCard(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            child: Row(
+            padding: const EdgeInsets.all(14),
+            child: Column(
               children: [
-                Expanded(
-                  child: Semantics(
-                    label: 'Share link',
-                    textField: true,
-                    child: TextField(
-                      controller: _controller,
-                      keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.go,
-                      style: AppText.body,
-                      onChanged: (_) => setState(() {}),
-                      onSubmitted: (_) => _fetch(),
-                      decoration: const InputDecoration(
-                        hintText: 'Paste share link here',
-                        hintStyle: AppText.meta,
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 14),
+                Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
+                  decoration: BoxDecoration(
+                    color: AppColors.bg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          label: 'Share link',
+                          textField: true,
+                          child: TextField(
+                            controller: _controller,
+                            keyboardType: TextInputType.url,
+                            textInputAction: TextInputAction.go,
+                            style: AppText.body,
+                            onChanged: (_) => setState(() {}),
+                            onSubmitted: (_) => _fetch(),
+                            decoration: const InputDecoration(
+                              hintText: 'Paste share link here',
+                              hintStyle: AppText.meta,
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (hasText)
+                        IconButton(
+                          tooltip: 'Clear',
+                          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                          onPressed: _clear,
+                          icon: const Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                        ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: hasText ? _clear : _paste,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    foregroundColor: hasText ? AppColors.muted : AppColors.lime,
-                    backgroundColor: AppColors.bg,
-                    side: const BorderSide(color: AppColors.border),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    textStyle: AppText.chip.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: hasText
-                        ? const Row(
-                            key: ValueKey('clear'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.close_rounded, size: 18),
-                              SizedBox(width: 4),
-                              Text('Clear'),
-                            ],
-                          )
-                        : const Text('Paste', key: ValueKey('paste')),
-                  ),
+                const SizedBox(height: 12),
+                NxButton(
+                  label: hasText ? 'Fetch' : 'Paste & fetch',
+                  onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          NxButton(label: 'Fetch', onPressed: result.isOk ? _fetch : null),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
@@ -224,37 +184,191 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 26),
           const Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final h in platformRegistry.handlers)
-                NxChip(
-                  label: h.enabled ? h.displayName : '${h.displayName} · Soon',
-                  active: h.enabled,
-                  muted: !h.enabled,
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = (c.maxWidth - 20) / 3;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final h in platformRegistry.handlers) SizedBox(width: w, child: _SiteCard(handler: h)),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 28),
-          const NxCard(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (recent.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(
               children: [
-                Text('Tip', style: AppText.bodyStrong),
-                SizedBox(height: 4),
-                Text(
-                  'In any app, tap Share, then choose Nexbyte. The link opens here automatically.',
-                  style: AppText.meta,
+                const Expanded(child: Text('RECENT', style: AppText.sectionLabel)),
+                TextButton(
+                  onPressed: () => context.go('/library'),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+                  child: const Text('See all'),
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            NxCard(
+              child: Column(
+                children: [
+                  for (var i = 0; i < recent.length; i++)
+                    _RecentRow(
+                      item: recent[i],
+                      isLast: i == recent.length - 1,
+                      onTap: () => _openRecent(recent[i]),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivePill extends StatelessWidget {
+  const _ActivePill({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$count active downloads',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: _limeTint,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _limeTintBorder),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.download_rounded, size: 16, color: AppColors.lime),
+              const SizedBox(width: 6),
+              Text('$count active', style: AppText.chip.copyWith(color: AppColors.lime)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SiteCard extends StatelessWidget {
+  const _SiteCard({required this.handler});
+
+  final PlatformHandler handler;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = handler.enabled;
+    return NxCard(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? _limeTint : AppColors.bg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              handler.displayName.substring(0, 1),
+              style: AppText.itemTitle.copyWith(fontSize: 15, color: on ? AppColors.lime : AppColors.muted),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            handler.displayName,
+            style: AppText.bodyStrong.copyWith(fontSize: 14),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            on ? 'Ready' : 'Soon',
+            style: AppText.metaSmall.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: on ? AppColors.lime : AppColors.muted,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({required this.item, required this.isLast, required this.onTap});
+
+  final LibraryItem item;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  static String _when(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(day).inDays;
+    if (diff <= 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    return '${d.day} ${_months[d.month - 1]}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+        ),
+        child: Row(
+          children: [
+            NxThumb(width: 44, height: 44, kind: item.kind, url: item.thumbnailUrl),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: AppText.bodyStrong.copyWith(fontSize: 14.5),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${item.meta} · ${_when(item.createdAt)}',
+                    style: AppText.metaSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
