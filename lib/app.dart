@@ -6,6 +6,7 @@ import 'core/messenger.dart';
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/app_info_provider.dart';
+import 'features/settings/engine_boot_provider.dart';
 import 'features/settings/update_provider.dart';
 import 'shared/widgets/update_gate.dart';
 
@@ -14,6 +15,7 @@ class NexbyteApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(engineBootProvider, (_, __) {}); // warm up + auto-update yt-dlp
     final update = ref.watch(updateProvider);
     final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
 
