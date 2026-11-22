@@ -7,6 +7,7 @@ export 'nx_chip.dart';
 export 'nx_choice_sheet.dart';
 export 'nx_confirm_dialog.dart';
 export 'nx_empty_state.dart';
+export 'nx_platform_icon.dart';
 export 'nx_progress_bar.dart';
 export 'nx_radio_row.dart';
 export 'nx_segmented.dart';
