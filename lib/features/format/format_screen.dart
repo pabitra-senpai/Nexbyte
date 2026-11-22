@@ -93,6 +93,14 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
 
   bool get _canDownload => kind != MediaKind.image || _selectedImages.isNotEmpty;
 
+  /// e.g. "Video · 1080p · MP4"
+  String get _summary {
+    const names = {MediaKind.video: 'Video', MediaKind.audio: 'Audio', MediaKind.image: 'Image'};
+    final opt = _options[_choice[kind]!];
+    final tag = opt.tag;
+    return [names[kind]!, opt.label, if (tag != null && tag.isNotEmpty) tag].join(' · ');
+  }
+
   String get _buttonLabel {
     if (kind != MediaKind.image) return 'Download';
     final n = _selectedImages.length;
@@ -146,13 +154,27 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
             children: [
-              _Preview(info: info, showPlay: kind != MediaKind.image),
-              const SizedBox(height: 16),
-              Text(info.title, style: AppText.itemTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 4),
-              Text(
-                [if (info.author.isNotEmpty) info.author, info.platformName].join(' · '),
-                style: AppText.meta,
+              NxCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Preview(info: info, showPlay: kind != MediaKind.image),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(info.title, style: AppText.itemTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 4),
+                          Text(
+                            [if (info.author.isNotEmpty) info.author, info.platformName].join(' · '),
+                            style: AppText.meta,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
               if (kinds.length > 1) ...[
@@ -205,7 +227,14 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: NxButton(label: _buttonLabel, onPressed: _canDownload ? _download : null),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_summary, style: AppText.metaSmall, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              NxButton(label: _buttonLabel, onPressed: _canDownload ? _download : null),
+            ],
+          ),
         ),
       ],
     );
@@ -224,8 +253,7 @@ class _Preview extends StatelessWidget {
     const fallback = Center(child: Icon(Icons.image_outlined, color: AppColors.muted, size: 40));
     return AspectRatio(
       aspectRatio: 16 / 9,
-      child: NxCard(
-        child: Stack(
+      child: Stack(
           fit: StackFit.expand,
           children: [
             if (url == null)
@@ -256,7 +284,6 @@ class _Preview extends StatelessWidget {
               ),
           ],
         ),
-      ),
     );
   }
 }
@@ -313,41 +340,111 @@ class _ImageTile extends StatelessWidget {
   }
 }
 
-class _Skeleton extends StatelessWidget {
+class _Skeleton extends StatefulWidget {
   const _Skeleton();
 
   @override
+  State<_Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
+  // Moving highlight on the placeholder.
+  late final AnimationController _shimmer =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
+  // Moves the steps along while we wait (the last step stays active until data arrives).
+  late final AnimationController _steps =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 3000))..forward();
+
+  @override
+  void dispose() {
+    _shimmer.dispose();
+    _steps.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    Widget bar(double w, double h) => Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(8)),
-        );
     return Semantics(
       label: 'Loading',
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: const Center(child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3)),
+          NxCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: AnimatedBuilder(
+                    animation: _shimmer,
+                    builder: (context, child) {
+                      final t = _shimmer.value;
+                      return Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: LinearGradient(
+                            begin: Alignment(-2 + 4 * t, 0),
+                            end: Alignment(-1 + 4 * t, 0),
+                            colors: const [AppColors.bg, Color(0xFF1B2330), AppColors.bg],
+                          ),
+                        ),
+                        child: child,
+                      );
+                    },
+                    child: const Center(child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Getting your file info', style: AppText.bodyStrong),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Align(alignment: Alignment.centerLeft, child: bar(260, 20)),
-          const SizedBox(height: 8),
-          Align(alignment: Alignment.centerLeft, child: bar(160, 14)),
           const SizedBox(height: 24),
-          bar(double.infinity, 52),
-          const SizedBox(height: 16),
-          bar(double.infinity, 180),
+          AnimatedBuilder(
+            animation: _steps,
+            builder: (context, _) {
+              final second = _steps.value >= 0.5; // "Reading details" done, "Finding formats" active
+              return Column(
+                children: [
+                  const _Step(label: 'Link checked', state: _StepState.done),
+                  _Step(label: 'Reading details', state: second ? _StepState.done : _StepState.active),
+                  _Step(label: 'Finding formats', state: second ? _StepState.active : _StepState.pending),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _StepState { done, active, pending }
+
+class _Step extends StatelessWidget {
+  const _Step({required this.label, required this.state});
+
+  final String label;
+  final _StepState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget icon = switch (state) {
+      _StepState.done => const Icon(Icons.check_rounded, color: AppColors.lime, size: 20),
+      _StepState.active => const Padding(
+          padding: EdgeInsets.all(3),
+          child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 2),
+        ),
+      _StepState.pending => const Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 20),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          SizedBox(width: 20, height: 20, child: icon),
+          const SizedBox(width: 12),
+          Text(label, style: state == _StepState.pending ? AppText.meta : AppText.body),
         ],
       ),
     );
