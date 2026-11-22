@@ -160,6 +160,7 @@ class _LibraryRow extends ConsumerWidget {
     );
     if (choice == 'share') await _share(ref);
     if (choice == 'delete') {
+      if (!context.mounted) return;
       final ok = await showNxConfirm(
         context,
         title: 'Delete this file?',
