@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'nx_glass.dart';
 
 class NxBottomNav extends StatelessWidget {
   const NxBottomNav({super.key, required this.currentIndex, required this.onTap});
@@ -21,15 +22,14 @@ class NxBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceNav,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+        child: NxGlass(
+          radius: 26,
+          blur: 20,
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
           child: LayoutBuilder(
             builder: (context, box) {
               final itemWidth = box.maxWidth / _items.length;
@@ -44,7 +44,7 @@ class NxBottomNav extends StatelessWidget {
                     height: 30,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0x26C6FF3D),
+                        color: const Color(0x33C6FF3D),
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),

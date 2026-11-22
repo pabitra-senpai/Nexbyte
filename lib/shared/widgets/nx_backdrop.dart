@@ -97,9 +97,10 @@ class _BackdropPainter extends CustomPainter {
     final h = size.height;
     final r = math.max(w, h);
 
-    _glow(canvas, size, Offset(w * (0.92 + 0.10 * math.sin(t)), h * (0.06 + 0.05 * math.cos(t))), r * 0.75, const Color(0x38C6FF3D));
-    _glow(canvas, size, Offset(w * (0.08 + 0.12 * math.cos(t)), h * (0.96 + 0.04 * math.sin(t))), r * 0.80, const Color(0x302DD4BF));
+    _glow(canvas, size, Offset(w * (0.92 + 0.10 * math.sin(t)), h * (0.06 + 0.05 * math.cos(t))), r * 0.75, const Color(0x4AC6FF3D));
+    _glow(canvas, size, Offset(w * (0.08 + 0.12 * math.cos(t)), h * (0.96 + 0.04 * math.sin(t))), r * 0.80, const Color(0x422DD4BF));
     _glow(canvas, size, Offset(w * (0.50 + 0.30 * math.sin(2 * t + 1)), h * (0.50 + 0.18 * math.cos(t + 2))), r * 0.55, const Color(0x14C6FF3D));
+    _glow(canvas, size, Offset(w * (0.80 + 0.10 * math.cos(t + 1)), h * (0.58 + 0.10 * math.sin(t + 2))), r * 0.50, const Color(0x308B5CF6));
   }
 
   void _glow(Canvas canvas, Size size, Offset center, double radius, Color color) {

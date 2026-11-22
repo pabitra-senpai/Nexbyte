@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_colors.dart';
+import 'nx_glass.dart';
 
-/// Surface card: radius 16, 1px border.
+/// Surface card: radius 16, liquid-glass look (see [NxGlass]).
 class NxCard extends StatelessWidget {
   const NxCard({super.key, required this.child, this.padding = EdgeInsets.zero});
 
@@ -11,15 +11,6 @@ class NxCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: child,
-    );
+    return NxGlass(radius: 16, padding: padding, child: child);
   }
 }
