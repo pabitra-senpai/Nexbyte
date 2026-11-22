@@ -12,9 +12,9 @@ class NxBottomNav extends StatelessWidget {
 
   static const _items = [
     (Icons.home_outlined, 'Home'),
-    (Icons.download_outlined, 'Downloads'),
-    (Icons.video_library_outlined, 'Library'),
-    (Icons.settings_outlined, 'Settings'),
+    (Icons.arrow_circle_down_outlined, 'Downloads'),
+    (Icons.play_arrow_outlined, 'Library'),
+    (Icons.tune_outlined, 'Settings'),
   ];
 
   static const _pillWidth = 56.0;
