@@ -13,6 +13,10 @@ String friendlyError(Object error) {
   final raw = (error is EngineException ? error.message : error.toString()).toLowerCase();
   bool has(List<String> keys) => keys.any(raw.contains);
 
+  if (error is EngineException && error.code == 'timeout') {
+    return 'Taking too long. Check your connection and try again.';
+  }
+
   if (has(['private video', 'video is private', 'video unavailable', 'has been removed', 'this video is not available', 'does not exist'])) {
     return 'Video is private or removed';
   }
