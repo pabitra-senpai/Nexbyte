@@ -38,7 +38,7 @@ void main() {
 
     // Left the welcome screen and reached Home (separate checks make a failure easy to read)
     expect(find.text('Before you start'), findsNothing, reason: 'still on the welcome screen');
-    const homeLine = 'Videos, audio, images and thumbnails from a share link, saved to your phone.';
+    const homeLine = 'SUPPORTED'; // a plain Text that only Home shows
     if (find.text(homeLine).evaluate().isEmpty) {
       String safe(String Function() f) {
         try {
@@ -72,15 +72,19 @@ void main() {
       );
     }
 
-    // Home: supported chips come from the registry
+    // Home: supported sites come from the registry
     expect(find.text('SUPPORTED'), findsOneWidget);
     expect(find.text('YouTube'), findsOneWidget);
-    expect(find.text('Instagram · Soon'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(find.text('Instagram'), findsOneWidget);
+    expect(find.text('Soon'), findsNWidgets(2)); // Instagram + Facebook
+    // Empty field: the button pastes from the clipboard, so it is enabled
+    expect(find.text('Paste & fetch'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
 
     await tester.enterText(find.byType(TextField), 'hello');
     await tester.pump();
     expect(find.text("That doesn't look like a link"), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
 
     await tester.enterText(find.byType(TextField), 'https://www.instagram.com/p/abc/');
     await tester.pump();
