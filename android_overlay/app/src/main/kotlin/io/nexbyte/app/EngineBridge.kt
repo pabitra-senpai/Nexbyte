@@ -37,6 +37,9 @@ object EngineBridge {
     private var sink: EventChannel.EventSink? = null
     private var initialized = false
 
+    /** Link lookups share the engine; an engine update needs it alone. */
+    private val engineLock = java.util.concurrent.locks.ReentrantReadWriteLock()
+
     /**
      * Latest run token per task id. A paused/canceled run loses its token, so its
      * thread stays silent even if the user resumes the same task right away
@@ -153,8 +156,16 @@ object EngineBridge {
                     val request = YoutubeDLRequest(url)
                     request.addOption("--dump-single-json")
                     request.addOption("--no-warnings")
+                    // Fail fast instead of hanging on a bad connection.
+                    request.addOption("--socket-timeout", "20")
+                    request.addOption("--extractor-retries", "1")
                     addOptions(request, args)
-                    YoutubeDL.getInstance().execute(request).out
+                    engineLock.readLock().lock()
+                    try {
+                        YoutubeDL.getInstance().execute(request).out
+                    } finally {
+                        engineLock.readLock().unlock()
+                    }
                 }
             }
 
@@ -185,11 +196,16 @@ object EngineBridge {
 
             "updateEngine" -> async(result) {
                 ensureInit()
-                val status = YoutubeDL.getInstance().updateYoutubeDL(appContext, YoutubeDL.UpdateChannel.STABLE)
-                mapOf(
-                    "status" to (status?.toString() ?: "UNKNOWN"),
-                    "version" to (YoutubeDL.getInstance().version(appContext) ?: ""),
-                )
+                engineLock.writeLock().lock()
+                try {
+                    val status = YoutubeDL.getInstance().updateYoutubeDL(appContext, YoutubeDL.UpdateChannel.STABLE)
+                    mapOf(
+                        "status" to (status?.toString() ?: "UNKNOWN"),
+                        "version" to (YoutubeDL.getInstance().version(appContext) ?: ""),
+                    )
+                } finally {
+                    engineLock.writeLock().unlock()
+                }
             }
 
             "saveToPublic" -> {
