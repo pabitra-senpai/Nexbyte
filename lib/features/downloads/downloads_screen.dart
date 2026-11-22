@@ -72,8 +72,20 @@ class _TaskCard extends ConsumerWidget {
     }
   }
 
-  void _cancel(DownloadsNotifier notifier) {
+  Future<void> _cancel(BuildContext context, DownloadsNotifier notifier) async {
     final id = task.id;
+    // A download already in progress asks first; one still waiting in the queue does not.
+    if (task.status != DownloadStatus.queued) {
+      final ok = await showNxConfirm(
+        context,
+        title: 'Cancel download?',
+        message: 'The download will stop and be removed from the list.',
+        confirmLabel: 'Cancel download',
+        cancelLabel: 'Keep',
+        destructive: true,
+      );
+      if (!ok) return;
+    }
     if (!notifier.cancel(id)) return;
     showUndoToast('Download canceled', () {
       if (!notifier.undoCancel(id)) showToast('Too late to undo');
@@ -120,7 +132,7 @@ class _TaskCard extends ConsumerWidget {
                 ),
                 const Spacer(),
                 _ActionButton(label: paused ? 'Resume' : 'Pause', onPressed: () => notifier.togglePause(task.id)),
-                _ActionButton(label: 'Cancel', onPressed: () => _cancel(notifier)),
+                _ActionButton(label: 'Cancel', onPressed: () => _cancel(context, notifier)),
               ],
             ),
           ],
@@ -138,7 +150,7 @@ class _TaskCard extends ConsumerWidget {
       case DownloadStatus.queued:
         leading = NxThumb(width: 48, height: 48, kind: task.kind, url: thumbUrl);
         subtitle = (task.message?.isNotEmpty ?? false) ? task.message! : 'Waiting in queue';
-        trailing = _ActionButton(label: 'Cancel', onPressed: () => _cancel(notifier));
+        trailing = _ActionButton(label: 'Cancel', onPressed: () => _cancel(context, notifier));
       case DownloadStatus.completed:
         leading = Container(
           width: 48,
