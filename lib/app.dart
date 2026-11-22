@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'features/settings/app_info_provider.dart';
 import 'features/settings/engine_boot_provider.dart';
 import 'features/settings/update_provider.dart';
+import 'shared/widgets/nx_backdrop.dart';
 import 'shared/widgets/nx_splash.dart';
 import 'shared/widgets/update_gate.dart';
 
@@ -29,6 +30,7 @@ class NexbyteApp extends ConsumerWidget {
       routerConfig: appRouter,
       builder: (context, child) => Stack(
         children: [
+          const Positioned.fill(child: RepaintBoundary(child: NxBackdrop())),
           if (child != null) child,
           if (update.blocksApp)
             Positioned.fill(
