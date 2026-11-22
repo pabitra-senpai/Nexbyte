@@ -5,3 +5,5 @@
 - New: Animated screen when the app opens
 - New: YouTube, Instagram and Facebook icons in the Supported list on Home
 - Improved: The update screen now shows a clear list of what changed
+- Fixed: Download notification no longer gets stuck after the app is closed
+- Fixed: Thumbnails now show without internet
