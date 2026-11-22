@@ -4,8 +4,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../features/settings/update_provider.dart';
 import 'nx_button.dart';
+import 'nx_progress_bar.dart';
 
-/// Full-screen blocker shown while a newer version exists.
+/// Card shown over a dimmed screen while a newer version exists.
 /// The app cannot be used until the update is installed.
 class UpdateGate extends StatelessWidget {
   const UpdateGate({
@@ -23,77 +24,179 @@ class UpdateGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final release = state.release;
+    final notes = release?.whatsNew ?? const <String>[];
+    final items = notes.isEmpty ? const ['Bug fixes and improvements'] : notes;
     final downloading = state.status == UpdateStatus.downloading;
-    final percent = (state.progress * 100).round();
     final isError = state.status == UpdateStatus.error;
+    final percent = (state.progress * 100).round();
 
-    final title = switch (state.status) {
-      UpdateStatus.downloading => 'Downloading update',
-      UpdateStatus.ready => 'Ready to install',
-      UpdateStatus.error => 'Update problem',
-      _ => 'Update required',
-    };
-    final sub = switch (state.status) {
-      UpdateStatus.downloading => '$percent%',
-      UpdateStatus.ready => state.message ?? 'Tap Install to continue.',
-      UpdateStatus.error => state.message ?? 'Something went wrong.',
-      _ => 'Nexbyte v${state.release?.version ?? ''} is available. You have v$current. '
-          'Update to keep using the app.',
+    final pill = switch (state.status) {
+      UpdateStatus.downloading => 'DOWNLOADING',
+      UpdateStatus.ready => 'READY TO INSTALL',
+      UpdateStatus.error => 'UPDATE PROBLEM',
+      _ => 'NEW VERSION',
     };
     final buttonLabel = switch (state.status) {
       UpdateStatus.ready => 'Install',
       UpdateStatus.error => 'Try again',
-      UpdateStatus.downloading => null,
       _ => 'Update now',
     };
 
-    return Material(
-      color: AppColors.bg,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: const Color(0x1FC6FF3D),
-                    borderRadius: BorderRadius.circular(22),
+    return Stack(
+      children: [
+        const ModalBarrier(dismissible: false, color: Color(0xB8000000)),
+        SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, child) => Opacity(
+                    opacity: v,
+                    child: Transform.scale(scale: 0.94 + 0.06 * v, child: child),
                   ),
-                  child: Icon(
-                    isError ? Icons.error_outline_rounded : Icons.system_update_rounded,
-                    color: isError ? AppColors.error : AppColors.lime,
-                    size: 36,
+                  child: Material(
+                    color: AppColors.surface,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Header(pill: pill, version: release?.version ?? '', current: current),
+                        Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text("WHAT'S NEW", style: AppText.sectionLabel),
+                              const SizedBox(height: 12),
+                              Flexible(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxHeight: 220),
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [for (final t in items) _Item(t)],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if ((isError || state.status == UpdateStatus.ready) && state.message != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  state.message!,
+                                  style: AppText.metaSmall.copyWith(color: isError ? AppColors.error : AppColors.muted),
+                                ),
+                              ],
+                              const SizedBox(height: 16),
+                              if (downloading) ...[
+                                Row(
+                                  children: [
+                                    const Text('Downloading…', style: AppText.metaSmall),
+                                    const Spacer(),
+                                    Text(
+                                      '$percent%',
+                                      style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w600),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                NxProgressBar(value: state.progress),
+                              ] else
+                                NxButton(
+                                  label: buttonLabel,
+                                  onPressed: state.status == UpdateStatus.ready ? onInstall : onUpdate,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Text(title, style: AppText.title, textAlign: TextAlign.center),
-              const SizedBox(height: 10),
-              Text(sub, style: AppText.meta, textAlign: TextAlign.center),
-              const SizedBox(height: 28),
-              if (downloading)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: state.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    backgroundColor: AppColors.border,
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.lime),
-                  ),
-                ),
-              if (buttonLabel != null)
-                NxButton(
-                  label: buttonLabel,
-                  onPressed: state.status == UpdateStatus.ready ? onInstall : onUpdate,
-                ),
-            ],
+            ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.pill, required this.version, required this.current});
+
+  final String pill;
+  final String version;
+  final String current;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.lime,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(999)),
+                child: Text(
+                  pill,
+                  style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w600, letterSpacing: 0.8),
+                ),
+              ),
+              const Spacer(),
+              const Icon(Icons.rocket_launch_rounded, color: AppColors.onLime, size: 26),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'v$version',
+            style: AppText.title.copyWith(color: AppColors.onLime, fontSize: 34, fontWeight: FontWeight.w600, height: 1.1),
+          ),
+          const SizedBox(height: 2),
+          Opacity(
+            opacity: 0.7,
+            child: Text('Current: v$current', style: AppText.meta.copyWith(color: AppColors.onLime)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Item extends StatelessWidget {
+  const _Item(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(Icons.check_rounded, color: AppColors.lime, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: AppText.body)),
+        ],
       ),
     );
   }
