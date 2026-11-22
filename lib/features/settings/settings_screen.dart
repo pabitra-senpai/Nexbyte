@@ -17,13 +17,15 @@ import 'update_provider.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  String _updateLabel(UpdateState u) => switch (u.status) {
-        UpdateStatus.checking => 'Checking…',
-        UpdateStatus.upToDate => 'Up to date',
-        UpdateStatus.available => 'v${u.release?.version ?? ''} available',
-        UpdateStatus.error => u.message ?? 'Failed',
-        _ => '',
-      };
+  Future<void> _checkUpdate(WidgetRef ref) async {
+    await ref.read(updateProvider.notifier).check();
+    final u = ref.read(updateProvider);
+    if (u.status == UpdateStatus.upToDate && !AppConfig.repoConfigured) {
+      showToast('Set repoOwner in app_config.dart to enable updates');
+    } else if (u.status == UpdateStatus.error) {
+      showToast(u.message ?? 'Could not check for updates');
+    }
+  }
 
   Future<void> _updateEngine(WidgetRef ref) async {
     showToast('Updating download engine…');
@@ -76,14 +78,44 @@ class SettingsScreen extends ConsumerWidget {
     return ScreenScaffold(
       title: 'Settings',
       children: [
+        NxCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: const Color(0x1FC6FF3D), borderRadius: BorderRadius.circular(14)),
+                child: const Center(child: NxBrandMark(size: 28)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(AppConfig.appName, style: AppText.bodyStrong),
+                    const SizedBox(height: 2),
+                    Text('Version $version', style: AppText.metaSmall),
+                  ],
+                ),
+              ),
+              _StatusChip(status: update.status, onTap: () => _checkUpdate(ref)),
+            ],
+          ),
+        ),
         const _SectionLabel('DOWNLOADS'),
         NxCard(
           child: Column(
             children: [
-              const _Row(icon: Icons.folder_rounded, title: 'Download folder', value: 'Downloads/Nexbyte'),
+              const _Row(
+                icon: Icons.folder_rounded,
+                title: 'Download folder',
+                subtitle: 'Downloads/Nexbyte',
+              ),
               _Row(
                 icon: Icons.tune_rounded,
                 title: 'Default quality',
+                subtitle: 'Preferred quality for new downloads',
                 value: s.quality,
                 onTap: () async {
                   final v = await showChoiceSheet<String>(
@@ -104,11 +136,13 @@ class SettingsScreen extends ConsumerWidget {
               _Row(
                 icon: Icons.wifi_rounded,
                 title: 'Wi-Fi only',
+                subtitle: "Don't use mobile data",
                 trailing: NxToggle(label: 'Wi-Fi only', value: s.wifiOnly, onChanged: n.setWifiOnly),
               ),
               _Row(
                 icon: Icons.layers_rounded,
                 title: 'Max downloads',
+                subtitle: 'At the same time',
                 value: '${s.maxDownloads}',
                 divider: false,
                 onTap: () async {
@@ -129,43 +163,16 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             children: [
               _Row(
-                icon: Icons.system_update_rounded,
-                title: 'Check for app update',
-                value: _updateLabel(update),
-                onTap: update.status == UpdateStatus.checking
-                    ? null
-                    : () async {
-                        await ref.read(updateProvider.notifier).check();
-                        final st = ref.read(updateProvider).status;
-                        if (st == UpdateStatus.upToDate && !AppConfig.repoConfigured) {
-                          showToast('Set repoOwner in app_config.dart to enable updates');
-                        }
-                      },
-              ),
-              _Row(
                 icon: Icons.memory_rounded,
                 title: 'Download engine',
+                subtitle: 'Update if downloads stop working',
                 value: 'yt-dlp $engineVersion',
                 onTap: () => _updateEngine(ref),
               ),
               _Row(
-                icon: Icons.delete_outline_rounded,
-                title: 'Clear history',
-                danger: true,
-                divider: false,
-                onTap: () => _clearHistory(context, ref),
-              ),
-            ],
-          ),
-        ),
-        const _SectionLabel('ABOUT'),
-        NxCard(
-          child: Column(
-            children: [
-              _Row(
                 icon: Icons.code_rounded,
                 title: 'Source code',
-                value: 'GitHub',
+                subtitle: 'View the project on GitHub',
                 onTap: () async {
                   try {
                     await ref.read(engineProvider).openUrl(AppConfig.repoUrl);
@@ -174,7 +181,14 @@ class SettingsScreen extends ConsumerWidget {
                   }
                 },
               ),
-              _Row(icon: Icons.info_outline_rounded, title: 'Version', value: version, divider: false),
+              _Row(
+                icon: Icons.delete_outline_rounded,
+                title: 'Clear history',
+                subtitle: 'Removes the lists, not your files',
+                danger: true,
+                divider: false,
+                onTap: () => _clearHistory(context, ref),
+              ),
             ],
           ),
         ),
@@ -197,10 +211,60 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// Small pill in the header card: shows the update status, tap to check again.
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status, required this.onTap});
+
+  final UpdateStatus status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (status) {
+      UpdateStatus.checking => 'Checking…',
+      UpdateStatus.upToDate => 'Up to date',
+      UpdateStatus.error => 'Retry',
+      _ => 'Check update',
+    };
+    final good = status == UpdateStatus.upToDate;
+    return Semantics(
+      button: true,
+      label: 'Check for app update',
+      child: InkWell(
+        onTap: status == UpdateStatus.checking ? null : onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: good ? const Color(0x1FC6FF3D) : AppColors.bg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: good ? const Color(0x00000000) : AppColors.border),
+              ),
+              child: Text(
+                label,
+                style: AppText.metaSmall.copyWith(
+                  color: good ? AppColors.lime : AppColors.muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
     required this.title,
+    this.subtitle,
     this.value,
     this.trailing,
     this.onTap,
@@ -210,6 +274,7 @@ class _Row extends StatelessWidget {
 
   final IconData icon;
   final String title;
+  final String? subtitle;
   final String? value;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -220,16 +285,16 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = danger ? AppColors.error : AppColors.lime;
     final row = Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         border: divider ? const Border(bottom: BorderSide(color: AppColors.border)) : null,
       ),
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               color: Color(danger ? 0x1FFF6B6B : 0x1FC6FF3D),
               borderRadius: BorderRadius.circular(10),
@@ -238,10 +303,21 @@ class _Row extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(title, style: danger ? AppText.body.copyWith(color: AppColors.error) : AppText.body),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: danger ? AppText.body.copyWith(color: AppColors.error) : AppText.body),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle!, style: AppText.metaSmall),
+                ],
+              ],
+            ),
           ),
-          if (value != null && value!.isNotEmpty)
+          if (value != null && value!.isNotEmpty) ...[
+            const SizedBox(width: 8),
             Flexible(child: Text(value!, style: AppText.meta, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
+          ],
           if (trailing != null) trailing!,
           if (onTap != null) ...[
             const SizedBox(width: 4),
