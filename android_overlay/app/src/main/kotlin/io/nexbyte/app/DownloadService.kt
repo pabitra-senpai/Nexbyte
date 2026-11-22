@@ -30,6 +30,15 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
+    /** The app was swiped away from recents: the app side is gone, so stop the downloads and the notification. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        EngineBridge.cancelAll()
+        running = false
+        Notifier.cancelProgress(this)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         running = false
         super.onDestroy()
@@ -56,10 +65,12 @@ class DownloadService : Service() {
         }
 
         fun stop(ctx: Context) {
+            running = false
             try {
                 ctx.stopService(Intent(ctx, DownloadService::class.java))
             } catch (e: Exception) {
             }
+            Notifier.cancelProgress(ctx)
         }
     }
 }

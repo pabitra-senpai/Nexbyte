@@ -70,6 +70,18 @@ object EngineBridge {
         })
     }
 
+    /** Stops every running download (partial files are kept, so "Resume" can continue them). */
+    fun cancelAll() {
+        val ids = runs.keys.toList()
+        runs.clear()
+        for (id in ids) {
+            try {
+                YoutubeDL.getInstance().destroyProcessById(id)
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- helpers
 
     @Synchronized

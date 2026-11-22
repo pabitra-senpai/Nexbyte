@@ -54,6 +54,13 @@ object Notifier {
         }
     }
 
+    fun cancelProgress(ctx: Context) {
+        try {
+            NotificationManagerCompat.from(ctx).cancel(PROGRESS_ID)
+        } catch (e: Exception) {
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun done(ctx: Context, title: String) {
         try {
