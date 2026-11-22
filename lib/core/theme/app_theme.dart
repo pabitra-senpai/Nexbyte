@@ -17,7 +17,7 @@ ThemeData buildDarkTheme() {
     brightness: Brightness.dark,
     fontFamily: 'Manrope',
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.bg,
+    scaffoldBackgroundColor: Colors.transparent, // the animated backdrop (see app.dart) shows through
     splashFactory: InkRipple.splashFactory,
     dividerColor: AppColors.border,
     textSelectionTheme: const TextSelectionThemeData(
