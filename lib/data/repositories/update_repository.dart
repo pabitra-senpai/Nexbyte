@@ -22,6 +22,25 @@ class ReleaseInfo {
 
   String get version => tag.startsWith('v') ? tag.substring(1) : tag;
 
+  /// Bullet lines under "What's new" in the release notes (stops at a `---` line).
+  List<String> get whatsNew {
+    final out = <String>[];
+    for (final raw in notes.split('\n')) {
+      final line = raw.trim();
+      if (line == '---') break;
+      if (!(line.startsWith('- ') || line.startsWith('* '))) continue;
+      var t = line.substring(2).trim();
+      t = t.replaceFirst(
+        RegExp(r'^(new|improved|improve|fixed|fix|feat)\s*:\s*', caseSensitive: false),
+        '',
+      );
+      if (t.isEmpty) continue;
+      out.add(t[0].toUpperCase() + t.substring(1));
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+
   ReleaseAsset? get checksums {
     for (final a in assets) {
       if (a.name.toLowerCase() == 'sha256sums.txt') return a;
