@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../features/downloads/downloads_provider.dart';
 import '../../features/settings/update_provider.dart';
-import 'nx_backdrop.dart';
 import 'nx_bottom_nav.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -46,14 +45,11 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
-    return NxBackdropPage(
-      child: Scaffold(
-        backgroundColor: const Color(0x00000000),
-        body: _TabTransition(index: widget.shell.currentIndex, child: widget.shell),
-        bottomNavigationBar: NxBottomNav(
-          currentIndex: widget.shell.currentIndex,
-          onTap: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
-        ),
+    return Scaffold(
+      body: _TabTransition(index: widget.shell.currentIndex, child: widget.shell),
+      bottomNavigationBar: NxBottomNav(
+        currentIndex: widget.shell.currentIndex,
+        onTap: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
       ),
     );
   }

@@ -23,7 +23,7 @@ class NxBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: Color(0xCC0C1015),
+        color: AppColors.surfaceNav,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
