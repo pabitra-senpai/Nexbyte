@@ -39,25 +39,13 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Clear history?', style: AppText.itemTitle),
-        content: const Text('This removes the lists. Downloaded files stay on your phone.', style: AppText.meta),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.muted)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Clear', style: TextStyle(color: AppColors.lime)),
-          ),
-        ],
-      ),
+    final ok = await showNxConfirm(
+      context,
+      title: 'Clear history?',
+      message: 'This removes the lists. Downloaded files stay on your phone.',
+      confirmLabel: 'Clear',
     );
-    if (ok == true) {
+    if (ok) {
       ref.read(libraryProvider.notifier).clear();
       ref.read(downloadsProvider.notifier).clearFinished();
     }
