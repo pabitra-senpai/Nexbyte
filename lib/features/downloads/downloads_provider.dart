@@ -22,6 +22,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   Timer? _retryTimer;
   int _lastNotifKey = -1;
 
+  /// Canceled downloads that can still be restored with Undo.
+  /// Partial files are kept until the undo window closes.
+  static const undoWindow = Duration(seconds: 6);
+  final Map<String, _PendingCancel> _pendingCancels = {};
+
   EngineChannel get _engine => ref.read(engineProvider);
 
   @override
@@ -30,6 +35,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     ref.onDispose(() {
       _sub?.cancel();
       _retryTimer?.cancel();
+      for (final p in _pendingCancels.values) {
+        p.timer.cancel();
+        _quiet(_engine.cancelDownload(p.task.id, deleteTemp: true));
+      }
+      _pendingCancels.clear();
     });
     final loaded = _load();
     Future.microtask(_pump);
@@ -108,14 +118,40 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   void retry(String id) => togglePause(id);
 
-  void cancel(String id) {
-    final t = _find(id);
-    if (t == null) return;
-    state = state.where((x) => x.id != id).toList();
-    _quiet(_engine.cancelDownload(id, deleteTemp: true));
+  /// Removes the download but keeps its partial files for [undoWindow],
+  /// so [undoCancel] can bring it back and resume. Returns false if not found.
+  bool cancel(String id) {
+    final index = state.indexWhere((x) => x.id == id);
+    if (index < 0) return false;
+    final task = state[index];
+    state = [...state]..removeAt(index);
+    // Stop the process but keep partial files until the undo window closes.
+    _quiet(_engine.cancelDownload(id, deleteTemp: false));
+    _pendingCancels[id]?.timer.cancel();
+    _pendingCancels[id] = _PendingCancel(task, index, Timer(undoWindow, () => _finalizeCancel(id)));
     _persist();
     _syncService();
     _pump();
+    return true;
+  }
+
+  /// Restores a just-canceled download and resumes it from its partial files.
+  /// Returns false if the undo window has already closed.
+  bool undoCancel(String id) {
+    final p = _pendingCancels.remove(id);
+    if (p == null) return false;
+    p.timer.cancel();
+    final list = [...state];
+    list.insert(p.index.clamp(0, list.length), p.task.copyWith(status: DownloadStatus.queued, clearInfo: true));
+    state = list;
+    _persist();
+    _pump();
+    return true;
+  }
+
+  void _finalizeCancel(String id) {
+    if (_pendingCancels.remove(id) == null) return;
+    _quiet(_engine.cancelDownload(id, deleteTemp: true));
   }
 
   void clearFinished() {
@@ -354,6 +390,13 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   }
 
   void _quiet(Future<void> f) => unawaited(f.catchError((_) {}));
+}
+
+class _PendingCancel {
+  _PendingCancel(this.task, this.index, this.timer);
+  final DownloadTask task;
+  final int index;
+  final Timer timer;
 }
 
 final downloadsProvider =

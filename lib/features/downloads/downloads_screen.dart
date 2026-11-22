@@ -72,6 +72,14 @@ class _TaskCard extends ConsumerWidget {
     }
   }
 
+  void _cancel(DownloadsNotifier notifier) {
+    final id = task.id;
+    if (!notifier.cancel(id)) return;
+    showUndoToast('Download canceled', () {
+      if (!notifier.undoCancel(id)) showToast('Too late to undo');
+    });
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(downloadsProvider.notifier);
@@ -112,7 +120,7 @@ class _TaskCard extends ConsumerWidget {
                 ),
                 const Spacer(),
                 _ActionButton(label: paused ? 'Resume' : 'Pause', onPressed: () => notifier.togglePause(task.id)),
-                _ActionButton(label: 'Cancel', onPressed: () => notifier.cancel(task.id)),
+                _ActionButton(label: 'Cancel', onPressed: () => _cancel(notifier)),
               ],
             ),
           ],
@@ -130,7 +138,7 @@ class _TaskCard extends ConsumerWidget {
       case DownloadStatus.queued:
         leading = NxThumb(width: 48, height: 48, kind: task.kind, url: thumbUrl);
         subtitle = (task.message?.isNotEmpty ?? false) ? task.message! : 'Waiting in queue';
-        trailing = _ActionButton(label: 'Cancel', onPressed: () => notifier.cancel(task.id));
+        trailing = _ActionButton(label: 'Cancel', onPressed: () => _cancel(notifier));
       case DownloadStatus.completed:
         leading = Container(
           width: 48,
