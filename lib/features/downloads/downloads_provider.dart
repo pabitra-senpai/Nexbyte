@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/file_names.dart';
+import '../../core/utils/thumb_cache.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/engine/info_parser.dart';
@@ -21,6 +22,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   StreamSubscription<Map<String, dynamic>>? _sub;
   Timer? _retryTimer;
   int _lastNotifKey = -1;
+  bool _serviceMaybeRunning = true; // unknown at launch: the service may be left over from before
 
   /// Canceled downloads that can still be restored with Undo.
   /// Partial files are kept until the undo window closes.
@@ -42,7 +44,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _pendingCancels.clear();
     });
     final loaded = _load();
-    Future.microtask(_pump);
+    Future.microtask(() {
+      // A download service left over from a previous run must not keep an old notification alive.
+      if (!state.any((t) => t.status == DownloadStatus.queued)) _quiet(_engine.stopService());
+      _pump();
+    });
     return loaded;
   }
 
@@ -97,6 +103,9 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     );
     state = [task, ...state];
     _persist();
+    // Save the thumbnail now, so it also shows later without internet.
+    final thumb = request.thumbnailUrl;
+    if (thumb != null && thumb.isNotEmpty) unawaited(ThumbCache.get(thumb));
     _pump();
     return true;
   }
@@ -372,7 +381,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   void _syncService() {
     final active = state.where((t) => t.status == DownloadStatus.downloading).toList();
     if (active.isEmpty) {
-      if (_lastNotifKey != -1) {
+      if (_serviceMaybeRunning) {
+        _serviceMaybeRunning = false;
         _lastNotifKey = -1;
         _quiet(_engine.stopService());
       }
@@ -382,6 +392,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     final key = active.length * 1000 + pct;
     if (key == _lastNotifKey) return;
     _lastNotifKey = key;
+    _serviceMaybeRunning = true;
     _quiet(_engine.updateService(
       count: active.length,
       percent: pct,
