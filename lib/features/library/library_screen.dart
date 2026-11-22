@@ -159,7 +159,16 @@ class _LibraryRow extends ConsumerWidget {
       ),
     );
     if (choice == 'share') await _share(ref);
-    if (choice == 'delete') _delete(ref);
+    if (choice == 'delete') {
+      final ok = await showNxConfirm(
+        context,
+        title: 'Delete this file?',
+        message: 'It will be deleted from your phone.',
+        confirmLabel: 'Delete',
+        destructive: true,
+      );
+      if (ok) _delete(ref);
+    }
   }
 
   @override
