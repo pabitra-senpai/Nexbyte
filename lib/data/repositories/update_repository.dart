@@ -36,7 +36,7 @@ class ReleaseInfo {
       );
       if (t.isEmpty) continue;
       out.add(t[0].toUpperCase() + t.substring(1));
-      if (out.length >= 6) break;
+      if (out.length >= 10) break;
     }
     return out;
   }
