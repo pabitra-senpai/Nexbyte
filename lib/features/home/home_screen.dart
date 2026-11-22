@@ -288,9 +288,14 @@ class _SiteCard extends StatelessWidget {
               color: on ? _limeTint : AppColors.bg,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
-              handler.displayName.substring(0, 1),
-              style: AppText.itemTitle.copyWith(fontSize: 15, color: on ? AppColors.lime : AppColors.muted),
+            child: Opacity(
+              opacity: on ? 1.0 : 0.55,
+              child: NxPlatformIcon(
+                platformId: handler.id,
+                fallbackLabel: handler.displayName,
+                size: 20,
+                fallbackColor: on ? AppColors.lime : AppColors.muted,
+              ),
             ),
           ),
           const SizedBox(height: 10),
