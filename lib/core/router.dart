@@ -8,6 +8,7 @@ import '../features/library/library_screen.dart';
 import '../features/onboarding/welcome_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../shared/widgets/app_shell.dart';
+import '../shared/widgets/nx_backdrop.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -57,7 +58,14 @@ final appRouter = GoRouter(
 CustomTransitionPage<void> _slideUpPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
-    child: child,
+    child: NxBackdropPage(
+      child: Builder(
+        builder: (context) => Theme(
+          data: Theme.of(context).copyWith(scaffoldBackgroundColor: const Color(0x00000000)),
+          child: child,
+        ),
+      ),
+    ),
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 240),
     transitionsBuilder: (context, animation, secondary, child) {
