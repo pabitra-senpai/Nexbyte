@@ -10,54 +10,97 @@ import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/widgets.dart';
 import 'downloads_provider.dart';
 
+/// Downloads, grouped: In progress / Needs attention / Completed.
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(downloadsProvider);
-    final hasFinished = tasks.any((t) => t.status == DownloadStatus.completed);
-    return ScreenScaffold(
-      title: 'Downloads',
+    final active = [
+      for (final t in tasks)
+        if (t.status == DownloadStatus.downloading ||
+            t.status == DownloadStatus.paused ||
+            t.status == DownloadStatus.queued)
+          t,
+    ];
+    final failed = [for (final t in tasks) if (t.status == DownloadStatus.failed) t];
+    final done = [for (final t in tasks) if (t.status == DownloadStatus.completed) t];
+
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        children: [
+          Row(
+            children: [
+              const Expanded(child: Text('Downloads', style: AppText.title)),
+              if (done.isNotEmpty)
+                TextButton(
+                  onPressed: () => ref.read(downloadsProvider.notifier).clearFinished(),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
+                  child: const Text('Clear finished'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (tasks.isEmpty)
+            const NxEmptyState(
+              icon: Icons.download_outlined,
+              title: 'No downloads yet',
+              subtitle: 'Paste a link on Home to start.',
+            ),
+          _Section(label: 'IN PROGRESS', tasks: active),
+          _Section(label: 'NEEDS ATTENTION', tasks: failed),
+          _Section(label: 'COMPLETED', tasks: done),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.label, required this.tasks});
+
+  final String label;
+  final List<DownloadTask> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tasks.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (hasFinished)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => ref.read(downloadsProvider.notifier).clearFinished(),
-              style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
-              child: const Text('Clear finished'),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 18, 0, 10),
+          child: Text('$label · ${tasks.length}', style: AppText.sectionLabel),
+        ),
+        NxCard(
+          child: Column(
+            children: [
+              for (var i = 0; i < tasks.length; i++)
+                NxAppear(
+                  key: ValueKey(tasks[i].id),
+                  index: i,
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _TaskRow(task: tasks[i], isLast: i == tasks.length - 1),
+                  ),
+                ),
+            ],
           ),
-        if (tasks.isEmpty)
-          const NxEmptyState(
-            icon: Icons.download_outlined,
-            title: 'No downloads yet',
-            subtitle: 'Paste a link on Home to start.',
-          ),
-        for (var i = 0; i < tasks.length; i++)
-          NxAppear(
-            key: ValueKey(tasks[i].id),
-            index: i,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: _TaskCard(task: tasks[i]),
-              ),
-            ),
-          ),
+        ),
       ],
     );
   }
 }
 
-class _TaskCard extends ConsumerWidget {
-  const _TaskCard({required this.task});
+class _TaskRow extends ConsumerWidget {
+  const _TaskRow({required this.task, required this.isLast});
 
   final DownloadTask task;
+  final bool isLast;
 
   Future<void> _open(WidgetRef ref) async {
     final uri = task.outputUri;
@@ -96,61 +139,47 @@ class _TaskCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(downloadsProvider.notifier);
     final thumbUrl = task.request.thumbnailUrl;
+    final pct = (task.progress * 100).round();
 
-    if (task.status == DownloadStatus.downloading || task.status == DownloadStatus.paused) {
-      final paused = task.status == DownloadStatus.paused;
-      final info = paused
-          ? 'Paused'
-          : ((task.message?.isNotEmpty ?? false)
-              ? task.message!
-              : (task.speed != null ? 'Downloading · ${task.speed}' : 'Downloading'));
-      return NxCard(
-        padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Row(
-                children: [
-                  NxThumb(width: 64, height: 64, kind: task.kind, url: thumbUrl),
-                  const SizedBox(width: 12),
-                  Expanded(child: _TitleBlock(title: task.title, subtitle: '${task.formatLabel} · $info')),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: NxProgressBar(value: task.progress),
-            ),
-            Row(
-              children: [
-                Text(
-                  '${(task.progress * 100).round()}%',
-                  style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w600),
-                ),
-                const Spacer(),
-                _ActionButton(label: paused ? 'Resume' : 'Pause', onPressed: () => notifier.togglePause(task.id)),
-                _ActionButton(label: 'Cancel', onPressed: () => _cancel(context, notifier)),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    final Widget leading;
-    final String subtitle;
+    Widget leading = NxThumb(width: 48, height: 48, kind: task.kind, url: thumbUrl);
+    String sub = '';
     Color subColor = AppColors.muted;
-    Widget? trailing;
+    var showBar = false;
+    var actions = const <Widget>[];
     VoidCallback? onTap;
 
+    final cancelAction = _IconAction(
+      icon: Icons.close_rounded,
+      tooltip: 'Cancel',
+      onPressed: () => _cancel(context, notifier),
+    );
+
     switch (task.status) {
+      case DownloadStatus.downloading:
+        final extra = (task.message?.isNotEmpty ?? false)
+            ? task.message!
+            : (task.speed != null ? task.speed! : '');
+        sub = extra.isEmpty ? '${task.formatLabel} · $pct%' : '${task.formatLabel} · $pct% · $extra';
+        showBar = true;
+        actions = [
+          _IconAction(icon: Icons.pause_rounded, tooltip: 'Pause', onPressed: () => notifier.togglePause(task.id)),
+          cancelAction,
+        ];
+      case DownloadStatus.paused:
+        sub = '${task.formatLabel} · $pct% · Paused';
+        showBar = true;
+        actions = [
+          _IconAction(
+            icon: Icons.play_arrow_rounded,
+            tooltip: 'Resume',
+            color: AppColors.lime,
+            onPressed: () => notifier.togglePause(task.id),
+          ),
+          cancelAction,
+        ];
       case DownloadStatus.queued:
-        leading = NxThumb(width: 48, height: 48, kind: task.kind, url: thumbUrl);
-        subtitle = (task.message?.isNotEmpty ?? false) ? task.message! : 'Waiting in queue';
-        trailing = _ActionButton(label: 'Cancel', onPressed: () => _cancel(context, notifier));
+        sub = (task.message?.isNotEmpty ?? false) ? task.message! : 'Waiting in queue';
+        actions = [cancelAction];
       case DownloadStatus.completed:
         leading = Container(
           width: 48,
@@ -164,71 +193,75 @@ class _TaskCard extends ConsumerWidget {
             child: const Icon(Icons.check_rounded, color: AppColors.lime),
           ),
         );
-        subtitle = 'Saved · Tap to open';
+        sub = 'Saved · Tap to open';
         onTap = () => _open(ref);
-      default:
-        leading = NxThumb(width: 48, height: 48, kind: task.kind, url: thumbUrl);
-        subtitle = task.error ?? 'Download failed';
+      case DownloadStatus.failed:
+        sub = task.error ?? 'Download failed';
         subColor = AppColors.error;
-        trailing = _ActionButton(label: 'Retry', color: AppColors.lime, onPressed: () => notifier.retry(task.id));
+        actions = [
+          _IconAction(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Retry',
+            color: AppColors.lime,
+            onPressed: () => notifier.retry(task.id),
+          ),
+        ];
     }
 
-    return NxCard(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              leading,
-              const SizedBox(width: 12),
-              Expanded(child: _TitleBlock(title: task.title, subtitle: subtitle, subtitleColor: subColor)),
-              if (trailing != null) trailing,
-            ],
-          ),
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+        ),
+        padding: EdgeInsets.fromLTRB(14, 12, actions.isEmpty ? 14 : 4, 12),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(task.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 3),
+                  Text(
+                    sub,
+                    style: AppText.metaSmall.copyWith(color: subColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (showBar) ...[
+                    const SizedBox(height: 8),
+                    NxProgressBar(value: task.progress),
+                  ],
+                ],
+              ),
+            ),
+            ...actions,
+          ],
         ),
       ),
     );
   }
 }
 
-class _TitleBlock extends StatelessWidget {
-  const _TitleBlock({required this.title, required this.subtitle, this.subtitleColor = AppColors.muted});
+class _IconAction extends StatelessWidget {
+  const _IconAction({required this.icon, required this.tooltip, required this.onPressed, this.color = AppColors.muted});
 
-  final String title;
-  final String subtitle;
-  final Color subtitleColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 4),
-        Text(subtitle, style: AppText.metaSmall.copyWith(color: subtitleColor), maxLines: 2, overflow: TextOverflow.ellipsis),
-      ],
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.label, required this.onPressed, this.color = AppColors.muted});
-
-  final String label;
+  final IconData icon;
+  final String tooltip;
   final VoidCallback onPressed;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
+    return IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      padding: EdgeInsets.zero,
+      icon: Icon(icon, color: color),
       onPressed: onPressed,
-      style: TextButton.styleFrom(
-        minimumSize: const Size(44, 44),
-        foregroundColor: color,
-        textStyle: AppText.metaSmall.copyWith(fontWeight: FontWeight.w600),
-      ),
-      child: Text(label),
     );
   }
 }
