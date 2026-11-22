@@ -95,7 +95,18 @@ jobs:
         run: |
           PREV=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
           if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD"; fi
-          CHANGES=$(git log $RANGE --no-merges -n 8 --pretty=format:'- %s' | grep -v -i -E '^- (merge|update readme)' || true)
+          # 1) Preferred: the hand-written list in whatsnew.txt (one "- ..." line per change).
+          CHANGES=""
+          if [ -f whatsnew.txt ]; then
+            CHANGES=$(tr -d '\r' < whatsnew.txt | grep -E '^[[:space:]]*[-*] ' | head -n 10 || true)
+          fi
+          # 2) Fallback: recent commit messages, skipping GitHub's automatic ones
+          #    ("Add files via upload", "Update <file>", "Create <file>" ...).
+          if [ -z "$CHANGES" ]; then
+            CHANGES=$(git log $RANGE --no-merges -n 12 --pretty=format:'- %s' \
+              | grep -v -i -E '^- (merge|update readme|add files? via upload|upload|(update|create|delete|rename|add) [^ ]+$)' \
+              | head -n 8 || true)
+          fi
           [ -n "$CHANGES" ] || CHANGES="- Bug fixes and improvements"
           {
             echo "## What's new"
