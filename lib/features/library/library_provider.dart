@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,18 @@ import '../../data/repositories/prefs.dart';
 class LibraryNotifier extends Notifier<List<LibraryItem>> {
   static const _key = 'library_v1';
 
+  /// Deleted items stay on the phone for this long so Undo can bring them back.
+  static const undoWindow = Duration(seconds: 6);
+  final Map<String, _PendingDelete> _pending = {};
+
   @override
   List<LibraryItem> build() {
+    ref.onDispose(() {
+      for (final p in _pending.values) {
+        p.timer.cancel(); // file was not deleted yet: it simply stays
+      }
+      _pending.clear();
+    });
     final raw = ref.read(sharedPrefsProvider).getString(_key);
     if (raw == null) return const [];
     try {
@@ -22,19 +33,47 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
     }
   }
 
-  void _save() => ref.read(sharedPrefsProvider).setString(_key, jsonEncode([for (final i in state) i.toJson()]));
+  /// Items waiting for their undo window are still saved, so if the app is
+  /// closed meanwhile they come back instead of being lost with the file kept.
+  void _save() => ref.read(sharedPrefsProvider).setString(
+        _key,
+        jsonEncode([for (final i in state) i.toJson(), for (final p in _pending.values) p.item.toJson()]),
+      );
 
   void add(LibraryItem item) {
     state = [item, ...state];
     _save();
   }
 
-  /// Deletes the file from the phone and removes the record.
-  Future<void> delete(LibraryItem item) async {
+  /// Hides the item now and deletes the file after [undoWindow],
+  /// unless [undoDelete] is called first.
+  void delete(LibraryItem item) {
+    final index = state.indexWhere((i) => i.id == item.id);
+    if (index < 0) return;
+    state = [...state]..removeAt(index);
+    _pending[item.id]?.timer.cancel();
+    _pending[item.id] = _PendingDelete(item, index, Timer(undoWindow, () => _finalizeDelete(item.id)));
+    _save();
+  }
+
+  /// Brings back an item deleted a moment ago. Returns false if it is too late.
+  bool undoDelete(String id) {
+    final p = _pending.remove(id);
+    if (p == null) return false;
+    p.timer.cancel();
+    final list = [...state];
+    list.insert(p.index.clamp(0, list.length), p.item);
+    state = list;
+    _save();
+    return true;
+  }
+
+  Future<void> _finalizeDelete(String id) async {
+    final p = _pending.remove(id);
+    if (p == null) return;
     try {
-      await ref.read(engineProvider).deleteFile(item.uri, item.path);
+      await ref.read(engineProvider).deleteFile(p.item.uri, p.item.path);
     } catch (_) {}
-    state = state.where((i) => i.id != item.id).toList();
     _save();
   }
 
@@ -47,16 +86,24 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
   /// Marks items whose file was deleted outside the app.
   Future<void> refreshExistence() async {
     final engine = ref.read(engineProvider);
-    final updated = <LibraryItem>[];
-    for (final i in state) {
+    final missing = <String, bool>{};
+    for (final i in [...state]) {
       var exists = true;
       try {
         exists = await engine.fileExists(i.uri, i.path);
       } catch (_) {}
-      updated.add(i.copyWith(missing: !exists));
+      missing[i.id] = !exists;
     }
-    state = updated;
+    // Apply to the current list (it may have changed while checking).
+    state = [for (final i in state) missing.containsKey(i.id) ? i.copyWith(missing: missing[i.id]) : i];
   }
+}
+
+class _PendingDelete {
+  _PendingDelete(this.item, this.index, this.timer);
+  final LibraryItem item;
+  final int index;
+  final Timer timer;
 }
 
 final libraryProvider = NotifierProvider<LibraryNotifier, List<LibraryItem>>(LibraryNotifier.new);

@@ -124,6 +124,44 @@ class _LibraryRow extends ConsumerWidget {
     }
   }
 
+  void _delete(WidgetRef ref) {
+    final notifier = ref.read(libraryProvider.notifier);
+    notifier.delete(item);
+    showUndoToast('File deleted', () {
+      if (!notifier.undoDelete(item.id)) showToast('Too late to undo');
+    });
+  }
+
+  Future<void> _showActions(BuildContext context, WidgetRef ref) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+              child: Text(item.title, style: AppText.itemTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+            _SheetAction(icon: Icons.share_outlined, label: 'Share', onTap: () => Navigator.of(ctx).pop('share')),
+            _SheetAction(
+              icon: Icons.delete_outline_rounded,
+              label: 'Delete',
+              color: AppColors.error,
+              onTap: () => Navigator.of(ctx).pop('delete'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == 'share') await _share(ref);
+    if (choice == 'delete') _delete(ref);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final meta = item.missing
@@ -148,21 +186,40 @@ class _LibraryRow extends ConsumerWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
+              IconButton(
                 tooltip: 'More',
-                color: AppColors.surface,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 icon: const Icon(Icons.more_vert_rounded, color: AppColors.muted),
-                onSelected: (v) {
-                  if (v == 'share') _share(ref);
-                  if (v == 'delete') ref.read(libraryProvider.notifier).delete(item);
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'share', child: Text('Share')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete')),
-                ],
+                onPressed: () => _showActions(context, ref),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetAction extends StatelessWidget {
+  const _SheetAction({required this.icon, required this.label, required this.onTap, this.color});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: Row(
+          children: [
+            Icon(icon, color: color ?? AppColors.muted),
+            const SizedBox(width: 16),
+            Text(label, style: color == null ? AppText.body : AppText.body.copyWith(color: color)),
+          ],
         ),
       ),
     );
