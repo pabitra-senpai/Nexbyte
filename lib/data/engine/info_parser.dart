@@ -104,8 +104,8 @@ MediaInfo parseMediaInfo(
   required String sourceUrl,
   required String platformId,
   required String platformName,
-  String Function(Map<String, dynamic>)? entryUrl,
-  String Function(Map<String, dynamic>)? entryThumb,
+  String? Function(Map<String, dynamic>)? entryUrl,
+  String? Function(Map<String, dynamic>)? entryThumb,
 }) {
   if (j['is_live'] == true) {
     throw EngineException('live', 'Live streams are not supported yet');
