@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/engine/engine_channel.dart';
 import '../../features/downloads/downloads_provider.dart';
 import '../../features/settings/update_provider.dart';
 import 'nx_bottom_nav.dart';
@@ -26,7 +25,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(downloadsProvider); // starts the queue and listens to engine events
       unawaited(ref.read(updateProvider.notifier).autoCheck());
-      unawaited(ref.read(engineProvider).requestNotificationPermission().catchError((_) {}));
+      // The notification permission is asked for in DownloadsNotifier.add(),
+      // the first time a download actually needs it — not when the app opens.
     });
   }
 

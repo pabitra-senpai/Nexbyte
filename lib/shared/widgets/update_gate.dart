@@ -7,7 +7,8 @@ import 'nx_button.dart';
 import 'nx_progress_bar.dart';
 
 /// Card shown over a dimmed screen while a newer version exists.
-/// The app cannot be used until the update is installed.
+/// Blocks the app until it is installed — or until the user taps "Later",
+/// which remembers the choice for this release only.
 class UpdateGate extends StatelessWidget {
   const UpdateGate({
     super.key,
@@ -15,12 +16,14 @@ class UpdateGate extends StatelessWidget {
     required this.current,
     required this.onUpdate,
     required this.onInstall,
+    this.onDismiss,
   });
 
   final UpdateState state;
   final String current;
   final VoidCallback onUpdate;
   final VoidCallback onInstall;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +45,8 @@ class UpdateGate extends StatelessWidget {
       UpdateStatus.error => 'Try again',
       _ => 'Update now',
     };
+    // While downloading there is nothing to postpone: the gate stays until it finishes.
+    final canDismiss = onDismiss != null && !downloading;
 
     return Stack(
       children: [
@@ -112,11 +117,23 @@ class UpdateGate extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 8),
                                 NxProgressBar(value: state.progress),
-                              ] else
+                              ] else ...[
                                 NxButton(
                                   label: buttonLabel,
                                   onPressed: state.status == UpdateStatus.ready ? onInstall : onUpdate,
                                 ),
+                                if (canDismiss) ...[
+                                  const SizedBox(height: 6),
+                                  TextButton(
+                                    onPressed: onDismiss,
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.muted,
+                                      minimumSize: const Size(44, 44),
+                                    ),
+                                    child: const Text('Later', style: AppText.meta),
+                                  ),
+                                ],
+                              ],
                             ],
                           ),
                         ),
