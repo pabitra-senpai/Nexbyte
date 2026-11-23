@@ -144,6 +144,55 @@ object EngineBridge {
 
     private fun tempDir(): File = File(appContext.cacheDir, "dl").apply { mkdirs() }
 
+    /**
+     * One JSON line per download that finished while the app side was not listening.
+     * `drainCompleted()` hands them over and clears the file, so nothing is lost
+     * when the process is killed right after the last file is saved.
+     */
+    private fun doneFile(): File = File(appContext.cacheDir, "nx_done.jsonl")
+
+    private fun appendDoneRecord(record: Map<String, Any?>) {
+        try {
+            val o = org.json.JSONObject()
+            for ((k, v) in record) if (v != null) o.put(k, v)
+            doneFile().appendText(o.toString() + "\n")
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun readDoneRecords(): List<Map<String, Any?>> {
+        val f = doneFile()
+        if (!f.exists()) return emptyList()
+        val out = mutableListOf<Map<String, Any?>>()
+        try {
+            for (line in f.readLines()) {
+                val t = line.trim()
+                if (t.isEmpty()) continue
+                val o = org.json.JSONObject(t)
+                val m = mutableMapOf<String, Any?>()
+                for (k in o.keys()) m[k] = o.get(k)
+                out.add(m)
+            }
+            f.delete()
+        } catch (_: Throwable) {
+        }
+        return out
+    }
+
+    /** Every run is done: drop the foreground notification if the app side is not driving it. */
+    private fun onRunsEmpty() {
+        if (runs.isNotEmpty()) return
+        if (pendingStop != null) return
+        // Give the app a moment to start the next queued download before letting go.
+        pendingStop = Runnable {
+            pendingStop = null
+            if (runs.isEmpty()) DownloadService.stop(appContext)
+        }
+        main.postDelayed(pendingStop!!, 1500)
+    }
+
+    private var pendingStop: Runnable? = null
+
     private fun cleanTemp(taskId: String) {
         tempDir().listFiles { f -> f.name.startsWith("$taskId.") }?.forEach { it.delete() }
     }
@@ -188,9 +237,16 @@ object EngineBridge {
                     args = call.argument<List<String>>("args") ?: emptyList(),
                     displayBase = call.argument<String>("displayBase") ?: "nexbyte",
                     title = call.argument<String>("title") ?: "Nexbyte",
+                    kind = call.argument<String>("kind") ?: "video",
+                    thumbnailUrl = call.argument<String>("thumbnailUrl"),
+                    platformName = call.argument<String>("platformName") ?: "",
                 )
                 result.success(null)
             }
+
+            "runningTaskIds" -> result.success(runs.keys.toList())
+
+            "drainCompleted" -> async(result) { readDoneRecords() }
 
             "cancelDownload" -> {
                 val taskId = call.argument<String>("taskId")!!
@@ -366,6 +422,9 @@ object EngineBridge {
         args: List<String>,
         displayBase: String,
         title: String,
+        kind: String,
+        thumbnailUrl: String?,
+        platformName: String,
     ) {
         val runId = runCounter.incrementAndGet()
         runs[taskId] = runId
@@ -416,7 +475,19 @@ object EngineBridge {
                 if (stale()) return@execute
                 runs.remove(taskId, runId)
                 Notifier.done(appContext, title)
-                emit(saved + mapOf("type" to "done", "taskId" to taskId))
+                val record = saved + mapOf(
+                    "type" to "done",
+                    "taskId" to taskId,
+                    "title" to title,
+                    "kind" to kind,
+                    "thumbnailUrl" to thumbnailUrl,
+                    "platformName" to platformName,
+                )
+                // Always written: if the app is listening it clears the record on the
+                // next launch instead of adding it twice (the library keys on the uri).
+                appendDoneRecord(record)
+                emit(record)
+                onRunsEmpty()
             } catch (e: Throwable) {
                 if (stale()) return@execute // paused or canceled by the user
                 runs.remove(taskId, runId)
@@ -428,6 +499,7 @@ object EngineBridge {
                         "message" to (e.message ?: e.javaClass.simpleName),
                     )
                 )
+                onRunsEmpty()
             }
         }
     }

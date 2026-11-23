@@ -30,12 +30,12 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
-    /** The app was swiped away from recents: the app side is gone, so stop the downloads and the notification. */
+    /**
+     * The app was swiped away from recents. Downloads keep running in the background
+     * (the service is `stopWithTask="false"`), so the notification stays and the
+     * results are written to `nx_done.jsonl` for the next launch to pick up.
+     */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        EngineBridge.cancelAll()
-        running = false
-        Notifier.cancelProgress(this)
-        stopSelf()
         super.onTaskRemoved(rootIntent)
     }
 
