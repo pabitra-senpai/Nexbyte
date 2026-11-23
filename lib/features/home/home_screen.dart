@@ -332,8 +332,9 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
 
     return LayoutBuilder(
       builder: (context, c) {
-        final w = (c.maxWidth - 2 * _gap) / 3;
-        final extent = w + _gap;
+        // Whole pixels only: a fractional itemExtent times a huge itemCount trips
+        // Flutter's debug check (scroll extent must be an exact multiple).
+        final extent = ((c.maxWidth - 2 * _gap) / 3 + _gap).floorToDouble();
         if (_scroll == null || _extent != extent) {
           final old = _scroll;
           if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
