@@ -17,3 +17,14 @@ String formatBytes(int bytes) {
   }
   return '${v.toStringAsFixed(i == 0 ? 0 : 1)} ${units[i]}';
 }
+
+/// 65 -> "1 min left", 3725 -> "1 hr 2 min left". `null` when unknown.
+String? formatEta(int? seconds) {
+  if (seconds == null || seconds <= 0) return null;
+  if (seconds < 60) return '$seconds sec left';
+  final m = seconds ~/ 60;
+  if (m < 60) return '$m min left';
+  final h = m ~/ 60;
+  final rest = m % 60;
+  return rest == 0 ? '$h hr left' : '$h hr $rest min left';
+}
