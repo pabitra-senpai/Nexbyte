@@ -41,6 +41,8 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
       );
 
   void add(LibraryItem item) {
+    // The same file can be reported twice (event + completion record): keep one row.
+    if (state.any((i) => i.uri == item.uri)) return;
     state = [item, ...state];
     _save();
   }
@@ -84,16 +86,21 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
   }
 
   /// Marks items whose file was deleted outside the app.
+  /// All files are checked at once: one slow check must not hold up the rest.
   Future<void> refreshExistence() async {
     final engine = ref.read(engineProvider);
-    final missing = <String, bool>{};
-    for (final i in [...state]) {
-      var exists = true;
-      try {
-        exists = await engine.fileExists(i.uri, i.path);
-      } catch (_) {}
-      missing[i.id] = !exists;
-    }
+    final snapshot = [...state];
+    final results = await Future.wait([
+      for (final i in snapshot)
+        () async {
+          var exists = true;
+          try {
+            exists = await engine.fileExists(i.uri, i.path);
+          } catch (_) {}
+          return (i.id, !exists);
+        }(),
+    ]);
+    final missing = {for (final (id, gone) in results) id: gone};
     // Apply to the current list (it may have changed while checking).
     state = [for (final i in state) missing.containsKey(i.id) ? i.copyWith(missing: missing[i.id]) : i];
   }

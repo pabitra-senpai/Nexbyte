@@ -51,19 +51,69 @@ String? _entryImageUrl(Map<String, dynamic> e) {
   return thumbnailAsset(e)?.original;
 }
 
+/// yt-dlp marks playlists, channels and search results with `_type: playlist`.
+/// A carousel of images (Instagram, Facebook) also uses `entries` but is not a list of videos.
+bool _isPlaylistJson(Map<String, dynamic> j, List<dynamic> entries) {
+  if (j['_type'] == 'playlist') return true;
+  if (entries.isEmpty || entries.first is! Map) return false;
+  final first = entries.first as Map;
+  final ieKey = first['ie_key'];
+  return first['_type'] == 'url' || (ieKey is String && ieKey.isNotEmpty);
+}
+
+String? _fallbackEntryUrl(Map<String, dynamic> m) {
+  final w = m['webpage_url'];
+  if (w is String && w.startsWith('http')) return w;
+  final u = m['url'];
+  if (u is String && u.startsWith('http')) return u;
+  return null;
+}
+
+/// Approximate bytes per height: the video stream plus the audio stream it will be merged with.
+Map<int, int> _videoSizes(List<dynamic> formats) {
+  final video = <int, int>{};
+  var audio = 0;
+  for (final f in formats) {
+    if (f is! Map) continue;
+    final size = (f['filesize'] as num?) ?? (f['filesize_approx'] as num?);
+    if (size == null) continue;
+    final bytes = size.toInt();
+    final vcodec = f['vcodec'];
+    final h = f['height'];
+    if (h is int && h >= 144 && vcodec != null && vcodec != 'none') {
+      final prev = video[h];
+      if (prev == null || bytes > prev) video[h] = bytes;
+    } else if (vcodec == null || vcodec == 'none') {
+      if (bytes > audio) audio = bytes;
+    }
+  }
+  if (audio <= 0 || video.isEmpty) return video;
+  return {for (final e in video.entries) e.key: e.value + audio};
+}
+
+bool _hasCaptions(Map<String, dynamic> j) {
+  final s = j['subtitles'];
+  if (s is Map && s.isNotEmpty) return true;
+  final a = j['automatic_captions'];
+  return a is Map && a.isNotEmpty;
+}
+
 /// Converts yt-dlp JSON into the app's [MediaInfo].
 MediaInfo parseMediaInfo(
   Map<String, dynamic> j, {
   required String sourceUrl,
   required String platformId,
   required String platformName,
+  String Function(Map<String, dynamic>)? entryUrl,
+  String Function(Map<String, dynamic>)? entryThumb,
 }) {
   if (j['is_live'] == true) {
     throw EngineException('live', 'Live streams are not supported yet');
   }
 
+  final formats = (j['formats'] as List?) ?? const [];
   final heights = <int>{};
-  for (final f in (j['formats'] as List?) ?? const []) {
+  for (final f in formats) {
     if (f is! Map) continue;
     final vcodec = f['vcodec'];
     final h = f['height'];
@@ -71,9 +121,26 @@ MediaInfo parseMediaInfo(
   }
   final sortedHeights = heights.toList()..sort((a, b) => b.compareTo(a));
 
+  final entries = (j['entries'] as List?) ?? const [];
   var images = <ImageAsset>[];
-  final entries = j['entries'];
-  if (entries is List && entries.isNotEmpty) {
+  var playlist = <PlaylistEntry>[];
+
+  if (_isPlaylistJson(j, entries)) {
+    // A list of videos: never show it as an image carousel.
+    for (final e in entries) {
+      if (e is! Map) continue;
+      final m = Map<String, dynamic>.from(e);
+      final url = entryUrl?.call(m) ?? _fallbackEntryUrl(m);
+      if (url == null || url.isEmpty) continue;
+      final rawTitle = (m['title'] as String?)?.trim();
+      playlist.add(PlaylistEntry(
+        title: (rawTitle == null || rawTitle.isEmpty) ? 'Untitled' : rawTitle,
+        url: url,
+        thumbnailUrl: thumbnailAsset(m)?.original ?? entryThumb?.call(m),
+        duration: m['duration'] is num ? Duration(seconds: (m['duration'] as num).toInt()) : null,
+      ));
+    }
+  } else if (entries.isNotEmpty) {
     for (final e in entries) {
       if (e is! Map) continue;
       final u = _entryImageUrl(Map<String, dynamic>.from(e));
@@ -86,7 +153,9 @@ MediaInfo parseMediaInfo(
 
   final durationSec = j['duration'];
   final hasVideo = sortedHeights.isNotEmpty || durationSec is num;
-  final thumb = (j['thumbnail'] as String?) ?? (images.isNotEmpty ? images.first.preview : null);
+  final thumb = (j['thumbnail'] as String?) ??
+      (playlist.isNotEmpty ? playlist.first.thumbnailUrl : null) ??
+      (images.isNotEmpty ? images.first.preview : null);
 
   return MediaInfo(
     id: (j['id'] ?? '').toString(),
@@ -99,6 +168,9 @@ MediaInfo parseMediaInfo(
     thumbnailUrl: thumb,
     videoHeights: sortedHeights,
     images: images,
+    playlist: playlist,
+    videoSizes: _videoSizes(formats),
+    hasSubtitles: _hasCaptions(j),
   );
 }
 
@@ -112,6 +184,10 @@ List<String> buildYtDlpArgs(DownloadRequest r) {
           ? 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b'
           : 'bv*[height<=$h][ext=mp4]+ba[ext=m4a]/b[height<=$h][ext=mp4]/bv*[height<=$h]+ba/b[height<=$h]';
       args.addAll(['-f', selector, '--merge-output-format', 'mp4']);
+      if (r.subtitles) {
+        // Embedded into the file, so the captions travel with the video.
+        args.addAll(['--write-subs', '--write-auto-subs', '--sub-langs', 'en.*,bn.*', '--embed-subs']);
+      }
     case MediaKind.audio:
       if (r.audioFormat == 'mp3') {
         args.addAll(['-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', r.audioQuality ?? '192K']);

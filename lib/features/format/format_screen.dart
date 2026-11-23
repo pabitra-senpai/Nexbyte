@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
@@ -42,12 +43,16 @@ class FormatScreen extends ConsumerWidget {
             ),
             Expanded(
               child: async.when(
-                data: (info) => info.kinds.isEmpty
-                    ? const _ErrorView(message: 'Nothing to download from this link', onRetry: null)
-                    : _FormatBody(info: info),
+                data: (info) => info.isPlaylist
+                    ? _PlaylistBody(info: info)
+                    : info.kinds.isEmpty
+                        ? const _ErrorView(message: 'Nothing to download from this link', onRetry: null)
+                        : _FormatBody(info: info),
                 loading: () => const _Skeleton(),
                 error: (e, _) => _ErrorView(
                   message: friendlyError(e),
+                  url: url,
+                  onOpen: () => ref.read(engineProvider).openUrl(url).catchError((_) {}),
                   onRetry: () => ref.invalidate(mediaInfoProvider(url)),
                 ),
               ),
@@ -78,6 +83,9 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   };
   final Set<int> _selectedImages = {0};
 
+  /// Also fetch the captions and embed them in the video file.
+  bool _subs = false;
+
   /// Uses the default quality from Settings when possible.
   int _initialVideoChoice() {
     final q = ref.read(settingsProvider).quality;
@@ -93,12 +101,24 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
 
   bool get _canDownload => kind != MediaKind.image || _selectedImages.isNotEmpty;
 
-  /// e.g. "Video · 1080p · MP4"
+  /// e.g. "1080p · MP4 · ≈ 45.2 MB" (the size is only shown when the site reported one).
+  String _optionLabel(FormatOption o) {
+    final size = o.sizeBytes;
+    return size == null || size <= 0 ? o.label : '${o.label} · ≈ ${formatBytes(size)}';
+  }
+
+  /// e.g. "Video · 1080p · MP4 · ≈ 45.2 MB"
   String get _summary {
     const names = {MediaKind.video: 'Video', MediaKind.audio: 'Audio', MediaKind.image: 'Image'};
     final opt = _options[_choice[kind]!];
     final tag = opt.tag;
-    return [names[kind]!, opt.label, if (tag != null && tag.isNotEmpty) tag].join(' · ');
+    final size = opt.sizeBytes;
+    return [
+      names[kind]!,
+      opt.label,
+      if (tag != null && tag.isNotEmpty) tag,
+      if (size != null && size > 0) '≈ ${formatBytes(size)}',
+    ].join(' · ');
   }
 
   String get _buttonLabel {
@@ -129,6 +149,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                 : const [],
             isThumbnail: info.hasVideo,
             extraArgs: handler?.downloadArgs ?? const [],
+            subtitles: kind == MediaKind.video && _subs,
           ),
         );
 
@@ -213,7 +234,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                   children: [
                     for (var i = 0; i < _options.length; i++)
                       NxRadioRow(
-                        label: _options[i].label,
+                        label: _optionLabel(_options[i]),
                         tag: _options[i].tag,
                         selected: i == _choice[kind],
                         showDivider: i < _options.length - 1,
@@ -222,6 +243,27 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                   ],
                 ),
               ),
+              if (kind == MediaKind.video && info.hasSubtitles) ...[
+                const SizedBox(height: 16),
+                NxCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Subtitles', style: AppText.body),
+                            SizedBox(height: 2),
+                            Text('English and Bengali, saved inside the video', style: AppText.metaSmall),
+                          ],
+                        ),
+                      ),
+                      NxToggle(label: 'Subtitles', value: _subs, onChanged: (v) => setState(() => _subs = v)),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -452,14 +494,23 @@ class _Step extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
+  const _ErrorView({required this.message, this.url, this.onOpen, required this.onRetry});
 
   final String message;
+  final String? url;
+  final VoidCallback? onOpen;
   final VoidCallback? onRetry;
+
+  /// Messages where opening the link in a browser can still work (login, age, region).
+  bool get _canOpen => url != null &&
+      (message.contains('Age-restricted') ||
+          message.contains('login required') ||
+          message.contains('private or removed'));
 
   @override
   Widget build(BuildContext context) {
     final engineHint = message.startsWith('Something went wrong');
+    final showOpen = _canOpen && onOpen != null;
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       children: [
@@ -483,6 +534,14 @@ class _ErrorView extends StatelessWidget {
                   child: const Text('Open Settings'),
                 ),
               ],
+              if (showOpen) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: onOpen,
+                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
+                  child: const Text('Open in browser'),
+                ),
+              ],
             ],
           ),
         ),
@@ -491,6 +550,261 @@ class _ErrorView extends StatelessWidget {
           NxButton(label: 'Retry', onPressed: onRetry),
         ],
       ],
+    );
+  }
+}
+
+/// A playlist, channel or search list: pick one quality and which videos to take.
+class _PlaylistBody extends ConsumerStatefulWidget {
+  const _PlaylistBody({required this.info});
+
+  final MediaInfo info;
+
+  @override
+  ConsumerState<_PlaylistBody> createState() => _PlaylistBodyState();
+}
+
+class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
+  MediaInfo get info => widget.info;
+
+  /// Applied to every selected video: a flat list does not carry per-video formats.
+  static const _qualities = [
+    FormatOption('Best', tag: 'Best'),
+    FormatOption('1080p', height: 1080),
+    FormatOption('720p', height: 720),
+    FormatOption('480p', height: 480),
+    FormatOption('360p', height: 360),
+  ];
+
+  late final Set<int> _selected = {for (var i = 0; i < info.playlist.length; i++) i};
+  late int _quality = _initialQuality();
+
+  /// Starts at the default quality from Settings when it matches one of the choices.
+  int _initialQuality() {
+    final q = ref.read(settingsProvider).quality;
+    final i = _qualities.indexWhere((o) => o.label == q);
+    return i < 0 ? 0 : i;
+  }
+
+  void _download() {
+    final opt = _qualities[_quality];
+    final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
+    final notifier = ref.read(downloadsProvider.notifier);
+    var added = 0;
+    for (final i in [..._selected]..sort()) {
+      final e = info.playlist[i];
+      final ok = notifier.add(
+        DownloadRequest(
+          url: e.url,
+          title: e.title,
+          platformId: info.platformId,
+          platformName: info.platformName,
+          kind: MediaKind.video,
+          optionLabel: opt.label,
+          thumbnailUrl: e.thumbnailUrl ?? info.thumbnailUrl,
+          height: opt.height,
+          isThumbnail: false,
+          extraArgs: handler?.downloadArgs ?? const [],
+        ),
+      );
+      if (ok) added++;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    router.pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(added == 0
+            ? 'Already in your downloads'
+            : 'Added $added video${added == 1 ? '' : 's'} to downloads'),
+        action: SnackBarAction(label: 'View', textColor: AppColors.lime, onPressed: () => router.go('/downloads')),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = info.playlist;
+    final n = _selected.length;
+    final all = n == entries.length;
+
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            children: [
+              NxCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Preview(info: info, showPlay: false),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(info.title, style: AppText.itemTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if (info.author.isNotEmpty) info.author,
+                              '${entries.length} videos',
+                              info.platformName,
+                            ].join(' · '),
+                            style: AppText.meta,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text('QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
+              const SizedBox(height: 10),
+              NxCard(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _qualities.length; i++)
+                      NxRadioRow(
+                        label: _qualities[i].label,
+                        tag: _qualities[i].tag,
+                        selected: i == _quality,
+                        showDivider: i < _qualities.length - 1,
+                        onTap: () => setState(() => _quality = i),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Expanded(child: Text('VIDEOS', style: AppText.sectionLabel)),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      if (all) {
+                        _selected.clear();
+                      } else {
+                        _selected.addAll([for (var i = 0; i < entries.length; i++) i]);
+                      }
+                    }),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.lime,
+                      minimumSize: const Size(44, 44),
+                      padding: EdgeInsets.zero,
+                    ),
+                    child: Text(all ? 'None' : 'All'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              NxCard(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < entries.length; i++)
+                      _PlaylistRow(
+                        index: i,
+                        entry: entries[i],
+                        selected: _selected.contains(i),
+                        isLast: i == entries.length - 1,
+                        onTap: () => setState(() {
+                          _selected.contains(i) ? _selected.remove(i) : _selected.add(i);
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                n == 0
+                    ? 'Select at least one video'
+                    : '$n of ${entries.length} videos · ${_qualities[_quality].label}',
+                style: AppText.metaSmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              NxButton(
+                label: n == 0 ? 'Download' : 'Download $n video${n == 1 ? '' : 's'}',
+                onPressed: n == 0 ? null : _download,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlaylistRow extends StatelessWidget {
+  const _PlaylistRow({
+    required this.index,
+    required this.entry,
+    required this.selected,
+    required this.isLast,
+    required this.onTap,
+  });
+
+  final int index;
+  final PlaylistEntry entry;
+  final bool selected;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Video ${index + 1}: ${entry.title}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: selected
+                    ? const Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 22)
+                    : const Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.title,
+                      style: AppText.body.copyWith(fontSize: 14.5, color: selected ? AppColors.text : AppColors.muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (entry.duration != null) ...[
+                      const SizedBox(height: 2),
+                      Text(formatDuration(entry.duration!), style: AppText.metaSmall),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

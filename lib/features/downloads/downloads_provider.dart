@@ -23,6 +23,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   Timer? _retryTimer;
   int _lastNotifKey = -1;
   bool _serviceMaybeRunning = true; // unknown at launch: the service may be left over from before
+  bool _askedNotification = false;
 
   /// Canceled downloads that can still be restored with Undo.
   /// Partial files are kept until the undo window closes.
@@ -44,12 +45,47 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _pendingCancels.clear();
     });
     final loaded = _load();
-    Future.microtask(() {
-      // A download service left over from a previous run must not keep an old notification alive.
-      if (!state.any((t) => t.status == DownloadStatus.queued)) _quiet(_engine.stopService());
+    Future.microtask(() async {
+      // Downloads still running in the native engine (the app was closed mid-download)
+      // go back to "downloading" instead of staying paused, and the notification
+      // left over from a previous run is refreshed or cleared.
+      await _reconcileWithEngine();
+      _syncService();
       _pump();
     });
     return loaded;
+  }
+
+  /// Puts tasks the native engine is still working on back into "downloading".
+  Future<void> _reconcileWithEngine() async {
+    List<String> running;
+    try {
+      running = await _engine.runningTaskIds();
+    } catch (_) {
+      return; // not running on Android, or the engine is not ready yet
+    }
+    if (running.isEmpty) return;
+    final ids = running.toSet();
+    final list = [...state];
+    var changed = false;
+    for (var i = 0; i < list.length; i++) {
+      final t = list[i];
+      if (t.status == DownloadStatus.paused && ids.contains(t.id)) {
+        list[i] = t.copyWith(status: DownloadStatus.downloading, clearInfo: true);
+        changed = true;
+      }
+    }
+    if (changed) state = list;
+  }
+
+  /// Downloads that finished while the app was closed, reported by the native side
+  /// (see `nx_done.jsonl` in EngineBridge.kt).
+  void restoreCompleted(List<Map<String, dynamic>> records) {
+    for (final r in records) {
+      final id = r['taskId'] as String?;
+      if (id != null) _finishNative(id, r);
+    }
+    _persist();
   }
 
   // ---------- storage ----------
@@ -106,6 +142,12 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     // Save the thumbnail now, so it also shows later without internet.
     final thumb = request.thumbnailUrl;
     if (thumb != null && thumb.isNotEmpty) unawaited(ThumbCache.get(thumb));
+    // Ask for the notification permission at the moment it is first needed,
+    // not when the app opens (people deny a dialog they do not understand yet).
+    if (!_askedNotification) {
+      _askedNotification = true;
+      unawaited(_engine.requestNotificationPermission().catchError((_) {}));
+    }
     _pump();
     return true;
   }
@@ -168,6 +210,19 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     _persist();
   }
 
+  /// Removes only the downloads that failed, so they do not pile up forever.
+  void clearFailed() {
+    state = state.where((t) => t.status != DownloadStatus.failed).toList();
+    _persist();
+  }
+
+  /// Re-queues every failed download at once.
+  void retryAllFailed() {
+    for (final t in [...state]) {
+      if (t.status == DownloadStatus.failed) togglePause(t.id);
+    }
+  }
+
   // ---------- queue ----------
 
   DownloadTask? _find(String id) {
@@ -218,6 +273,9 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
           args: buildYtDlpArgs(t.request),
           displayBase: safeFileName(t.request.title),
           title: t.request.title,
+          kind: t.request.kind.name,
+          thumbnailUrl: t.request.thumbnailUrl,
+          platformName: t.request.platformName,
         );
       }
     } catch (e) {
@@ -299,11 +357,13 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     switch (e['type']) {
       case 'progress':
         final pct = ((e['progress'] as num?) ?? 0).toDouble();
+        final secs = (e['eta'] as num?)?.toInt();
         _update(
           id,
           (x) => x.copyWith(
             progress: (pct / 100).clamp(0.0, 1.0),
             speed: e['speed'] as String?,
+            etaSeconds: (secs == null || secs <= 0) ? -1 : secs,
             message: '',
           ),
         );
@@ -318,7 +378,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   void _finishNative(String id, Map<String, dynamic> saved) {
     final t = _find(id);
-    if (t == null) return;
+    if (t == null || t.status == DownloadStatus.completed) return; // already recorded
     final item = _libraryItem(t, saved);
     ref.read(libraryProvider.notifier).add(item);
     _markCompleted(id, item.uri, item.mime);

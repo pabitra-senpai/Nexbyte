@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../shared/widgets/nx_appear.dart';
@@ -50,7 +51,23 @@ class DownloadsScreen extends ConsumerWidget {
               subtitle: 'Paste a link on Home to start.',
             ),
           _Section(label: 'IN PROGRESS', tasks: active),
-          _Section(label: 'NEEDS ATTENTION', tasks: failed),
+          _Section(
+            label: 'NEEDS ATTENTION',
+            tasks: failed,
+            actions: [
+              if (failed.length > 1)
+                TextButton(
+                  onPressed: () => ref.read(downloadsProvider.notifier).retryAllFailed(),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+                  child: const Text('Retry all'),
+                ),
+              TextButton(
+                onPressed: () => ref.read(downloadsProvider.notifier).clearFailed(),
+                style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
+                child: const Text('Clear'),
+              ),
+            ],
+          ),
           _Section(label: 'COMPLETED', tasks: done),
         ],
       ),
@@ -59,10 +76,11 @@ class DownloadsScreen extends ConsumerWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.tasks});
+  const _Section({required this.label, required this.tasks, this.actions = const []});
 
   final String label;
   final List<DownloadTask> tasks;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +89,13 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 0, 10),
-          child: Text('$label · ${tasks.length}', style: AppText.sectionLabel),
+          padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
+          child: Row(
+            children: [
+              Expanded(child: Text('$label · ${tasks.length}', style: AppText.sectionLabel)),
+              ...actions,
+            ],
+          ),
         ),
         NxCard(
           child: Column(
@@ -112,6 +135,19 @@ class _TaskRow extends ConsumerWidget {
       await ref.read(engineProvider).openFile(uri, task.outputMime ?? '*/*');
     } catch (_) {
       showToast('No app can open this file');
+    }
+  }
+
+  Future<void> _share(WidgetRef ref) async {
+    final uri = task.outputUri;
+    if (uri == null || uri.isEmpty) {
+      showToast('File not found');
+      return;
+    }
+    try {
+      await ref.read(engineProvider).shareFile(uri, task.outputMime ?? '*/*');
+    } catch (_) {
+      showToast('Could not share this file');
     }
   }
 
@@ -156,10 +192,15 @@ class _TaskRow extends ConsumerWidget {
 
     switch (task.status) {
       case DownloadStatus.downloading:
-        final extra = (task.message?.isNotEmpty ?? false)
-            ? task.message!
-            : (task.speed != null ? task.speed! : '');
-        sub = extra.isEmpty ? '${task.formatLabel} · $pct%' : '${task.formatLabel} · $pct% · $extra';
+        final parts = <String>[task.formatLabel, '$pct%'];
+        if ((task.message?.isNotEmpty ?? false)) {
+          parts.add(task.message!);
+        } else if (task.speed != null) {
+          parts.add(task.speed!);
+        }
+        final eta = formatEta(task.etaSeconds == -1 ? null : task.etaSeconds);
+        if (eta != null) parts.add(eta);
+        sub = parts.join(' · ');
         showBar = true;
         actions = [
           _IconAction(icon: Icons.pause_rounded, tooltip: 'Pause', onPressed: () => notifier.togglePause(task.id)),
@@ -195,6 +236,13 @@ class _TaskRow extends ConsumerWidget {
         );
         sub = 'Saved · Tap to open';
         onTap = () => _open(ref);
+        actions = [
+          _IconAction(
+            icon: Icons.share_rounded,
+            tooltip: 'Share',
+            onPressed: () => _share(ref),
+          ),
+        ];
       case DownloadStatus.failed:
         sub = task.error ?? 'Download failed';
         subColor = AppColors.error;

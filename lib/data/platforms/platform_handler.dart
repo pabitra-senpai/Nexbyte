@@ -29,7 +29,32 @@ abstract class PlatformHandler {
   List<String> get downloadArgs => const [];
 
   Future<MediaInfo> fetchInfo(Uri uri, EngineChannel engine) async {
-    final json = await engine.getInfo(uri.toString(), infoArgs);
-    return parseMediaInfo(json, sourceUrl: uri.toString(), platformId: id, platformName: displayName);
+    final json = await engine.getInfo(uri.toString(), isPlaylist(uri) ? playlistInfoArgs : infoArgs);
+    return parseMediaInfo(
+      json,
+      sourceUrl: uri.toString(),
+      platformId: id,
+      platformName: displayName,
+      entryUrl: entryUrl,
+      entryThumb: entryThumb,
+    );
   }
+
+  /// True when this link points at a list of videos (playlist, channel, search).
+  bool isPlaylist(Uri uri) => false;
+
+  /// Extra yt-dlp arguments used when reading the metadata of a list.
+  List<String> get playlistInfoArgs => infoArgs;
+
+  /// Watch URL for one entry of a list. A flat list often only carries an id.
+  String? entryUrl(Map<String, dynamic> e) {
+    final w = e['webpage_url'];
+    if (w is String && w.startsWith('http')) return w;
+    final u = e['url'];
+    if (u is String && u.startsWith('http')) return u;
+    return null;
+  }
+
+  /// Thumbnail for one entry, used only when the extractor gave none at all.
+  String? entryThumb(Map<String, dynamic> e) => null;
 }

@@ -13,6 +13,7 @@ class FormatOption {
     this.audioFormat,
     this.audioQuality,
     this.imageQuality,
+    this.sizeBytes,
   });
 
   final String label;
@@ -21,6 +22,19 @@ class FormatOption {
   final String? audioFormat; // 'mp3' | 'm4a'
   final String? audioQuality; // '192K'
   final ImageQuality? imageQuality; // image
+
+  /// Approximate download size (video stream + audio stream), when the site reports it.
+  final int? sizeBytes;
+}
+
+/// One video inside a playlist, channel or search list.
+class PlaylistEntry {
+  const PlaylistEntry({required this.title, required this.url, this.thumbnailUrl, this.duration});
+
+  final String title;
+  final String url;
+  final String? thumbnailUrl;
+  final Duration? duration;
 }
 
 class ImageAsset {
@@ -52,6 +66,9 @@ class MediaInfo {
     this.thumbnailUrl,
     this.videoHeights = const [],
     this.images = const [],
+    this.playlist = const [],
+    this.videoSizes = const {},
+    this.hasSubtitles = false,
   });
 
   final String id;
@@ -65,21 +82,39 @@ class MediaInfo {
   final List<int> videoHeights; // sorted, highest first
   final List<ImageAsset> images;
 
+  /// Videos of a playlist, channel or search list. Empty for a single video.
+  final List<PlaylistEntry> playlist;
+
+  /// Approximate download size per height (video + audio stream), when the site reports it.
+  final Map<int, int> videoSizes;
+
+  /// True when captions are available for this link.
+  final bool hasSubtitles;
+
   bool get hasVideo => videoHeights.isNotEmpty || duration != null;
 
+  bool get isPlaylist => playlist.isNotEmpty;
+
   /// Tabs to show on the Format screen.
-  List<MediaKind> get kinds => [
-        if (hasVideo) MediaKind.video,
-        if (hasVideo) MediaKind.audio,
-        if (images.isNotEmpty) MediaKind.image,
-      ];
+  List<MediaKind> get kinds => isPlaylist
+      ? const <MediaKind>[]
+      : [
+          if (hasVideo) MediaKind.video,
+          if (hasVideo) MediaKind.audio,
+          if (images.isNotEmpty) MediaKind.image,
+        ];
 
   List<FormatOption> optionsFor(MediaKind kind) => switch (kind) {
         MediaKind.video => videoHeights.isEmpty
             ? const [FormatOption('Best available · MP4', tag: 'Best')]
             : [
                 for (var i = 0; i < videoHeights.length; i++)
-                  FormatOption('${videoHeights[i]}p · MP4', tag: i == 0 ? 'Best' : null, height: videoHeights[i]),
+                  FormatOption(
+                    '${videoHeights[i]}p · MP4',
+                    tag: i == 0 ? 'Best' : null,
+                    height: videoHeights[i],
+                    sizeBytes: videoSizes[videoHeights[i]],
+                  ),
               ],
         MediaKind.audio => const [
             FormatOption('M4A', tag: 'Best', audioFormat: 'm4a'),
@@ -112,6 +147,7 @@ class DownloadRequest {
     this.imageUrls = const [],
     this.isThumbnail = false,
     this.extraArgs = const [],
+    this.subtitles = false,
   });
 
   final String url;
@@ -128,6 +164,9 @@ class DownloadRequest {
   final bool isThumbnail;
   final List<String> extraArgs;
 
+  /// Also download and embed the captions (video only).
+  final bool subtitles;
+
   Map<String, dynamic> toJson() => {
         'url': url,
         'title': title,
@@ -142,6 +181,7 @@ class DownloadRequest {
         'imageUrls': imageUrls,
         'isThumbnail': isThumbnail,
         'extraArgs': extraArgs,
+        'subtitles': subtitles,
       };
 
   factory DownloadRequest.fromJson(Map<String, dynamic> j) => DownloadRequest(
@@ -158,6 +198,7 @@ class DownloadRequest {
         imageUrls: List<String>.from(j['imageUrls'] as List? ?? const []),
         isThumbnail: j['isThumbnail'] as bool? ?? false,
         extraArgs: List<String>.from(j['extraArgs'] as List? ?? const []),
+        subtitles: j['subtitles'] as bool? ?? false,
       );
 }
 
@@ -168,6 +209,7 @@ class DownloadTask {
     required this.status,
     this.progress = 0,
     this.speed,
+    this.etaSeconds,
     this.message,
     this.error,
     this.outputUri,
@@ -179,6 +221,10 @@ class DownloadTask {
   final DownloadStatus status;
   final double progress;
   final String? speed;
+
+  /// Seconds left, when the engine reports one. `-1` means "unknown".
+  final int? etaSeconds;
+
   final String? message;
   final String? error;
   final String? outputUri;
@@ -193,6 +239,7 @@ class DownloadTask {
     DownloadStatus? status,
     double? progress,
     String? speed,
+    int? etaSeconds,
     String? message,
     String? error,
     String? outputUri,
@@ -205,6 +252,7 @@ class DownloadTask {
         status: status ?? this.status,
         progress: progress ?? this.progress,
         speed: clearInfo ? speed : (speed ?? this.speed),
+        etaSeconds: clearInfo ? etaSeconds : (etaSeconds ?? this.etaSeconds),
         message: clearInfo ? message : (message ?? this.message),
         error: clearInfo ? error : (error ?? this.error),
         outputUri: outputUri ?? this.outputUri,

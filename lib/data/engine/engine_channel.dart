@@ -40,6 +40,9 @@ class EngineChannel {
     required List<String> args,
     required String displayBase,
     required String title,
+    String kind = 'video',
+    String? thumbnailUrl,
+    String platformName = '',
   }) =>
       _call<void>('startDownload', {
         'taskId': taskId,
@@ -47,10 +50,25 @@ class EngineChannel {
         'args': args,
         'displayBase': displayBase,
         'title': title,
+        'kind': kind,
+        'thumbnailUrl': thumbnailUrl,
+        'platformName': platformName,
       });
 
   Future<void> cancelDownload(String taskId, {bool deleteTemp = false}) =>
       _call<void>('cancelDownload', {'taskId': taskId, 'deleteTemp': deleteTemp});
+
+  /// Task ids the native engine is still running right now (used after a restart).
+  Future<List<String>> runningTaskIds() async {
+    final r = await _call<List>('runningTaskIds');
+    return [for (final a in r ?? const []) a.toString()];
+  }
+
+  /// Downloads that finished while the app was closed. Clears the native list.
+  Future<List<Map<String, dynamic>>> drainCompleted() async {
+    final r = await _call<List>('drainCompleted');
+    return [for (final e in r ?? const []) Map<String, dynamic>.from(e as Map)];
+  }
 
   Future<Map<String, dynamic>> updateEngine() async {
     final r = await _call<Map>('updateEngine');
