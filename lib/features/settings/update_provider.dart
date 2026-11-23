@@ -3,31 +3,50 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_config.dart';
 import '../../core/utils/semver.dart';
 import '../../data/engine/engine_channel.dart';
+import '../../data/repositories/prefs.dart';
 import '../../data/repositories/update_repository.dart';
+import 'settings_provider.dart';
 
 enum UpdateStatus { idle, checking, upToDate, available, downloading, ready, error }
 
+/// The release the user tapped "Later" on. Remembered so the gate stays open
+/// until a newer release shows up.
+const _skippedTagKey = 'update_skipped_tag';
+
 class UpdateState {
-  const UpdateState({this.status = UpdateStatus.idle, this.release, this.progress = 0, this.message});
+  const UpdateState({
+    this.status = UpdateStatus.idle,
+    this.release,
+    this.progress = 0,
+    this.message,
+    this.dismissed = false,
+  });
 
   final UpdateStatus status;
   final ReleaseInfo? release;
   final double progress;
   final String? message;
 
+  /// True when the user chose to keep using the app for now.
+  final bool dismissed;
+
   /// True while a newer release exists and the app must be updated before use.
+  /// A dismissed release never blocks, so the app can never be locked out.
   bool get blocksApp =>
       release != null &&
+      !dismissed &&
       (status == UpdateStatus.available ||
           status == UpdateStatus.downloading ||
           status == UpdateStatus.ready ||
           status == UpdateStatus.error);
 
-  UpdateState copyWith({UpdateStatus? status, double? progress, String? message}) => UpdateState(
+  UpdateState copyWith({UpdateStatus? status, double? progress, String? message, bool? dismissed}) =>
+      UpdateState(
         status: status ?? this.status,
         release: release,
         progress: progress ?? this.progress,
         message: message ?? this.message,
+        dismissed: dismissed ?? this.dismissed,
       );
 }
 
@@ -50,9 +69,21 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
   /// Called at app start and when the app comes back to the foreground.
   /// Silent: errors are ignored.
+  ///
+  /// Always re-checks so that a release the user dismissed stays dismissed
+  /// (it is re-fetched, then hidden again), and so a fixed false alarm clears.
   Future<void> autoCheck() async {
-    if (state.release != null) return; // an update is already pending
+    if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) return;
+    if (!ref.read(settingsProvider).autoUpdateCheck) return; // the setting in Settings › App
     await check(silent: true);
+  }
+
+  /// Hides the gate for this release. The download itself keeps working in
+  /// Settings, and a newer release will show the gate again.
+  Future<void> dismiss() async {
+    final tag = state.release?.tag;
+    if (tag != null) await ref.read(sharedPrefsProvider).setString(_skippedTagKey, tag);
+    state = state.copyWith(dismissed: true);
   }
 
   Future<void> check({bool silent = false}) async {
@@ -62,8 +93,14 @@ class UpdateNotifier extends Notifier<UpdateState> {
       final release = await _repo.fetchLatest();
       final current = await _currentVersion();
       if (release != null && isNewerVersion(release.version, current)) {
-        state = UpdateState(status: UpdateStatus.available, release: release);
+        final skipped = ref.read(sharedPrefsProvider).getString(_skippedTagKey);
+        state = UpdateState(
+          status: UpdateStatus.available,
+          release: release,
+          dismissed: skipped == release.tag,
+        );
       } else {
+        if (release != null) await ref.read(sharedPrefsProvider).remove(_skippedTagKey);
         state = UpdateState(status: silent ? UpdateStatus.idle : UpdateStatus.upToDate);
       }
     } catch (_) {

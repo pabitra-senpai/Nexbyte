@@ -158,6 +158,16 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => _updateEngine(ref),
               ),
               _Row(
+                icon: Icons.system_update_rounded,
+                title: 'Auto-check updates',
+                subtitle: 'Look for a new version when the app opens',
+                trailing: NxToggle(
+                  label: 'Auto-check updates',
+                  value: s.autoUpdateCheck,
+                  onChanged: n.setAutoUpdateCheck,
+                ),
+              ),
+              _Row(
                 icon: Icons.code_rounded,
                 title: 'Source code',
                 subtitle: 'View the project on GitHub',

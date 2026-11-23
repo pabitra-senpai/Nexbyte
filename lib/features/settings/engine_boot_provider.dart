@@ -21,6 +21,14 @@ final engineBootProvider = FutureProvider<void>((ref) async {
     return;
   }
 
+  // Downloads that finished while the app was closed (the native side kept the record).
+  try {
+    final done = await engine.drainCompleted();
+    if (done.isNotEmpty) ref.read(downloadsProvider.notifier).restoreCompleted(done);
+  } catch (_) {
+    // Not fatal: the records stay on disk and are picked up on the next launch.
+  }
+
   const key = 'engine_updated_at';
   final now = DateTime.now().millisecondsSinceEpoch;
   final last = prefs.getInt(key) ?? 0;
