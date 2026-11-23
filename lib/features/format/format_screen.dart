@@ -209,24 +209,39 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
               if (kind == MediaKind.image) ...[
                 const Text('SELECT IMAGES', style: AppText.sectionLabel),
                 const SizedBox(height: 10),
-                GridView.count(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    for (var i = 0; i < info.images.length; i++)
-                      _ImageTile(
-                        index: i,
-                        url: info.images[i].preview,
-                        selected: _selectedImages.contains(i),
-                        onTap: () => setState(() {
-                          _selectedImages.contains(i) ? _selectedImages.remove(i) : _selectedImages.add(i);
-                        }),
-                      ),
-                  ],
-                ),
+                if (info.images.length == 1)
+                  // One picture (e.g. a YouTube thumbnail): show it whole, not cropped into a square.
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: _ImageTile(
+                      index: 0,
+                      url: info.images[0].preview,
+                      selected: _selectedImages.contains(0),
+                      fit: BoxFit.contain,
+                      onTap: () => setState(() {
+                        _selectedImages.contains(0) ? _selectedImages.remove(0) : _selectedImages.add(0);
+                      }),
+                    ),
+                  )
+                else
+                  GridView.count(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      for (var i = 0; i < info.images.length; i++)
+                        _ImageTile(
+                          index: i,
+                          url: info.images[i].preview,
+                          selected: _selectedImages.contains(i),
+                          onTap: () => setState(() {
+                            _selectedImages.contains(i) ? _selectedImages.remove(i) : _selectedImages.add(i);
+                          }),
+                        ),
+                    ],
+                  ),
                 const SizedBox(height: 16),
               ],
               NxCard(
@@ -331,12 +346,19 @@ class _Preview extends StatelessWidget {
 }
 
 class _ImageTile extends StatelessWidget {
-  const _ImageTile({required this.index, required this.url, required this.selected, required this.onTap});
+  const _ImageTile({
+    required this.index,
+    required this.url,
+    required this.selected,
+    required this.onTap,
+    this.fit = BoxFit.cover,
+  });
 
   final int index;
   final String url;
   final bool selected;
   final VoidCallback onTap;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +381,7 @@ class _ImageTile extends StatelessWidget {
             children: [
               Image.network(
                 url,
-                fit: BoxFit.cover,
+                fit: fit,
                 gaplessPlayback: true,
                 errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined, color: AppColors.muted)),
               ),

@@ -50,7 +50,8 @@ class ImageAsset {
         ImageQuality.standard => standard ?? hd ?? original,
       };
 
-  String get preview => standard ?? original;
+  /// Used for the preview. Prefers the HD one: YouTube's 4:3 "standard" thumbnail has black bars baked in.
+  String get preview => hd ?? standard ?? original;
 }
 
 /// Everything the Format screen needs to know about a link.
