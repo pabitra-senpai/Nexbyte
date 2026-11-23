@@ -29,7 +29,12 @@ abstract class PlatformHandler {
   List<String> get downloadArgs => const [];
 
   Future<MediaInfo> fetchInfo(Uri uri, EngineChannel engine) async {
-    final json = await engine.getInfo(uri.toString(), isPlaylist(uri) ? playlistInfoArgs : infoArgs);
+    final list = isPlaylist(uri);
+    final json = await engine.getInfo(
+      uri.toString(),
+      list ? playlistInfoArgs : infoArgs,
+      timeout: Duration(seconds: list ? 90 : 45),
+    );
     return parseMediaInfo(
       json,
       sourceUrl: uri.toString(),

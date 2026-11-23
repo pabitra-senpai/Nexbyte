@@ -2,6 +2,9 @@ enum MediaKind { video, audio, image }
 
 enum DownloadStatus { queued, downloading, paused, completed, failed }
 
+/// Most videos read from one playlist, channel or search link.
+const int kPlaylistLimit = 200;
+
 enum ImageQuality { original, hd, standard }
 
 /// One selectable row on the Format screen.

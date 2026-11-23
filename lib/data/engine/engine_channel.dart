@@ -27,8 +27,23 @@ class EngineChannel {
   Future<String> init() async => (await _call<String>('init')) ?? 'unknown';
 
   /// Runs yt-dlp `--dump-single-json` and returns the parsed JSON.
-  Future<Map<String, dynamic>> getInfo(String url, List<String> args) async {
-    final out = (await _call<String>('getInfo', {'url': url, 'args': args})) ?? '';
+  ///
+  /// If it takes longer than [timeout], the yt-dlp process is stopped (not just ignored),
+  /// so a slow link cannot keep eating CPU and network while the user taps Retry.
+  Future<Map<String, dynamic>> getInfo(
+    String url,
+    List<String> args, {
+    Duration timeout = const Duration(seconds: 45),
+  }) async {
+    final processId = 'info_${DateTime.now().microsecondsSinceEpoch}';
+    final out = (await _call<String>('getInfo', {'url': url, 'args': args, 'processId': processId}).timeout(
+          timeout,
+          onTimeout: () {
+            cancelDownload(processId).catchError((_) {});
+            throw EngineException('timeout', 'Request took too long');
+          },
+        )) ??
+        '';
     final line = out.split('\n').map((l) => l.trim()).lastWhere((l) => l.startsWith('{'), orElse: () => '');
     if (line.isEmpty) throw EngineException('parse', 'Could not read the details of this link');
     return jsonDecode(line) as Map<String, dynamic>;

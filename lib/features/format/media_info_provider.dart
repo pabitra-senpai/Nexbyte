@@ -21,7 +21,7 @@ final mediaInfoProvider = FutureProvider.autoDispose.family<MediaInfo, String>((
     final handler = platformRegistry.find(uri);
     if (handler == null) throw EngineException('unsupported', 'Unsupported URL');
     return await handler.fetchInfo(handler.normalize(uri), ref.read(engineProvider)).timeout(
-          const Duration(seconds: 60),
+          const Duration(seconds: 120),
           onTimeout: () => throw EngineException('timeout', 'Request took too long'),
         );
   } catch (_) {

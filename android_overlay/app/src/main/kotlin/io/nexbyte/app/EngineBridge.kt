@@ -212,6 +212,8 @@ object EngineBridge {
             "getInfo" -> {
                 val url = call.argument<String>("url")!!
                 val args = call.argument<List<String>>("args") ?: emptyList()
+                // With an id the process can be stopped from Dart (cancelDownload) when it takes too long.
+                val processId = call.argument<String>("processId")
                 async(result) {
                     ensureInit()
                     val request = YoutubeDLRequest(url)
@@ -223,7 +225,12 @@ object EngineBridge {
                     addOptions(request, args)
                     engineLock.readLock().lock()
                     try {
-                        YoutubeDL.getInstance().execute(request).out
+                        val response = if (processId != null) {
+                            YoutubeDL.getInstance().execute(request, processId) { _, _, _ -> }
+                        } else {
+                            YoutubeDL.getInstance().execute(request)
+                        }
+                        response.out
                     } finally {
                         engineLock.readLock().unlock()
                     }

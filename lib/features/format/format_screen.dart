@@ -692,7 +692,9 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                           Text(
                             [
                               if (info.author.isNotEmpty) info.author,
-                              '${entries.length} videos',
+                              entries.length >= kPlaylistLimit
+                                  ? 'First ${entries.length} videos'
+                                  : '${entries.length} videos',
                               info.platformName,
                             ].join(' · '),
                             style: AppText.meta,

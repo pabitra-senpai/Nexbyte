@@ -1,3 +1,4 @@
+import '../models/media_models.dart';
 import 'platform_handler.dart';
 
 class YoutubeHandler extends PlatformHandler {
@@ -40,9 +41,10 @@ class YoutubeHandler extends PlatformHandler {
     return u.queryParameters.containsKey('list');
   }
 
-  /// Flat listing: only ids and titles, so a 200-video playlist loads in seconds.
+  /// Flat listing: only ids and titles, and only the first [kPlaylistLimit] videos.
+  /// A channel with thousands of videos used to run until the time limit.
   @override
-  List<String> get playlistInfoArgs => const ['--flat-playlist'];
+  List<String> get playlistInfoArgs => const ['--flat-playlist', '--playlist-end', '$kPlaylistLimit'];
 
   @override
   String? entryUrl(Map<String, dynamic> e) {

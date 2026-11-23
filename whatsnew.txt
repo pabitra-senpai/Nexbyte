@@ -6,8 +6,8 @@
 - New: See file sizes before downloading and time left while downloading
 - New: Downloads keep running in the background after you leave the app
 - New: "Later" on the update screen, plus an auto-check updates setting
-- New: Retry all / clear failed downloads, and share completed files
-- Fixed: Notification permission is asked when you start a download, not on app open
-- Fixed: Downloads that finish while the app is closed now appear in your Library
-- Fixed: Finished downloads are no longer listed twice in the Library
-- Improved: Faster Library refresh and clearer errors for blocked YouTube videos
+- Improved: Smoother screen changes, and choices now open in a popup that matches the app
+- Improved: The image preview shows the full thumbnail without cropping
+- Fixed: The "Added to downloads" message no longer stays on the screen
+- Fixed: Update check no longer gets stuck on "Checking…"
+- Fixed: Retry now works on slow playlists, and very large lists load faster
