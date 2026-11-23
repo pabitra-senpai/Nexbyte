@@ -1,0 +1,30 @@
+Nexbyte
+Copyright (C) 2026 pabitra-senpai
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License (the LICENSE file) for
+more details.
+
+Third-party software and assets
+-------------------------------
+Nexbyte is built on the work of others. Each keeps its own license:
+
+  - yt-dlp                 https://github.com/yt-dlp/yt-dlp                 (The Unlicense)
+  - youtubedl-android      https://github.com/JunkFood02/youtubedl-android  (GPL-3.0)
+  - FFmpeg                 https://ffmpeg.org                               (LGPL / GPL, depending on the build)
+  - Flutter and Dart       https://flutter.dev                              (BSD-3-Clause)
+  - Manrope and Sora fonts see assets/fonts/OFL-*.txt                       (SIL Open Font License 1.1)
+
+Please check each project's own repository for its exact, current terms.
+
+Responsible use
+---------------
+Nexbyte is a tool for saving content you own or have permission to download.
+You are responsible for following the terms of the sites you use and the
+copyright laws of your country.

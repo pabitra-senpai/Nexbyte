@@ -74,4 +74,9 @@ and your local copyright law. Nexbyte does not host or distribute content and do
 circumvent DRM.
 
 ## License
-GPL-3.0 (see LICENSE).
+Copyright (C) 2026 pabitra-senpai. Nexbyte is free software under the
+[GNU General Public License v3.0](LICENSE) (or, at your option, any later version).
+You may use, study, change and share it, as long as your changes are shared under the same license.
+
+Third-party software (yt-dlp, youtubedl-android, FFmpeg, Flutter, fonts) keeps its own license.
+See [NOTICE](NOTICE) for the list.
