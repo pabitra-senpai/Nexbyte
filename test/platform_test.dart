@@ -33,8 +33,8 @@ void main() {
       expect(r.uri.toString(), 'https://www.youtube.com/watch?v=abc123');
       expect(r.handler?.id, 'youtube');
     });
-    test('soon for Instagram / Facebook', () {
-      expect(resolveLink('https://www.instagram.com/p/abc/').status, LinkStatus.soon);
+    test('Instagram is ok, Facebook is soon', () {
+      expect(resolveLink('https://www.instagram.com/p/abc/').status, LinkStatus.ok);
       expect(resolveLink('https://fb.watch/abc/').status, LinkStatus.soon);
     });
     test('unsupported site and invalid text', () {

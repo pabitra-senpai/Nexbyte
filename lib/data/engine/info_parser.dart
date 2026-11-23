@@ -51,9 +51,39 @@ String? _entryImageUrl(Map<String, dynamic> e) {
   return thumbnailAsset(e)?.original;
 }
 
+/// A multi-item post (Instagram carousel): yt-dlp returns `_type: playlist`, but the
+/// entries are already fully read items (no `ie_key`, no `_type: url`) instead of links.
+bool _isCarouselJson(Map<String, dynamic> j, List<dynamic> entries) {
+  if (entries.isEmpty || entries.any((e) => e is! Map)) return false;
+  return entries.every((e) {
+    final m = e as Map;
+    final ieKey = m['ie_key'];
+    return m['_type'] != 'url' && (ieKey is! String || ieKey.isEmpty);
+  });
+}
+
+/// True when a carousel item is a video (it has playable formats).
+bool _isVideoItem(Map e) {
+  final formats = e['formats'];
+  if (formats is List && formats.any((f) => f is Map && f['url'] is String)) return true;
+  return false;
+}
+
+/// Best direct video link of one carousel item (highest resolution).
+String? _bestVideoUrl(Map e) {
+  final formats = (e['formats'] as List?)?.whereType<Map>().where((f) => f['url'] is String).toList() ?? <Map>[];
+  if (formats.isEmpty) return e['url'] is String ? e['url'] as String : null;
+  formats.sort((a, b) => _area(b).compareTo(_area(a)));
+  return formats.first['url'] as String;
+}
+
 /// yt-dlp marks playlists, channels and search results with `_type: playlist`.
 /// A carousel of images (Instagram, Facebook) also uses `entries` but is not a list of videos.
 bool _isPlaylistJson(Map<String, dynamic> j, List<dynamic> entries) {
+  if (_isCarouselJson(j, entries)) {
+    // Photos only -> image carousel. Any video inside -> list of the videos.
+    return entries.any((e) => _isVideoItem(e as Map));
+  }
   if (j['_type'] == 'playlist') return true;
   if (entries.isEmpty || entries.first is! Map) return false;
   final first = entries.first as Map;
@@ -127,14 +157,20 @@ MediaInfo parseMediaInfo(
 
   if (_isPlaylistJson(j, entries)) {
     // A list of videos: never show it as an image carousel.
+    final carousel = _isCarouselJson(j, entries);
+    var n = 0;
     for (final e in entries) {
       if (e is! Map) continue;
       final m = Map<String, dynamic>.from(e);
-      final url = entryUrl?.call(m) ?? _fallbackEntryUrl(m);
+      if (carousel && !_isVideoItem(m)) continue; // photos of a mixed post are skipped
+      final url = carousel ? _bestVideoUrl(m) : (entryUrl?.call(m) ?? _fallbackEntryUrl(m));
       if (url == null || url.isEmpty) continue;
+      n++;
       final rawTitle = (m['title'] as String?)?.trim();
       playlist.add(PlaylistEntry(
-        title: (rawTitle == null || rawTitle.isEmpty) ? 'Untitled' : rawTitle,
+        title: carousel
+            ? '${((j['title'] as String?)?.trim().isNotEmpty ?? false) ? (j['title'] as String).trim() : 'Post'} · $n'
+            : ((rawTitle == null || rawTitle.isEmpty) ? 'Untitled' : rawTitle),
         url: url,
         thumbnailUrl: thumbnailAsset(m)?.original ?? entryThumb?.call(m),
         duration: m['duration'] is num ? Duration(seconds: (m['duration'] as num).toInt()) : null,

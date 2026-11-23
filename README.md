@@ -59,7 +59,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 | Site | Status |
 |---|---|
 | YouTube (videos, Shorts, playlists, channels) | Supported |
-| Instagram | Coming soon |
+| Instagram (reels, videos, photos, carousels - public posts) | Supported |
 | Facebook | Coming soon |
 
 New sites are added one at a time. See [Project layout](#project-layout) if you want to add one.

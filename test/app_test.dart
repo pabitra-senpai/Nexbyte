@@ -76,7 +76,7 @@ void main() {
     expect(find.text('SUPPORTED'), findsOneWidget);
     expect(find.text('YouTube'), findsOneWidget);
     expect(find.text('Instagram'), findsOneWidget);
-    expect(find.text('Soon'), findsNWidgets(2)); // Instagram + Facebook
+    expect(find.text('Soon'), findsOneWidget); // Facebook only
     // Empty field: the button pastes from the clipboard, so it is enabled
     expect(find.text('Paste & fetch'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
@@ -86,9 +86,9 @@ void main() {
     expect(find.text("That doesn't look like a link"), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
 
-    await tester.enterText(find.byType(TextField), 'https://www.instagram.com/p/abc/');
+    await tester.enterText(find.byType(TextField), 'https://www.facebook.com/watch/?v=1');
     await tester.pump();
-    expect(find.text('Instagram support is coming soon'), findsOneWidget);
+    expect(find.text('Facebook support is coming soon'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'https://youtu.be/dQw4w9WgXcQ');
     await tester.pump();

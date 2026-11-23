@@ -17,6 +17,12 @@ String friendlyError(Object error) {
     return 'Taking too long. Check your connection and try again.';
   }
 
+  if (has(['instagram']) && has(['private', 'only available for registered users', 'follow this account'])) {
+    return 'This Instagram post is private';
+  }
+  if (has(['instagram']) && has(['rate-limit', 'rate limit', 'too many requests', '429', 'login required', 'restricted video', 'locked behind the login'])) {
+    return 'Instagram needs a login for this link. Try again later or use a public post';
+  }
   if (has(['private video', 'video is private', 'video unavailable', 'has been removed', 'this video is not available', 'does not exist'])) {
     return 'Video is private or removed';
   }
