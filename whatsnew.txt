@@ -1,13 +1,6 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- New: 12 more sites on the Home screen, marked "Soon": TikTok, X, Reddit, Pinterest, Vimeo, Dailymotion, Twitch, SoundCloud, Threads, Snapchat, LinkedIn and Bilibili
-- New: Pasting a link from these sites now shows "support is coming soon"
-- New: Instagram - download reels, videos, photos and carousels from public posts
-- New: YouTube playlists and channels — pick the videos and download them at once
-- New: Save English and Bengali subtitles inside your videos
-- New: See file sizes before downloading and time left while downloading
-- New: Downloads keep running in the background after you leave the app
-- Improved: Smoother screen changes, and choices now open in a popup that matches the app
-- Improved: The image preview shows the full thumbnail without cropping
-- Fixed: The "Added to downloads" message no longer stays on the screen
+- Improved: The supported sites on Home now sit in one row that scrolls on its own, so the Recent list is visible without scrolling
+- Improved: The row pauses when you touch it, and you can swipe it left or right yourself
+- Improved: The row stays still if animations are turned off on your phone

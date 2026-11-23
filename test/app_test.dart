@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('Welcome -> Home link validation -> tabs', (tester) async {
+    kSupportedAutoScroll = false; // keep pumpAndSettle finite
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     firstRunAccepted.value = false;

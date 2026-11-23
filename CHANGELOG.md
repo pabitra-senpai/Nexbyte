@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+- Home: supported sites are now one horizontal row that scrolls on its own, saving space so Recent shows higher up.
+- The row pauses while you touch it, can be swiped by hand, and stays still when animations are off.
+
 ## 1.1.0
 - Instagram support: reels, videos, photos and carousels from public posts.
 - YouTube playlists and channels, subtitles (English and Bengali), file sizes and time left.

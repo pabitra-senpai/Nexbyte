@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +17,9 @@ import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
+
+/// Turn the Supported row's auto-scroll off (tests set this to false so pumpAndSettle can finish).
+bool kSupportedAutoScroll = true;
 
 /// Soft lime tint used for "ready / active" accents (12% and 20% lime).
 const _limeTint = Color(0x1FC6FF3D);
@@ -187,18 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SizedBox(height: 26),
           const Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, c) {
-              final w = (c.maxWidth - 20) / 3;
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final h in platformRegistry.handlers) SizedBox(width: w, child: _SiteCard(handler: h)),
-                ],
-              );
-            },
-          ),
+          _SupportedRow(handlers: platformRegistry.handlers),
           if (recent.isNotEmpty) ...[
             const SizedBox(height: 14),
             Row(
@@ -263,6 +258,136 @@ class _ActivePill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One horizontal row of site cards. It drifts left on its own, loops forever,
+/// pauses while touched or swiped, and resumes shortly after.
+class _SupportedRow extends StatefulWidget {
+  const _SupportedRow({required this.handlers});
+
+  final List<PlatformHandler> handlers;
+
+  @override
+  State<_SupportedRow> createState() => _SupportedRowState();
+}
+
+class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderStateMixin {
+  static const double _gap = 10;
+  static const double _speed = 26; // logical px per second
+  static const int _cycles = 1000;
+  static const Duration _resumeDelay = Duration(milliseconds: 1500);
+
+  ScrollController? _scroll;
+  double _extent = 0;
+  late final Ticker _ticker;
+  Duration _last = Duration.zero;
+  Timer? _resume;
+  bool _down = false;
+  bool _dragging = false;
+  bool _paused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+    if (kSupportedAutoScroll) _ticker.start();
+  }
+
+  @override
+  void dispose() {
+    _resume?.cancel();
+    _ticker.dispose();
+    _scroll?.dispose();
+    super.dispose();
+  }
+
+  void _tick(Duration elapsed) {
+    final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _last = elapsed;
+    final c = _scroll;
+    if (_paused || c == null || !c.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    c.jumpTo(c.offset + _speed * dt);
+  }
+
+  void _hold() {
+    _resume?.cancel();
+    _paused = true;
+  }
+
+  void _release() {
+    _resume?.cancel();
+    _resume = Timer(_resumeDelay, () {
+      if (!_down && !_dragging) _paused = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.handlers;
+    if (items.isEmpty) return const SizedBox.shrink();
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = (c.maxWidth - 2 * _gap) / 3;
+        final extent = w + _gap;
+        if (_scroll == null || _extent != extent) {
+          final old = _scroll;
+          if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+          _extent = extent;
+          // Start on a whole cycle so YouTube is the first card.
+          _scroll = ScrollController(initialScrollOffset: extent * items.length * (_cycles ~/ 2));
+        }
+        return ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => const LinearGradient(
+            colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+            stops: [0, 0.05, 0.95, 1],
+          ).createShader(r),
+          child: Listener(
+            onPointerDown: (_) {
+              _down = true;
+              _hold();
+            },
+            onPointerUp: (_) {
+              _down = false;
+              if (!_dragging) _release();
+            },
+            onPointerCancel: (_) {
+              _down = false;
+              if (!_dragging) _release();
+            },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n is ScrollStartNotification && n.dragDetails != null) {
+                  _dragging = true;
+                  _hold();
+                } else if (n is ScrollEndNotification && _dragging) {
+                  _dragging = false;
+                  _release();
+                }
+                return false;
+              },
+              child: SizedBox(
+                height: 120 * scale,
+                child: ListView.builder(
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  itemExtent: extent,
+                  itemCount: items.length * _cycles,
+                  itemBuilder: (context, i) => Padding(
+                    padding: const EdgeInsets.only(right: _gap),
+                    child: _SiteCard(handler: items[i % items.length]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
