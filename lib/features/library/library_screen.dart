@@ -133,29 +133,25 @@ class _LibraryRow extends ConsumerWidget {
   }
 
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Text(item.title, style: AppText.itemTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-            ),
-            _SheetAction(icon: Icons.share_outlined, label: 'Share', onTap: () => Navigator.of(ctx).pop('share')),
-            _SheetAction(
-              icon: Icons.delete_outline_rounded,
-              label: 'Delete',
-              color: AppColors.error,
-              onTap: () => Navigator.of(ctx).pop('delete'),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
+    final choice = await showNxPopup<String>(
+      context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            child: Text(item.title, style: AppText.itemTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+          _SheetAction(icon: Icons.share_outlined, label: 'Share', onTap: () => Navigator.of(ctx).pop('share')),
+          _SheetAction(
+            icon: Icons.delete_outline_rounded,
+            label: 'Delete',
+            color: AppColors.error,
+            onTap: () => Navigator.of(ctx).pop('delete'),
+          ),
+          const SizedBox(height: 8),
+        ],
       ),
     );
     if (choice == 'share') await _share(ref);
@@ -223,7 +219,7 @@ class _SheetAction extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
             Icon(icon, color: color ?? AppColors.muted),

@@ -24,6 +24,8 @@ class FormatScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(mediaInfoProvider(url));
     return Scaffold(
+      // The keyboard from the Home screen may still be closing: do not squeeze this page.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
@@ -42,18 +44,30 @@ class FormatScreen extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: async.when(
-                data: (info) => info.isPlaylist
-                    ? _PlaylistBody(info: info)
-                    : info.kinds.isEmpty
-                        ? const _ErrorView(message: 'Nothing to download from this link', onRetry: null)
-                        : _FormatBody(info: info),
-                loading: () => const _Skeleton(),
-                error: (e, _) => _ErrorView(
-                  message: friendlyError(e),
-                  url: url,
-                  onOpen: () => ref.read(engineProvider).openUrl(url).catchError((_) {}),
-                  onRetry: () => ref.invalidate(mediaInfoProvider(url)),
+              // Cross-fade between loading / result / error instead of a hard cut.
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: async.when(
+                  data: (info) => KeyedSubtree(
+                    key: const ValueKey('data'),
+                    child: info.isPlaylist
+                        ? _PlaylistBody(info: info)
+                        : info.kinds.isEmpty
+                            ? const _ErrorView(message: 'Nothing to download from this link', onRetry: null)
+                            : _FormatBody(info: info),
+                  ),
+                  loading: () => const KeyedSubtree(key: ValueKey('loading'), child: _Skeleton()),
+                  error: (e, _) => KeyedSubtree(
+                    key: const ValueKey('error'),
+                    child: _ErrorView(
+                      message: friendlyError(e),
+                      url: url,
+                      onOpen: () => ref.read(engineProvider).openUrl(url).catchError((_) {}),
+                      onRetry: () => ref.invalidate(mediaInfoProvider(url)),
+                    ),
+                  ),
                 ),
               ),
             ),

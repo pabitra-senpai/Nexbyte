@@ -50,7 +50,14 @@ class UpdateGate extends StatelessWidget {
 
     return Stack(
       children: [
-        const ModalBarrier(dismissible: false, color: Color(0xB8000000)),
+        // Fades in together with the card (it used to pop in instantly).
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, child) => Opacity(opacity: v, child: child),
+          child: const ModalBarrier(dismissible: false, color: Color(0xB8000000)),
+        ),
         SafeArea(
           child: Center(
             child: Padding(

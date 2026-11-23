@@ -4,36 +4,73 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_radio_row.dart';
 
-/// Bottom sheet with radio rows. Returns the chosen value (or null if dismissed).
+/// The app's popup card: centered, rounded, with the same surface and border as the other cards.
+/// It fades and scales in (and out). Returns whatever the card pops with, or null if dismissed.
+Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: const Color(0xB8000000),
+    transitionDuration: const Duration(milliseconds: 240),
+    pageBuilder: (ctx, _, __) => SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Material(
+              color: AppColors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              child: SingleChildScrollView(child: builder(ctx)),
+            ),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (ctx, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(scale: Tween<double>(begin: 0.94, end: 1).animate(curved), child: child),
+      );
+    },
+  );
+}
+
+/// Popup with radio rows. Returns the chosen value (or null if dismissed).
 Future<T?> showChoiceSheet<T>(
   BuildContext context, {
   required String title,
   required List<(String, T)> options,
   required T selected,
 }) {
-  return showModalBottomSheet<T>(
-    context: context,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-            child: Text(title, style: AppText.itemTitle),
+  return showNxPopup<T>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          child: Text(title, style: AppText.itemTitle),
+        ),
+        for (var i = 0; i < options.length; i++)
+          NxRadioRow(
+            label: options[i].$1,
+            selected: options[i].$2 == selected,
+            showDivider: i < options.length - 1,
+            onTap: () => Navigator.of(ctx).pop(options[i].$2),
           ),
-          for (var i = 0; i < options.length; i++)
-            NxRadioRow(
-              label: options[i].$1,
-              selected: options[i].$2 == selected,
-              showDivider: i < options.length - 1,
-              onTap: () => Navigator.of(ctx).pop(options[i].$2),
-            ),
-          const SizedBox(height: 8),
-        ],
-      ),
+      ],
     ),
   );
 }

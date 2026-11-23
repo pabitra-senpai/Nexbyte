@@ -8,6 +8,7 @@ import '../features/library/library_screen.dart';
 import '../features/onboarding/welcome_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../shared/widgets/app_shell.dart';
+import '../shared/widgets/nx_backdrop.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -57,13 +58,17 @@ final appRouter = GoRouter(
 CustomTransitionPage<void> _slideUpPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
-    child: child,
+    // Own backdrop: the Scaffolds are transparent, so without it the page underneath
+    // shows through (and overlaps the text) while this one fades in.
+    child: NxBackdropPage(child: child),
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 240),
     transitionsBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      // The page becomes solid in the first half, so the two screens never show at once.
+      final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.55, curve: Curves.easeOut));
       return FadeTransition(
-        opacity: curved,
+        opacity: fade,
         child: SlideTransition(
           position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(curved),
           child: child,
