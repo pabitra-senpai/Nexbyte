@@ -39,6 +39,7 @@ class NexbyteApp extends ConsumerWidget {
                 current: version,
                 onUpdate: () => ref.read(updateProvider.notifier).startUpdate(),
                 onInstall: () => ref.read(updateProvider.notifier).install(),
+                onDismiss: () => ref.read(updateProvider.notifier).dismiss(),
               ),
             ),
           const NxSplash(key: ValueKey('nx-splash')),
