@@ -194,34 +194,119 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
           _SupportedRow(handlers: platformRegistry.handlers),
-          if (recent.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const Expanded(child: Text('RECENT', style: AppText.sectionLabel)),
-                TextButton(
-                  onPressed: () => context.go('/library'),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-                  child: const Text('See all'),
-                ),
-              ],
+          // Until there is something in Recent, show a short guide instead.
+          // The first download replaces it with Recent.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            // Keep full width and top alignment while the two sections cross-fade.
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              fit: StackFit.passthrough,
+              children: [...previous, if (current != null) current],
             ),
-            const SizedBox(height: 4),
-            NxCard(
-              child: Column(
-                children: [
-                  for (var i = 0; i < recent.length; i++)
-                    _RecentRow(
-                      item: recent[i],
-                      isLast: i == recent.length - 1,
-                      onTap: () => _openRecent(recent[i]),
-                    ),
-                ],
-              ),
-            ),
-          ],
+            child: recent.isEmpty
+                ? const _HowItWorks(key: ValueKey('how-it-works'))
+                : Column(
+                    key: const ValueKey('recent'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          const Expanded(child: Text('RECENT', style: AppText.sectionLabel)),
+                          TextButton(
+                            onPressed: () => context.go('/library'),
+                            style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+                            child: const Text('See all'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      NxCard(
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < recent.length; i++)
+                              _RecentRow(
+                                item: recent[i],
+                                isLast: i == recent.length - 1,
+                                onTap: () => _openRecent(recent[i]),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Short guide shown on Home while Recent is empty.
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks({super.key});
+
+  static const _steps = [
+    (Icons.content_paste_rounded, 'Copy a link', 'Or share it to Nexbyte from YouTube or Instagram.'),
+    (Icons.tune_rounded, 'Pick a format', 'Video, audio or image, in the quality you want.'),
+    (Icons.download_rounded, 'Follow the download', 'Progress and pause live in the Downloads tab.'),
+    (Icons.play_circle_outline_rounded, 'Open it from Library', 'Every finished file is saved there.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 22),
+        const Text('HOW IT WORKS', style: AppText.sectionLabel),
+        const SizedBox(height: 12),
+        NxCard(
+          child: Column(
+            children: [
+              for (var i = 0; i < _steps.length; i++)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    border: i == _steps.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(color: _limeTint, borderRadius: BorderRadius.circular(10)),
+                        child: Icon(_steps[i].$1, size: 20, color: AppColors.lime),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_steps[i].$2, style: AppText.bodyStrong.copyWith(fontSize: 14.5)),
+                            const SizedBox(height: 2),
+                            Text(_steps[i].$3, style: AppText.metaSmall),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Tip: YouTube playlists and channels work too. Choose Video or Audio once and pick the videos you want.',
+            style: AppText.metaSmall,
+          ),
+        ),
+      ],
     );
   }
 }

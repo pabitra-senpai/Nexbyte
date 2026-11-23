@@ -25,7 +25,17 @@ final appRouter = GoRouter(
   },
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => AppShell(shell: shell),
+      // Fades in. The default page transition zooms, which looked wrong right after the welcome notice.
+      pageBuilder: (context, state, shell) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        child: AppShell(shell: shell),
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        ),
+      ),
       branches: [
         StatefulShellBranch(routes: [
           GoRoute(path: '/', builder: (c, s) => const HomeScreen()),
@@ -49,7 +59,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/welcome',
       parentNavigatorKey: _rootKey,
-      pageBuilder: (c, s) => _slideUpPage(s, const WelcomeScreen()),
+      // The notice fades itself out before the route changes (see WelcomeScreen),
+      // so this page can simply disappear when it is replaced.
+      pageBuilder: (c, s) => CustomTransitionPage<void>(
+        key: s.pageKey,
+        child: const NxBackdropPage(child: WelcomeScreen()),
+        transitionDuration: const Duration(milliseconds: 250),
+        reverseTransitionDuration: Duration.zero,
+        transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
+      ),
     ),
   ],
 );

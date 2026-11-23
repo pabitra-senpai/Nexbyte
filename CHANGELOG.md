@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+- Fixed: tapping "I understand" now fades the notice out first, then Home fades in. The two screens no longer overlap.
+- YouTube playlists and channels now have a Video / Audio switch (M4A or MP3) for every selected video.
+- Home: while Recent is empty, a short "How it works" guide fills the space. Recent replaces it after the first download.
+
 ## 1.1.1
 - Home: supported sites are now one horizontal row that scrolls on its own, saving space so Recent shows higher up.
 - The row pauses while you touch it, can be swiped by hand, and stays still when animations are off.

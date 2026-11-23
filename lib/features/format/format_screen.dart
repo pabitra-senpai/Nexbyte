@@ -607,7 +607,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   MediaInfo get info => widget.info;
 
   /// Applied to every selected video: a flat list does not carry per-video formats.
-  static const _qualities = [
+  static const _videoQualities = [
     FormatOption('Best', tag: 'Best'),
     FormatOption('1080p', height: 1080),
     FormatOption('720p', height: 720),
@@ -615,18 +615,40 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
     FormatOption('360p', height: 360),
   ];
 
+  /// Same audio choices as a single video.
+  static const _audioFormats = [
+    FormatOption('M4A', tag: 'Best', audioFormat: 'm4a'),
+    FormatOption('MP3 · 192 kbps', audioFormat: 'mp3', audioQuality: '192K'),
+    FormatOption('MP3 · 128 kbps', audioFormat: 'mp3', audioQuality: '128K'),
+  ];
+
   late final Set<int> _selected = {for (var i = 0; i < info.playlist.length; i++) i};
-  late int _quality = _initialQuality();
+
+  /// Video or Audio, for every selected item.
+  MediaKind _kind = MediaKind.video;
+  late int _videoQuality = _initialQuality();
+  int _audioChoice = 0;
+
+  List<FormatOption> get _options => _kind == MediaKind.audio ? _audioFormats : _videoQualities;
+  int get _choice => _kind == MediaKind.audio ? _audioChoice : _videoQuality;
+  set _choice(int i) {
+    if (_kind == MediaKind.audio) {
+      _audioChoice = i;
+    } else {
+      _videoQuality = i;
+    }
+  }
+  bool get _isAudio => _kind == MediaKind.audio;
 
   /// Starts at the default quality from Settings when it matches one of the choices.
   int _initialQuality() {
     final q = ref.read(settingsProvider).quality;
-    final i = _qualities.indexWhere((o) => o.label == q);
+    final i = _videoQualities.indexWhere((o) => o.label == q);
     return i < 0 ? 0 : i;
   }
 
   void _download() {
-    final opt = _qualities[_quality];
+    final opt = _options[_choice];
     final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
     final notifier = ref.read(downloadsProvider.notifier);
     var added = 0;
@@ -638,10 +660,12 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
           title: e.title,
           platformId: info.platformId,
           platformName: info.platformName,
-          kind: MediaKind.video,
+          kind: _kind,
           optionLabel: opt.label,
           thumbnailUrl: e.thumbnailUrl ?? info.thumbnailUrl,
-          height: opt.height,
+          height: _isAudio ? null : opt.height,
+          audioFormat: _isAudio ? opt.audioFormat : null,
+          audioQuality: _isAudio ? opt.audioQuality : null,
           isThumbnail: false,
           extraArgs: handler?.downloadArgs ?? const [],
         ),
@@ -656,7 +680,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
       SnackBar(
         content: Text(added == 0
             ? 'Already in your downloads'
-            : 'Added $added video${added == 1 ? '' : 's'} to downloads'),
+            : 'Added $added ${_isAudio ? 'audio file' : 'video'}${added == 1 ? '' : 's'} to downloads'),
         // With an action the snackbar would never go away on its own.
         persist: false,
         duration: const Duration(seconds: 4),
@@ -706,18 +730,24 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
+              NxSegmented(
+                labels: const ['Video', 'Audio'],
+                index: _isAudio ? 1 : 0,
+                onChanged: (i) => setState(() => _kind = i == 1 ? MediaKind.audio : MediaKind.video),
+              ),
+              const SizedBox(height: 16),
+              Text(_isAudio ? 'AUDIO FORMAT FOR EVERY VIDEO' : 'QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
               const SizedBox(height: 10),
               NxCard(
                 child: Column(
                   children: [
-                    for (var i = 0; i < _qualities.length; i++)
+                    for (var i = 0; i < _options.length; i++)
                       NxRadioRow(
-                        label: _qualities[i].label,
-                        tag: _qualities[i].tag,
-                        selected: i == _quality,
-                        showDivider: i < _qualities.length - 1,
-                        onTap: () => setState(() => _quality = i),
+                        label: _options[i].label,
+                        tag: _options[i].tag,
+                        selected: i == _choice,
+                        showDivider: i < _options.length - 1,
+                        onTap: () => setState(() => _choice = i),
                       ),
                   ],
                 ),
@@ -771,13 +801,17 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
               Text(
                 n == 0
                     ? 'Select at least one video'
-                    : '$n of ${entries.length} videos · ${_qualities[_quality].label}',
+                    : '$n of ${entries.length} videos · ${_isAudio ? 'Audio · ' : ''}${_options[_choice].label}',
                 style: AppText.metaSmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               NxButton(
-                label: n == 0 ? 'Download' : 'Download $n video${n == 1 ? '' : 's'}',
+                label: n == 0
+                    ? 'Download'
+                    : _isAudio
+                        ? 'Download $n audio file${n == 1 ? '' : 's'}'
+                        : 'Download $n video${n == 1 ? '' : 's'}',
                 onPressed: n == 0 ? null : _download,
               ),
             ],
