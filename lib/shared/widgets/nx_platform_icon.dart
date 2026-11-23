@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'nx_badge_icon.dart';
 
 /// Brand icons for the supported sites, drawn in code (no extra package or asset needed).
 /// Known ids: 'youtube', 'instagram', 'facebook'. Any other id falls back to the first letter.
@@ -24,6 +25,9 @@ class NxPlatformIcon extends StatelessWidget {
       'facebook' => const _FacebookPainter(),
       _ => null,
     };
+
+    final badge = nxBadgeIcon(platformId, label: fallbackLabel, size: size);
+    if (painter == null && badge != null) return badge;
 
     if (painter == null) {
       return SizedBox(

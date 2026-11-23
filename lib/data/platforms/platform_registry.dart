@@ -2,6 +2,7 @@ import '../../core/utils/url_utils.dart';
 import 'facebook_handler.dart';
 import 'instagram_handler.dart';
 import 'platform_handler.dart';
+import 'upcoming_handlers.dart';
 import 'youtube_handler.dart';
 
 class PlatformRegistry {
@@ -22,6 +23,7 @@ const platformRegistry = PlatformRegistry([
   YoutubeHandler(),
   InstagramHandler(),
   FacebookHandler(),
+  ...upcomingHandlers,
 ]);
 
 enum LinkStatus { empty, invalid, unsupported, soon, ok }

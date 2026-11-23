@@ -76,7 +76,7 @@ void main() {
     expect(find.text('SUPPORTED'), findsOneWidget);
     expect(find.text('YouTube'), findsOneWidget);
     expect(find.text('Instagram'), findsOneWidget);
-    expect(find.text('Soon'), findsOneWidget); // Facebook only
+    expect(find.text('Soon'), findsWidgets); // Facebook and the other upcoming sites
     // Empty field: the button pastes from the clipboard, so it is enabled
     expect(find.text('Paste & fetch'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
