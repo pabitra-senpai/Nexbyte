@@ -19,6 +19,8 @@ void showUndoToast(String message, VoidCallback onUndo, {Duration duration = con
       SnackBar(
         content: Text(message),
         duration: duration,
+        // A SnackBar with an action stays on screen forever unless this is false.
+        persist: false,
         action: SnackBarAction(label: 'Undo', textColor: AppColors.lime, onPressed: onUndo),
       ),
     );

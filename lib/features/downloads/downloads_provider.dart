@@ -289,7 +289,9 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     final urls = t.request.imageUrls;
     if (urls.isEmpty) throw EngineException('image', 'No image selected');
     final cache = await _engine.cacheDir();
-    final client = HttpClient()..userAgent = 'Nexbyte';
+    final client = HttpClient()
+      ..userAgent = 'Nexbyte'
+      ..connectionTimeout = const Duration(seconds: 15);
     String? lastUri;
     String? lastMime;
     try {
@@ -303,7 +305,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         }
         final ext = _imageExt(urls[i], res.headers.contentType?.mimeType);
         final tmp = File('$cache/${t.id}_$i.$ext');
-        await res.pipe(tmp.openWrite());
+        // Fail after 30 s of silence instead of keeping the download "running" forever.
+        await res.timeout(const Duration(seconds: 30)).pipe(tmp.openWrite());
         if (!_isActive(t.id)) {
           _deleteQuietly(tmp);
           return;

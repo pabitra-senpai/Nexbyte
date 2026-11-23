@@ -49,22 +49,39 @@ class ReleaseInfo {
   }
 }
 
+const _requestLimit = Duration(seconds: 20);
+
+HttpClient _newClient() => HttpClient()
+  ..userAgent = 'Nexbyte'
+  ..connectionTimeout = const Duration(seconds: 10);
+
 /// Talks to GitHub Releases (no login needed for public repos).
 class UpdateRepository {
   Future<ReleaseInfo?> fetchLatest() async {
     if (!AppConfig.repoConfigured) return null;
-    final client = HttpClient()..userAgent = 'Nexbyte';
+    final client = _newClient();
     try {
-      final req = await client.getUrl(Uri.parse(AppConfig.latestReleaseApi));
-      req.headers.set('Accept', 'application/vnd.github+json');
-      final res = await req.close();
-      if (res.statusCode == 404) return null; // no releases yet
-      if (res.statusCode != 200) throw HttpException('GitHub returned ${res.statusCode}');
-      final body = await res.transform(utf8.decoder).join();
-      return parseRelease(jsonDecode(body) as Map<String, dynamic>);
+      // Without a time limit a dead connection kept "Checking…" on screen forever.
+      return await _latest(client).timeout(_requestLimit);
     } finally {
       client.close(force: true);
     }
+  }
+
+  Future<ReleaseInfo?> _latest(HttpClient client) async {
+    final req = await client.getUrl(Uri.parse(AppConfig.latestReleaseApi));
+    req.headers.set('Accept', 'application/vnd.github+json');
+    final res = await req.close();
+    if (res.statusCode == 404) {
+      await res.drain<void>();
+      return null; // no releases yet
+    }
+    if (res.statusCode != 200) {
+      await res.drain<void>();
+      throw HttpException('GitHub returned ${res.statusCode}');
+    }
+    final body = await res.transform(utf8.decoder).join();
+    return parseRelease(jsonDecode(body) as Map<String, dynamic>);
   }
 
   static ReleaseInfo? parseRelease(Map<String, dynamic> j) {
@@ -104,7 +121,7 @@ class UpdateRepository {
     folder.createSync(recursive: true);
     final file = File('$dir/nexbyte-update.apk');
 
-    final client = HttpClient()..userAgent = 'Nexbyte';
+    final client = _newClient();
     try {
       final req = await client.getUrl(Uri.parse(asset.url));
       final res = await req.close();
@@ -112,12 +129,16 @@ class UpdateRepository {
       final total = res.contentLength > 0 ? res.contentLength : asset.size;
       final sink = file.openWrite();
       var received = 0;
-      await for (final chunk in res) {
-        sink.add(chunk);
-        received += chunk.length;
-        if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
+      try {
+        // A connection that goes silent for 30 s fails instead of hanging.
+        await for (final chunk in res.timeout(const Duration(seconds: 30))) {
+          sink.add(chunk);
+          received += chunk.length;
+          if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
+        }
+      } finally {
+        await sink.close();
       }
-      await sink.close();
       return file;
     } finally {
       client.close(force: true);
@@ -128,12 +149,15 @@ class UpdateRepository {
   Future<bool?> verify(File apk, ReleaseInfo release, String apkAssetName) async {
     final sums = release.checksums;
     if (sums == null) return null;
-    final client = HttpClient()..userAgent = 'Nexbyte';
+    final client = _newClient();
     try {
       final req = await client.getUrl(Uri.parse(sums.url));
       final res = await req.close();
-      if (res.statusCode != 200) return null;
-      final text = await res.transform(utf8.decoder).join();
+      if (res.statusCode != 200) {
+        await res.drain<void>();
+        return null;
+      }
+      final text = await res.transform(utf8.decoder).join().timeout(_requestLimit);
       String? expected;
       for (final line in text.split('\n')) {
         final parts = line.trim().split(RegExp(r'\s+'));

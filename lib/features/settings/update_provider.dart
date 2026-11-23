@@ -67,15 +67,19 @@ class UpdateNotifier extends Notifier<UpdateState> {
     }
   }
 
+  Future<void>? _silentCheck;
+
   /// Called at app start and when the app comes back to the foreground.
-  /// Silent: errors are ignored.
+  /// Silent: errors are ignored and the Settings chip does not flash "Checking…".
   ///
   /// Always re-checks so that a release the user dismissed stays dismissed
   /// (it is re-fetched, then hidden again), and so a fixed false alarm clears.
   Future<void> autoCheck() async {
     if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) return;
+    if (state.blocksApp) return; // the update screen is already open: nothing to find out
     if (!ref.read(settingsProvider).autoUpdateCheck) return; // the setting in Settings › App
-    await check(silent: true);
+    // App start and "resumed" arrive together: run one check, not two.
+    return _silentCheck ??= check(silent: true).whenComplete(() => _silentCheck = null);
   }
 
   /// Hides the gate for this release. The download itself keeps working in
@@ -86,27 +90,33 @@ class UpdateNotifier extends Notifier<UpdateState> {
     state = state.copyWith(dismissed: true);
   }
 
+  /// [silent] = automatic check. A manual check (the chip in Settings) always shows
+  /// the result, and brings the update screen back if the user had tapped "Later".
   Future<void> check({bool silent = false}) async {
-    if (state.status == UpdateStatus.downloading) return;
-    state = const UpdateState(status: UpdateStatus.checking);
+    if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) return;
+    final prefs = ref.read(sharedPrefsProvider);
+    // Silent checks keep the current state while they run, so the update screen
+    // does not vanish and come back every time the app is reopened.
+    if (!silent) state = state.copyWith(status: UpdateStatus.checking);
     try {
       final release = await _repo.fetchLatest();
       final current = await _currentVersion();
+      if (state.status == UpdateStatus.downloading) return; // an update started meanwhile
       if (release != null && isNewerVersion(release.version, current)) {
-        final skipped = ref.read(sharedPrefsProvider).getString(_skippedTagKey);
+        if (!silent) await prefs.remove(_skippedTagKey);
+        final skipped = prefs.getString(_skippedTagKey);
         state = UpdateState(
           status: UpdateStatus.available,
           release: release,
-          dismissed: skipped == release.tag,
+          dismissed: silent && skipped == release.tag,
         );
       } else {
-        if (release != null) await ref.read(sharedPrefsProvider).remove(_skippedTagKey);
+        if (release != null) await prefs.remove(_skippedTagKey);
         state = UpdateState(status: silent ? UpdateStatus.idle : UpdateStatus.upToDate);
       }
     } catch (_) {
-      state = silent
-          ? const UpdateState()
-          : const UpdateState(status: UpdateStatus.error, message: 'Could not check for updates');
+      // A failed silent check (offline, timeout) changes nothing.
+      if (!silent) state = const UpdateState(status: UpdateStatus.error, message: 'Could not check for updates');
     }
   }
 
