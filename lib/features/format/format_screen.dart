@@ -163,6 +163,8 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                 : const [],
             isThumbnail: info.hasVideo,
             extraArgs: handler?.downloadArgs ?? const [],
+            httpHeaders: handler?.requestHeaders ?? const {},
+            userAgent: handler?.userAgent,
             subtitles: kind == MediaKind.video && _subs,
           ),
         );

@@ -35,6 +35,15 @@ class InstagramHandler extends PlatformHandler {
   @override
   List<String> get downloadArgs => const ['--add-header', 'Referer:https://www.instagram.com/'];
 
+  /// Photos are fetched by the app itself (not yt-dlp), so they need the same Referer
+  /// and a browser-like User-Agent. Without them the CDN can answer 403.
+  @override
+  Map<String, String> get requestHeaders => const {'Referer': 'https://www.instagram.com/'};
+
+  @override
+  String? get userAgent =>
+      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
+
   /// `reel`, `reels`, `p`, `tv` links carry the post id as the next segment.
   /// Also handles `/<username>/reel/<id>/` links shared from the app.
   static ({String kind, String id})? _post(Uri u) {

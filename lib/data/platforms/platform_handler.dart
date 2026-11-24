@@ -28,6 +28,13 @@ abstract class PlatformHandler {
   /// Extra yt-dlp arguments used when downloading.
   List<String> get downloadArgs => const [];
 
+  /// HTTP headers for downloads done directly by the app (images), such as a Referer.
+  /// yt-dlp gets its own copy through [downloadArgs].
+  Map<String, String> get requestHeaders => const {};
+
+  /// User-Agent for those direct downloads. null = the app's default.
+  String? get userAgent => null;
+
   Future<MediaInfo> fetchInfo(Uri uri, EngineChannel engine) async {
     final list = isPlaylist(uri);
     final json = await engine.getInfo(

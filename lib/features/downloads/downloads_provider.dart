@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/file_names.dart';
+import '../../core/utils/image_type.dart';
 import '../../core/utils/thumb_cache.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/engine/info_parser.dart';
 import '../../data/models/media_models.dart';
+import '../../data/platforms/platform_registry.dart';
 import '../../data/repositories/prefs.dart';
 import '../library/library_provider.dart';
 import '../settings/settings_provider.dart';
@@ -294,8 +296,12 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     final urls = t.request.imageUrls;
     if (urls.isEmpty) throw EngineException('image', 'No image selected');
     final cache = await _engine.cacheDir();
+    // The site's own headers (for example Instagram's Referer) go with every image request.
+    // Handler values fill in for older queued tasks that were saved without them.
+    final site = platformRegistry.find(Uri.tryParse(t.request.url) ?? Uri());
+    final headers = {...?site?.requestHeaders, ...t.request.httpHeaders};
     final client = HttpClient()
-      ..userAgent = 'Nexbyte'
+      ..userAgent = t.request.userAgent ?? site?.userAgent ?? 'Nexbyte'
       ..connectionTimeout = const Duration(seconds: 15);
     String? lastUri;
     String? lastMime;
@@ -303,19 +309,21 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       for (var i = 0; i < urls.length; i++) {
         if (!_isActive(t.id)) return;
         final req = await client.getUrl(Uri.parse(urls[i]));
+        headers.forEach(req.headers.set);
         final res = await req.close();
         if (res.statusCode >= 400) {
           await res.drain<void>();
           throw EngineException('http', 'Download failed (${res.statusCode})');
         }
-        final ext = _imageExt(urls[i], res.headers.contentType?.mimeType);
-        final tmp = File('$cache/${t.id}_$i.$ext');
+        final tmp = File('$cache/${t.id}_$i.part');
         // Fail after 30 s of silence instead of keeping the download "running" forever.
         await res.timeout(const Duration(seconds: 30)).pipe(tmp.openWrite());
         if (!_isActive(t.id)) {
           _deleteQuietly(tmp);
           return;
         }
+        // The file type comes from the file's own bytes, not from the link or the server.
+        final ext = await _detectImageExt(tmp, urls[i], res.headers.contentType?.mimeType);
         final suffix = urls.length > 1 ? '_${i + 1}' : (t.request.isThumbnail ? '_thumbnail' : '');
         final name = '${safeFileName(t.request.title)}$suffix.$ext';
         final saved = await _engine.saveToPublic(tmp.path, name, _imageMime(ext));
@@ -330,6 +338,25 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     } finally {
       client.close(force: true);
     }
+  }
+
+  /// Real type of a downloaded image (magic bytes first). If the bytes are unknown, falls back
+  /// to the server's type and the link, but a text or JSON answer is an error page, not an image.
+  Future<String> _detectImageExt(File f, String url, String? mime) async {
+    final raf = await f.open();
+    final List<int> head;
+    try {
+      head = await raf.read(16);
+    } finally {
+      await raf.close();
+    }
+    final sniffed = sniffImageExt(head);
+    if (sniffed != null) return sniffed;
+    if (mime != null && (mime.startsWith('text/') || mime.contains('json'))) {
+      _deleteQuietly(f);
+      throw EngineException('http', 'The site did not return an image');
+    }
+    return _imageExt(url, mime);
   }
 
   String _imageExt(String url, String? mime) {
@@ -347,6 +374,9 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   String _imageMime(String ext) => switch (ext) {
         'png' => 'image/png',
         'webp' => 'image/webp',
+        'gif' => 'image/gif',
+        'heic' => 'image/heic',
+        'avif' => 'image/avif',
         _ => 'image/jpeg',
       };
 

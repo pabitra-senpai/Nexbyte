@@ -152,6 +152,8 @@ class DownloadRequest {
     this.isThumbnail = false,
     this.extraArgs = const [],
     this.subtitles = false,
+    this.httpHeaders = const {},
+    this.userAgent,
   });
 
   final String url;
@@ -171,6 +173,10 @@ class DownloadRequest {
   /// Also download and embed the captions (video only).
   final bool subtitles;
 
+  /// Headers and User-Agent for images the app downloads itself (yt-dlp uses [extraArgs]).
+  final Map<String, String> httpHeaders;
+  final String? userAgent;
+
   Map<String, dynamic> toJson() => {
         'url': url,
         'title': title,
@@ -186,6 +192,8 @@ class DownloadRequest {
         'isThumbnail': isThumbnail,
         'extraArgs': extraArgs,
         'subtitles': subtitles,
+        'httpHeaders': httpHeaders,
+        'userAgent': userAgent,
       };
 
   factory DownloadRequest.fromJson(Map<String, dynamic> j) => DownloadRequest(
@@ -203,6 +211,10 @@ class DownloadRequest {
         isThumbnail: j['isThumbnail'] as bool? ?? false,
         extraArgs: List<String>.from(j['extraArgs'] as List? ?? const []),
         subtitles: j['subtitles'] as bool? ?? false,
+        httpHeaders: {
+          for (final e in ((j['httpHeaders'] as Map?) ?? const {}).entries) e.key.toString(): e.value.toString(),
+        },
+        userAgent: j['userAgent'] as String?,
       );
 }
 
