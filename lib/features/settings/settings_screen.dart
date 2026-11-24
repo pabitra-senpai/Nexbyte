@@ -5,12 +5,13 @@ import '../../core/app_config.dart';
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
-import '../../data/engine/engine_errors.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
 import 'app_info_provider.dart';
+import 'engine_update_provider.dart';
 import 'settings_provider.dart';
 import 'update_provider.dart';
 
@@ -27,14 +28,17 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _updateEngine(WidgetRef ref) async {
-    showToast('Updating download engine…');
-    try {
-      final r = await ref.read(engineProvider).updateEngine();
-      ref.invalidate(engineVersionProvider);
-      showToast(r['status'] == 'ALREADY_UP_TO_DATE' ? 'Download engine is up to date' : 'Download engine updated');
-    } catch (e) {
-      showToast(friendlyError(e));
+  Future<void> _checkEngine(WidgetRef ref) async {
+    showToast('Checking download engine…');
+    final r = await ref.read(engineUpdateProvider.notifier).check(auto: false);
+    if (r == EngineCheck.updated) {
+      showToast('Download engine updated');
+    } else if (r == EngineCheck.upToDate) {
+      showToast('Download engine is up to date');
+    } else if (r == EngineCheck.busy) {
+      showToast('Wait until your downloads finish, then try again');
+    } else if (r == EngineCheck.failed) {
+      showToast(ref.read(engineUpdateProvider).error ?? 'Could not check the download engine');
     }
   }
 
@@ -56,6 +60,7 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
     final update = ref.watch(updateProvider);
+    final engineUpdate = ref.watch(engineUpdateProvider);
     final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
     final engineVersion = ref.watch(engineVersionProvider).when(
           data: (v) => v,
@@ -152,10 +157,20 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               _Row(
                 icon: Icons.memory_rounded,
-                title: 'Download engine',
-                subtitle: 'Update if downloads stop working',
+                title: 'Check engine version',
+                subtitle: _engineStatus(engineUpdate),
                 value: 'yt-dlp $engineVersion',
-                onTap: () => _updateEngine(ref),
+                onTap: engineUpdate.running ? null : () => _checkEngine(ref),
+              ),
+              _Row(
+                icon: Icons.autorenew_rounded,
+                title: 'Auto-update engine',
+                subtitle: 'Once a day, only when nothing is downloading',
+                trailing: NxToggle(
+                  label: 'Auto-update engine',
+                  value: s.autoUpdateEngine,
+                  onChanged: n.setAutoUpdateEngine,
+                ),
               ),
               _Row(
                 icon: Icons.system_update_rounded,
@@ -193,6 +208,19 @@ class SettingsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Second line of the engine row: result of the last check and when it happened.
+String _engineStatus(EngineUpdateState e) {
+  if (e.running) return 'Checking…';
+  final at = e.checkedAt;
+  final when = at == null ? '' : ' · ${formatAgo(at)}';
+  return switch (e.last) {
+    EngineCheck.updated => 'Updated$when',
+    EngineCheck.upToDate => 'Up to date$when',
+    EngineCheck.failed => 'Last check failed$when',
+    _ => 'Tap to check for a newer version',
+  };
 }
 
 class _SectionLabel extends StatelessWidget {

@@ -14,6 +14,7 @@ import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../data/repositories/prefs.dart';
 import '../library/library_provider.dart';
+import '../settings/engine_busy_provider.dart';
 import '../settings/settings_provider.dart';
 
 /// Queue + progress + saving. Video/audio run in yt-dlp (native);
@@ -40,6 +41,10 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     _sub = _engine.events.listen(_onEvent, onError: (_) {});
     // The native download pool follows the "Max downloads" setting.
     ref.listen<int>(settingsProvider.select((s) => s.maxDownloads), (_, n) => _quiet(_engine.setMaxDownloads(n)));
+    // Downloads wait while yt-dlp is being updated, and go on right after.
+    ref.listen<bool>(engineBusyProvider, (_, busy) {
+      if (!busy) _pump();
+    });
     // The moment the connection changes (Wi-Fi back, internet verified), waiting downloads go on.
     _netSub = _engine.networkEvents.listen((_) {
       _retryTimer?.cancel();
@@ -248,6 +253,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   bool _isActive(String id) => _find(id)?.status == DownloadStatus.downloading;
 
   void _pump() {
+    if (ref.read(engineBusyProvider)) return; // yt-dlp is being updated
     final max = ref.read(settingsProvider).maxDownloads;
     var running = state.where((t) => t.status == DownloadStatus.downloading).length;
     for (final t in state.where((t) => t.status == DownloadStatus.queued).toList()) {

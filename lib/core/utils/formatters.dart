@@ -28,3 +28,12 @@ String? formatEta(int? seconds) {
   final rest = m % 60;
   return rest == 0 ? '$h hr left' : '$h hr $rest min left';
 }
+
+/// 20 s -> "just now", 5 min -> "5 min ago", 3 h -> "3 h ago", 2 days -> "2 days ago".
+String formatAgo(DateTime then, {DateTime? now}) {
+  final d = (now ?? DateTime.now()).difference(then);
+  if (d.inMinutes < 1) return 'just now';
+  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+  if (d.inHours < 24) return '${d.inHours} h ago';
+  return d.inDays == 1 ? '1 day ago' : '${d.inDays} days ago';
+}
