@@ -138,13 +138,17 @@ class UpdateNotifier extends Notifier<UpdateState> {
         if (p - state.progress >= 0.01 || p >= 1) state = state.copyWith(progress: p);
       });
 
+      // Only an exact checksum match may continue. A missing or unreadable checksum
+      // (null) is treated like a mismatch: an update that cannot be verified is never installed.
       final ok = await _repo.verify(file, release, asset.name);
-      if (ok == false) {
+      if (ok != true) {
         await file.delete();
         state = UpdateState(
           status: UpdateStatus.error,
           release: release,
-          message: 'Checksum did not match. Update canceled for your safety.',
+          message: ok == false
+              ? 'Checksum did not match. Update canceled for your safety.'
+              : 'Could not verify this update. Update canceled for your safety.',
         );
         return;
       }

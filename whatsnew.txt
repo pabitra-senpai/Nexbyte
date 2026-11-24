@@ -1,4 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: Downloads failed on Android 7, 8 and 9. Nexbyte now asks for storage access first, so files save to Download/Nexbyte
+- Fixed: Updates are now installed only after the SHA-256 checksum is verified. If it cannot be checked, the update is canceled
