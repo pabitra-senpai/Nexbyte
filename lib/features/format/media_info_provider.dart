@@ -59,7 +59,11 @@ class MediaInfoCache {
         _entries.remove(_entries.keys.first);
       }
       return info;
-    }).whenComplete(() => _inflight.remove(key));
+    }).whenComplete(() {
+      // Block body on purpose: an arrow would return the removed Future (this very one),
+      // and whenComplete would then wait on itself forever.
+      _inflight.remove(key);
+    });
   }
 
   void clear() {
