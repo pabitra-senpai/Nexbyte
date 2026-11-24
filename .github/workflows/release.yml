@@ -3,8 +3,13 @@ name: Release
 # Every push to main builds APKs and publishes a NEW GitHub Release.
 # Version = MAJOR.MINOR from pubspec.yaml + the workflow run number as PATCH
 # (e.g. 1.0.7), so the version and tag go up automatically on every build.
-# Signing: uses your real key when the 4 GitHub secrets exist, otherwise the
-# public dummy key in tools/dummy-release.jks (test builds only).
+# Signing: a real release needs your key (the 4 GitHub secrets). If they are missing the
+# job FAILS, so a build signed with the public dummy key can never become the "latest"
+# release (phones could not update from it to a correctly signed build without uninstalling).
+# The dummy key (tools/dummy-release.jks) is only used when you start this workflow by hand
+# with "test_build" ticked (it always uses the dummy key, even if the real secrets exist).
+# That build is published as a pre-release (tag v<version>-test),
+# is never marked latest and is ignored by the in-app updater.
 on:
   push:
     branches: [main]
@@ -13,6 +18,11 @@ on:
       - 'docs/**'
       - 'LICENSE'
   workflow_dispatch:
+    inputs:
+      test_build:
+        description: 'Test build: sign with the dummy key and publish as a pre-release (not latest)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -62,16 +72,32 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          # true only for a manual run with "test_build" ticked
+          TEST_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.test_build == true }}
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
-            SP="$KEYSTORE_PASSWORD"; KP="$KEY_PASSWORD"; KA="$KEY_ALIAS"
-            echo "dummy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "No signing secrets found: using the dummy test key."
+          if [ "$TEST_BUILD" = "true" ]; then
+            # Test build: ALWAYS the dummy key, even when the real secrets exist.
+            echo "::warning::Test build: signed with the public dummy key and published as a pre-release."
             cp tools/dummy-release.jks android/app/upload-keystore.jks
             SP="nexbyte-dummy"; KP="nexbyte-dummy"; KA="nexbyte"
             echo "dummy=true" >> "$GITHUB_OUTPUT"
+            echo "tag=v$VERSION-test" >> "$GITHUB_OUTPUT"
+          else
+            # Real release: ALL 4 secrets are required, otherwise the job fails.
+            MISSING=""
+            [ -n "$KEYSTORE_BASE64" ] || MISSING="$MISSING KEYSTORE_BASE64"
+            [ -n "$KEYSTORE_PASSWORD" ] || MISSING="$MISSING KEYSTORE_PASSWORD"
+            [ -n "$KEY_PASSWORD" ] || MISSING="$MISSING KEY_PASSWORD"
+            [ -n "$KEY_ALIAS" ] || MISSING="$MISSING KEY_ALIAS"
+            if [ -n "$MISSING" ]; then
+              echo "::error::Cannot sign the release. Missing secret(s):$MISSING. Add them (docs/RELEASING.md). For a test build, run this workflow by hand with 'test_build' ticked."
+              exit 1
+            fi
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+            SP="$KEYSTORE_PASSWORD"; KP="$KEY_PASSWORD"; KA="$KEY_ALIAS"
+            echo "dummy=false" >> "$GITHUB_OUTPUT"
+            echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           fi
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
             "$SP" "$KP" "$KA" > android/key.properties
@@ -93,7 +119,8 @@ jobs:
         env:
           DUMMY: ${{ steps.sign.outputs.dummy }}
         run: |
-          PREV=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+          # Test tags (v1.1.8-test) are not releases, so they are skipped here.
+          PREV=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -v -- '-' | head -n 1 || true)
           if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD"; fi
           # 1) Preferred: the hand-written list in whatsnew.txt (one "- ..." line per change).
           CHANGES=""
@@ -118,7 +145,7 @@ jobs:
             echo "Most phones: **nexbyte-arm64-v8a.apk**. Older 32-bit phones: nexbyte-armeabi-v7a.apk."
             if [ "$DUMMY" = "true" ]; then
               echo
-              echo "> Test build signed with a temporary key. When the official key is introduced, uninstall this version once before installing the new one."
+              echo "> TEST BUILD signed with a public temporary key. Not for regular use: it is not offered by the in-app updater, and it cannot be updated to an officially signed build without uninstalling."
             fi
           } > release_notes.md
 
@@ -126,16 +153,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f "v${{ steps.ver.outputs.version }}"
-          git push -f origin "refs/tags/v${{ steps.ver.outputs.version }}"
+          git tag -f "${{ steps.sign.outputs.tag }}"
+          git push -f origin "refs/tags/${{ steps.sign.outputs.tag }}"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.ver.outputs.version }}
-          name: Nexbyte v${{ steps.ver.outputs.version }}
+          tag_name: ${{ steps.sign.outputs.tag }}
+          name: ${{ steps.sign.outputs.dummy == 'true' && format('Nexbyte v{0} (test build)', steps.ver.outputs.version) || format('Nexbyte v{0}', steps.ver.outputs.version) }}
           body_path: release_notes.md
-          make_latest: true
+          # A dummy-signed test build is a pre-release and never "latest".
+          prerelease: ${{ steps.sign.outputs.dummy == 'true' }}
+          make_latest: ${{ steps.sign.outputs.dummy == 'true' && 'false' || 'true' }}
           files: |
             build/app/outputs/flutter-apk/nexbyte-*.apk
             build/app/outputs/flutter-apk/SHA256SUMS.txt

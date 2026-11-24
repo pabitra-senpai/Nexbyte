@@ -1,4 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: Instagram photos and carousels no longer fail with an access error, and are saved with the correct file type
+- Improved: Releases are now always signed with the official key, so future updates install without any problems

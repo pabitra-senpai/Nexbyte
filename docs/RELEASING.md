@@ -13,11 +13,13 @@ APK names are fixed (`nexbyte-arm64-v8a.apk`, ...), so the README button
 `releases/latest/download/nexbyte-arm64-v8a.apk` always points to the newest build.
 
 ## Signing
-- **Now (testing):** no secrets are set, so the workflow signs with the public dummy key in
-  `tools/dummy-release.jks`. The release notes say so. Do not treat these builds as final.
-- **Later (official):** add the 4 secrets below. The workflow switches to your key automatically,
-  nothing else changes. Phones that installed a dummy-signed build must uninstall it once, because
-  Android refuses updates signed with a different key.
+- **Official releases:** add the 4 secrets below. Without `KEYSTORE_BASE64` the release job fails on
+  purpose, so a build signed with the public dummy key can never be published as the latest release.
+- **Test builds:** run the workflow by hand (Actions -> Release -> Run workflow) and tick `test_build`.
+  It signs with the public dummy key in `tools/dummy-release.jks` and publishes a pre-release
+  (tag `v<version>-test`) that is never marked latest and is ignored by the in-app updater.
+  Phones that installed a dummy-signed build must uninstall it once before installing an official
+  one, because Android refuses updates signed with a different key.
 
 ### Create the real key (one time)
 Every release must be signed with the **same key**. If you lose it you can never update existing
