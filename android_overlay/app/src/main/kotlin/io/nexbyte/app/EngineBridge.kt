@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
@@ -62,9 +63,18 @@ object EngineBridge {
             try {
                 handle(activity, call, result)
             } catch (e: Throwable) {
-                result.error("ENGINE", e.message ?: e.javaClass.simpleName, null)
+                result.error(ErrorClassifier.classify(e), e.message ?: e.javaClass.simpleName, null)
             }
         }
+        EventChannel(messenger, "nexbyte/network").setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                startNetworkWatch(events)
+            }
+
+            override fun onCancel(arguments: Any?) {
+                stopNetworkWatch()
+            }
+        })
         EventChannel(messenger, "nexbyte/progress").setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                 sink = events
@@ -103,13 +113,15 @@ object EngineBridge {
     }
 
     /** Runs [block] on a worker thread and replies on the main thread. */
-    private fun async(result: MethodChannel.Result, block: () -> Any?) {
+    private fun async(result: MethodChannel.Result, url: String? = null, block: () -> Any?) {
         pool.execute {
             try {
                 val value = block()
                 main.post { result.success(value) }
             } catch (e: Throwable) {
-                main.post { result.error("ENGINE", e.message ?: e.javaClass.simpleName, null) }
+                // The code (see ErrorClassifier) is what Dart uses to pick the message.
+                val code = ErrorClassifier.classify(e, url)
+                main.post { result.error(code, e.message ?: e.javaClass.simpleName, null) }
             }
         }
     }
@@ -220,7 +232,7 @@ object EngineBridge {
                 val args = call.argument<List<String>>("args") ?: emptyList()
                 // With an id the process can be stopped from Dart (cancelDownload) when it takes too long.
                 val processId = call.argument<String>("processId")
-                async(result) {
+                async(result, url) {
                     ensureInit()
                     val request = YoutubeDLRequest(url)
                     request.addOption("--dump-single-json")
@@ -346,6 +358,11 @@ object EngineBridge {
                 )
             }
 
+            "networkState" -> {
+                val cm = appContext.getSystemService(ConnectivityManager::class.java)
+                result.success(networkMap(cm?.getNetworkCapabilities(cm.activeNetwork)))
+            }
+
             "freeBytes" -> {
                 @Suppress("DEPRECATION")
                 val dir = Environment.getExternalStorageDirectory() ?: appContext.cacheDir
@@ -426,6 +443,69 @@ object EngineBridge {
             }
 
             else -> result.notImplemented()
+        }
+    }
+
+    // ---------------------------------------------------------------- network watch
+
+    private var netSink: EventChannel.EventSink? = null
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private var lastNet: Map<String, Any?>? = null
+
+    /**
+     * online = Android has verified that this network really reaches the internet
+     * (a Wi-Fi without internet is not online). wifi = Wi-Fi or Ethernet.
+     */
+    private fun networkMap(caps: NetworkCapabilities?): Map<String, Any?> = mapOf(
+        "online" to (caps != null &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)),
+        "wifi" to (caps != null &&
+            (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))),
+    )
+
+    /** Only real changes are sent (capabilities also change for things like signal strength). */
+    @Synchronized
+    private fun pushNetwork(state: Map<String, Any?>) {
+        if (state == lastNet) return
+        lastNet = state
+        main.post { netSink?.success(state) }
+    }
+
+    @Synchronized
+    private fun startNetworkWatch(events: EventChannel.EventSink?) {
+        stopNetworkWatch()
+        netSink = events
+        lastNet = null
+        val cm = appContext.getSystemService(ConnectivityManager::class.java) ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                pushNetwork(networkMap(caps))
+            }
+
+            override fun onLost(network: Network) {
+                pushNetwork(networkMap(null))
+            }
+        }
+        try {
+            // Reports the current network right away, then every change.
+            cm.registerDefaultNetworkCallback(callback)
+            netCallback = callback
+        } catch (_: Throwable) {
+        }
+    }
+
+    @Synchronized
+    private fun stopNetworkWatch() {
+        val callback = netCallback
+        netCallback = null
+        netSink = null
+        if (callback != null) {
+            try {
+                appContext.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -580,7 +660,7 @@ object EngineBridge {
                     mapOf(
                         "type" to "error",
                         "taskId" to taskId,
-                        "code" to "ENGINE",
+                        "code" to ErrorClassifier.classify(e, url),
                         "message" to (e.message ?: e.javaClass.simpleName),
                     )
                 )

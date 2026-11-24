@@ -22,6 +22,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   static const _key = 'downloads_v1';
 
   StreamSubscription<Map<String, dynamic>>? _sub;
+  StreamSubscription<NetworkState>? _netSub;
   Timer? _retryTimer;
   int _lastNotifKey = -1;
   bool _serviceMaybeRunning = true; // unknown at launch: the service may be left over from before
@@ -37,8 +38,15 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   @override
   List<DownloadTask> build() {
     _sub = _engine.events.listen(_onEvent, onError: (_) {});
+    // The moment the connection changes (Wi-Fi back, internet verified), waiting downloads go on.
+    _netSub = _engine.networkEvents.listen((_) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      _pump();
+    }, onError: (_) {});
     ref.onDispose(() {
       _sub?.cancel();
+      _netSub?.cancel();
       _retryTimer?.cancel();
       for (final p in _pendingCancels.values) {
         p.timer.cancel();
@@ -250,10 +258,19 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   Future<void> _start(DownloadTask t) async {
     _update(t.id, (x) => x.copyWith(status: DownloadStatus.downloading, clearInfo: true));
     try {
-      if (ref.read(settingsProvider).wifiOnly && !await _engine.isWifi()) {
+      // Wi-Fi only: needs Wi-Fi that really reaches the internet (a Wi-Fi without internet waits too).
+      final net = ref.read(settingsProvider).wifiOnly ? await _engine.networkState() : null;
+      if (net != null && (!net.wifi || !net.online)) {
         if (_isActive(t.id)) {
-          _update(t.id, (x) => x.copyWith(status: DownloadStatus.queued, message: 'Waiting for Wi-Fi'));
+          _update(
+            t.id,
+            (x) => x.copyWith(
+              status: DownloadStatus.queued,
+              message: net.wifi ? 'Waiting for internet' : 'Waiting for Wi-Fi',
+            ),
+          );
         }
+        // Safety net: the network event above normally restarts the queue sooner.
         _retryTimer ??= Timer(const Duration(seconds: 10), () {
           _retryTimer = null;
           _pump();
@@ -267,7 +284,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       }
       final free = await _engine.freeBytes();
       if (free != null && free < 30 * 1024 * 1024) {
-        throw EngineException('storage', 'No space left on device');
+        throw EngineException(ErrorCode.noSpace, 'No space left on device');
       }
       if (!_isActive(t.id)) return; // paused or canceled while checking
 

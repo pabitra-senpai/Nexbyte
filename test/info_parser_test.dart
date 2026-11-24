@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexbyte/data/engine/engine_errors.dart';
 import 'package:nexbyte/data/engine/info_parser.dart';
@@ -95,9 +98,19 @@ void main() {
     expect(buildYtDlpArgs(mp3), containsAll(['-x', '--audio-format', 'mp3', '192K']));
   });
 
-  test('friendlyError', () {
-    expect(friendlyError(EngineException('E', 'ERROR: Private video. Sign in')), 'Video is private or removed');
-    expect(friendlyError(EngineException('E', 'Unable to resolve host')), 'No internet connection');
-    expect(friendlyError(EngineException('E', 'ERROR: Unsupported URL: x')), 'Site not supported yet');
+  test('friendlyError picks the message from the error code, not from the text', () {
+    expect(friendlyError(EngineException('private', 'x')), 'Video is private or removed');
+    expect(friendlyError(EngineException('login_required', 'x')), 'Age-restricted or login required');
+    expect(friendlyError(EngineException('geo_blocked', 'x')), 'Not available in your country');
+    expect(friendlyError(EngineException('network', 'x')), 'No internet connection');
+    expect(friendlyError(EngineException('no_space', 'x')), 'Not enough storage');
+    expect(friendlyError(EngineException('unsupported', 'x')), 'Site not supported yet');
+    expect(friendlyError(EngineException('ig_private', 'x')), 'This Instagram post is private');
+    // Raw yt-dlp wording no longer decides anything.
+    expect(friendlyError(EngineException('ENGINE', 'ERROR: Private video. Sign in')), errorMessages[ErrorCode.unknown]);
+    expect(friendlyError(EngineException('brand_new_code', 'x')), errorMessages[ErrorCode.unknown]);
+    // Errors raised by Dart's own network code are recognised by type.
+    expect(friendlyError(const SocketException('x')), 'No internet connection');
+    expect(friendlyError(TimeoutException('x')), errorMessages[ErrorCode.timeout]);
   });
 }

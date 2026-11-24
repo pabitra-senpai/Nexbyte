@@ -5,13 +5,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'engine_errors.dart';
 
+/// What the phone's network can do right now.
+/// [online] = Android has verified the connection really reaches the internet.
+/// [wifi] = connected through Wi-Fi or Ethernet.
+class NetworkState {
+  const NetworkState({this.online = true, this.wifi = true});
+
+  factory NetworkState.fromMap(Map? m) => m == null
+      ? const NetworkState()
+      : NetworkState(online: m['online'] as bool? ?? true, wifi: m['wifi'] as bool? ?? true);
+
+  final bool online;
+  final bool wifi;
+}
+
 /// Dart side of the native bridge (Kotlin: EngineBridge.kt).
 class EngineChannel {
   static const _method = MethodChannel('nexbyte/engine');
   static const _events = EventChannel('nexbyte/progress');
+  static const _network = EventChannel('nexbyte/network');
 
   Stream<Map<String, dynamic>> get events =>
       _events.receiveBroadcastStream().map((e) => Map<String, dynamic>.from(e as Map));
+
+  /// Fires whenever the connection changes (Wi-Fi on/off, internet verified or lost).
+  Stream<NetworkState> get networkEvents =>
+      _network.receiveBroadcastStream().map((e) => NetworkState.fromMap(e as Map?));
 
   Future<T?> _call<T>(String name, [Map<String, Object?>? args]) async {
     try {
@@ -106,6 +125,15 @@ class EngineChannel {
       (await _call<bool>('fileExists', {'uri': uri, 'path': path})) ?? true;
 
   Future<bool> isWifi() async => (await _call<bool>('isWifi')) ?? true;
+
+  /// Current network. If the native side cannot tell, it is treated as usable (never blocks downloads).
+  Future<NetworkState> networkState() async {
+    try {
+      return NetworkState.fromMap(await _call<Map>('networkState'));
+    } on EngineException {
+      return const NetworkState();
+    }
+  }
   Future<int?> freeBytes() => _call<int>('freeBytes');
   Future<String> cacheDir() async => (await _call<String>('cacheDir')) ?? '';
 
