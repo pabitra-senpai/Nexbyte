@@ -1,6 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: Tapping "I understand" no longer glitches. The notice fades out, then Home fades in
-- New: YouTube playlists and channels now have an Audio option (M4A or MP3) next to Video
-- New: Home shows a short "How it works" guide until you have a recent download, then Recent takes its place
+- Fixed: Downloads failed on Android 7, 8 and 9. Nexbyte now asks for storage access first, so files save to Download/Nexbyte

@@ -1,7 +1,9 @@
 package io.nexbyte.app
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -46,6 +48,10 @@ object MediaStoreSaver {
 
     @Suppress("DEPRECATION")
     private fun saveLegacy(ctx: Context, src: File, name: String, mime: String): Map<String, Any?> {
+        // Android 7-9: the app asks for this before a download starts; this is the safety net.
+        if (ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            throw IOException("Storage permission is not granted")
+        }
         val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Nexbyte")
         dir.mkdirs()
         var dest = File(dir, name)

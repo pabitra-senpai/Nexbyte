@@ -17,6 +17,10 @@ String friendlyError(Object error) {
     return 'Taking too long. Check your connection and try again.';
   }
 
+  if ((error is EngineException && error.code == 'storage_permission') || has(['storage permission'])) {
+    return 'Allow storage access to save files, then tap Retry';
+  }
+
   if (has(['instagram']) && has(['private', 'only available for registered users', 'follow this account'])) {
     return 'This Instagram post is private';
   }

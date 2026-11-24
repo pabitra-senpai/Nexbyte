@@ -126,6 +126,11 @@ class EngineChannel {
   }
 
   Future<void> openUrl(String url) => _call<void>('openUrl', {'url': url});
+
+  /// Android 7-9 only: asks for storage access (with a short explanation) before files are saved.
+  /// true = allowed. On Android 10+ no permission is needed, so it is always true.
+  Future<bool> ensureStoragePermission() async => (await _call<bool>('ensureStoragePermission')) ?? true;
+
   Future<void> requestNotificationPermission() => _call<void>('requestNotificationPermission');
 }
 

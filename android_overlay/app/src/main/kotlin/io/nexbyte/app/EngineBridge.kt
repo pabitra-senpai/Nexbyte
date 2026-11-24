@@ -2,6 +2,7 @@ package io.nexbyte.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -47,6 +48,11 @@ object EngineBridge {
      */
     private val runs = ConcurrentHashMap<String, Long>()
     private val runCounter = AtomicLong(0)
+
+    /** Android 7-9 only: callers waiting for the answer of the storage permission dialog. */
+    private const val REQ_STORAGE = 1002
+    private val storageWaiters = mutableListOf<MethodChannel.Result>()
+    private var storageAsking = false
 
     fun attach(activity: Activity, messenger: BinaryMessenger) {
         appContext = activity.applicationContext
@@ -408,6 +414,8 @@ object EngineBridge {
                 }
             }
 
+            "ensureStoragePermission" -> ensureStoragePermission(activity, result)
+
             "requestNotificationPermission" -> {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -419,6 +427,76 @@ object EngineBridge {
 
             else -> result.notImplemented()
         }
+    }
+
+    // ------------------------------------------------- storage permission (Android 7-9)
+
+    /**
+     * Android 10+ saves through MediaStore and needs no permission. On Android 7-9 (API 24-28)
+     * the file is written straight into Download/Nexbyte, which needs WRITE_EXTERNAL_STORAGE
+     * at runtime. Answers true when it is (or just became) granted.
+     */
+    private fun ensureStoragePermission(activity: Activity, result: MethodChannel.Result) {
+        if (hasStoragePermission(activity)) {
+            result.success(true)
+            return
+        }
+        storageWaiters.add(result)
+        if (storageAsking) return // a dialog is already open; this call just waits for it
+        storageAsking = true
+        try {
+            val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
+            val prefs = activity.getSharedPreferences("nexbyte_native", Context.MODE_PRIVATE)
+            // Asked before and Android no longer shows its dialog = "Don't ask again" (or revoked in Settings).
+            val blocked = prefs.getBoolean("storage_asked", false) &&
+                !activity.shouldShowRequestPermissionRationale(permission)
+            val builder = AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Allow storage access")
+                .setCancelable(false)
+            if (blocked) {
+                builder
+                    .setMessage("Storage access is turned off for Nexbyte. Turn on Storage in the app settings so downloads can be saved to Download/Nexbyte.")
+                    .setPositiveButton("Open settings") { _, _ ->
+                        try {
+                            activity.startActivity(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.parse("package:${activity.packageName}"))
+                            )
+                        } catch (_: Exception) {
+                        }
+                        finishStoragePrompt(false)
+                    }
+                    .setNegativeButton("Not now") { _, _ -> finishStoragePrompt(false) }
+            } else {
+                builder
+                    .setMessage("Nexbyte needs storage access on this Android version to save your downloads in the Download/Nexbyte folder.")
+                    .setPositiveButton("Continue") { _, _ ->
+                        prefs.edit().putBoolean("storage_asked", true).apply()
+                        activity.requestPermissions(arrayOf(permission), REQ_STORAGE)
+                    }
+                    .setNegativeButton("Not now") { _, _ -> finishStoragePrompt(false) }
+            }
+            builder.show()
+        } catch (e: Throwable) {
+            finishStoragePrompt(false)
+        }
+    }
+
+    private fun hasStoragePermission(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT > Build.VERSION_CODES.P ||
+            ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    /** Called from MainActivity.onRequestPermissionsResult. */
+    fun onPermissionResult(requestCode: Int, grantResults: IntArray) {
+        if (requestCode != REQ_STORAGE) return
+        finishStoragePrompt(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+    }
+
+    private fun finishStoragePrompt(granted: Boolean) {
+        storageAsking = false
+        val waiting = storageWaiters.toList()
+        storageWaiters.clear()
+        for (r in waiting) r.success(granted)
     }
 
     // ---------------------------------------------------------------- download

@@ -258,6 +258,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         });
         return;
       }
+      final storageOk = await _engine.ensureStoragePermission();
+      if (!_isActive(t.id)) return; // paused or canceled while the permission dialog was open
+      if (!storageOk) {
+        throw EngineException('storage_permission', 'Storage permission is not granted');
+      }
       final free = await _engine.freeBytes();
       if (free != null && free < 30 * 1024 * 1024) {
         throw EngineException('storage', 'No space left on device');

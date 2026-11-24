@@ -34,6 +34,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        EngineBridge.onPermissionResult(requestCode, grantResults)
+    }
+
     // App already running and another app shares a link to it.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
