@@ -29,6 +29,18 @@ final engineBootProvider = FutureProvider<void>((ref) async {
     // Not fatal: the records stay on disk and are picked up on the next launch.
   }
 
+  // Leftover temp files of downloads that were killed with the app. Tasks still in the list
+  // (queued, paused, failed) keep theirs, so Resume / Retry can continue from them.
+  try {
+    final keep = [
+      for (final t in ref.read(downloadsProvider))
+        if (t.status != DownloadStatus.completed) t.id,
+    ];
+    await engine.cleanStaleTemp(keepTaskIds: keep);
+  } catch (_) {
+    // Not fatal: it runs again on the next launch.
+  }
+
   const key = 'engine_updated_at';
   final now = DateTime.now().millisecondsSinceEpoch;
   final last = prefs.getInt(key) ?? 0;

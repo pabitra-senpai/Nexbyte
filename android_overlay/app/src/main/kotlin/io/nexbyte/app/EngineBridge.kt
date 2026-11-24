@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.StatFs
 import android.provider.Settings
 import com.yausername.ffmpeg.FFmpeg
@@ -26,6 +27,9 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -35,7 +39,31 @@ import java.util.concurrent.atomic.AtomicLong
 object EngineBridge {
     private lateinit var appContext: Context
     private val main = Handler(Looper.getMainLooper())
+    /** Short jobs (link lookups, saving files, engine update). Never used for downloads. */
     private val pool = Executors.newCachedThreadPool()
+
+    /**
+     * Downloads only. A download keeps its thread for its whole life, so they get their own
+     * bounded pool: link lookups on [pool] are never starved by running downloads.
+     * The size follows the "Max downloads" setting (see setMaxDownloads) plus [DOWNLOAD_SPARE]
+     * threads, because a paused or canceled download needs a moment to let go of its thread.
+     */
+    private const val DOWNLOAD_SPARE = 2
+    private val downloadPool = ThreadPoolExecutor(
+        2 + DOWNLOAD_SPARE, 2 + DOWNLOAD_SPARE, 30L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(),
+    ).apply { allowCoreThreadTimeOut(true) }
+
+    /**
+     * Last moment yt-dlp printed anything for a running download (every output line counts).
+     * The watchdog fails a download that stays silent for [STALL_LIMIT_MS].
+     */
+    private val lastActivity = ConcurrentHashMap<String, Long>()
+    private const val STALL_LIMIT_MS = 10 * 60 * 1000L
+    private const val WATCHDOG_EVERY_MS = 30_000L
+    private var watchdogOn = false
+
+    /** Temp files of downloads that are not running and were not touched for this long are removed. */
+    private const val STALE_TEMP_MS = 24 * 60 * 60 * 1000L
     private var sink: EventChannel.EventSink? = null
     private var initialized = false
 
@@ -90,6 +118,7 @@ object EngineBridge {
     fun cancelAll() {
         val ids = runs.keys.toList()
         runs.clear()
+        lastActivity.clear()
         for (id in ids) {
             try {
                 YoutubeDL.getInstance().destroyProcessById(id)
@@ -215,6 +244,81 @@ object EngineBridge {
         tempDir().listFiles { f -> f.name.startsWith("$taskId.") }?.forEach { it.delete() }
     }
 
+    /**
+     * Removes leftovers of downloads that were killed with the process (.part / .ytdl / merge files).
+     * A file is kept when its task is running now, when the app still lists the task
+     * ([keepIds]: queued, paused or failed tasks can still be resumed), or when it is younger
+     * than [STALE_TEMP_MS]. File names start with the task id: "<id>.f137.mp4.part", "<id>_0.part".
+     */
+    private fun cleanStaleTemp(keepIds: Set<String>) {
+        val cutoff = System.currentTimeMillis() - STALE_TEMP_MS
+        val protectedIds = keepIds + runs.keys
+        fun stale(f: File, id: String) = f.isFile && id !in protectedIds && f.lastModified() < cutoff
+        // yt-dlp downloads: <taskId>.<anything>
+        tempDir().listFiles()?.forEach { f ->
+            if (stale(f, f.name.substringBefore('.'))) f.delete()
+        }
+        // Images fetched by the app itself: <taskId>_<n>.part (in the cache folder)
+        val imagePart = Regex("""^\d+_\d+\.part$""")
+        appContext.cacheDir.listFiles()?.forEach { f ->
+            if (imagePart.matches(f.name) && stale(f, f.name.substringBefore('_'))) f.delete()
+        }
+    }
+
+    /** Keeps the download pool at [count] + [DOWNLOAD_SPARE] threads. Core never exceeds max. */
+    private fun resizeDownloadPool(count: Int) {
+        val size = count.coerceIn(1, 8) + DOWNLOAD_SPARE
+        synchronized(downloadPool) {
+            if (size > downloadPool.maximumPoolSize) {
+                downloadPool.maximumPoolSize = size
+                downloadPool.corePoolSize = size
+            } else {
+                downloadPool.corePoolSize = size
+                downloadPool.maximumPoolSize = size
+            }
+        }
+    }
+
+    /** Main thread. Starts the stall check while downloads run; it stops itself when none do. */
+    private fun startWatchdog() {
+        if (watchdogOn) return
+        watchdogOn = true
+        main.postDelayed(watchdogTick, WATCHDOG_EVERY_MS)
+    }
+
+    private val watchdogTick = object : Runnable {
+        override fun run() {
+            val now = SystemClock.uptimeMillis() // does not count deep sleep, so a sleeping phone is not a stall
+            var stopped = false
+            for ((taskId, runId) in runs.toMap()) {
+                val last = lastActivity[taskId] ?: continue // still waiting for a free thread
+                if (now - last < STALL_LIMIT_MS) continue
+                if (!runs.remove(taskId, runId)) continue
+                lastActivity.remove(taskId)
+                stopped = true
+                // The thread of this run sees a stale token afterwards and stays silent.
+                try {
+                    YoutubeDL.getInstance().destroyProcessById(taskId)
+                } catch (_: Throwable) {
+                }
+                emit(
+                    mapOf(
+                        "type" to "error",
+                        "taskId" to taskId,
+                        "code" to "timeout",
+                        "message" to "No progress for ${STALL_LIMIT_MS / 60_000} minutes",
+                    )
+                )
+            }
+            if (runs.isEmpty()) {
+                watchdogOn = false
+                if (stopped) onRunsEmpty()
+            } else {
+                main.postDelayed(this, WATCHDOG_EVERY_MS)
+            }
+        }
+    }
+
     private fun parseSpeed(line: String): String? =
         Regex("""at\s+([\d.]+\s?\w+/s)""").find(line)?.groupValues?.get(1)
 
@@ -271,12 +375,26 @@ object EngineBridge {
 
             "runningTaskIds" -> result.success(runs.keys.toList())
 
+            "setMaxDownloads" -> {
+                resizeDownloadPool(call.argument<Int>("count") ?: 2)
+                result.success(null)
+            }
+
+            "cleanStaleTemp" -> {
+                val keep = call.argument<List<String>>("keepTaskIds")?.toSet() ?: emptySet()
+                async(result) {
+                    cleanStaleTemp(keep)
+                    null
+                }
+            }
+
             "drainCompleted" -> async(result) { readDoneRecords() }
 
             "cancelDownload" -> {
                 val taskId = call.argument<String>("taskId")!!
                 val deleteTemp = call.argument<Boolean>("deleteTemp") ?: false
                 runs.remove(taskId) // invalidates the running thread
+                lastActivity.remove(taskId)
                 // Destroy the process right away: doing it later on the pool could kill
                 // a new run that was started with the same task id after "Resume".
                 try {
@@ -594,17 +712,23 @@ object EngineBridge {
         val runId = runCounter.incrementAndGet()
         runs[taskId] = runId
         fun stale() = runs[taskId] != runId // paused, canceled or replaced by a newer run
-        pool.execute {
+        startWatchdog()
+        downloadPool.execute {
             try {
+                // Counted from the moment a thread is really free, not while the run waits for one.
+                if (!stale()) lastActivity[taskId] = SystemClock.uptimeMillis()
                 ensureInit()
                 val dir = tempDir()
                 val request = YoutubeDLRequest(url)
+                // A stalled connection fails after 30 s (and yt-dlp retries) instead of hanging.
+                request.addOption("--socket-timeout", "30")
                 addOptions(request, args)
                 request.addOption("-o", File(dir, "$taskId.%(ext)s").absolutePath)
 
                 var lastPercent = -1
                 YoutubeDL.getInstance().execute(request, taskId) { progress, eta, line ->
                     if (stale()) return@execute
+                    lastActivity[taskId] = SystemClock.uptimeMillis()
                     when {
                         line.contains("[Merger]") ->
                             emit(mapOf("type" to "status", "taskId" to taskId, "message" to "Merging…"))
@@ -639,6 +763,7 @@ object EngineBridge {
                 cleanTemp(taskId)
                 if (stale()) return@execute
                 runs.remove(taskId, runId)
+                lastActivity.remove(taskId)
                 Notifier.done(appContext, title)
                 val record = saved + mapOf(
                     "type" to "done",
@@ -656,6 +781,7 @@ object EngineBridge {
             } catch (e: Throwable) {
                 if (stale()) return@execute // paused or canceled by the user
                 runs.remove(taskId, runId)
+                lastActivity.remove(taskId)
                 emit(
                     mapOf(
                         "type" to "error",

@@ -250,7 +250,13 @@ class DownloadTask {
   MediaKind get kind => request.kind;
   String get formatLabel => request.optionLabel;
 
-  /// [clearInfo] resets speed, message and error.
+  /// A fresh queued copy for retry / resume / undo: progress, speed, time left, message, error
+  /// and the saved-file link are all cleared, so nothing from the previous run is shown.
+  DownloadTask requeued() => DownloadTask(id: id, request: request, status: DownloadStatus.queued);
+
+  /// With [clearInfo], speed, etaSeconds, message and error take exactly the values passed
+  /// (null when omitted) instead of keeping the old ones. Without it, a null keeps the old value.
+  /// For a full reset before a new run use [requeued].
   DownloadTask copyWith({
     DownloadStatus? status,
     double? progress,

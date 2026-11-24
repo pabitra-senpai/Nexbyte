@@ -4,3 +4,6 @@
 - Improved: Downloads in Wi-Fi only mode now continue the moment Wi-Fi returns, and wait if the Wi-Fi has no internet
 - Improved: Opening the same link again is much faster, and it asks the site less often
 - Improved: Error messages are now more reliable and always match the real problem
+- Fixed: A resumed or retried download no longer shows its old progress or an old file link
+- Improved: Leftover temporary files from interrupted downloads are now cleaned up automatically
+- Improved: A download that stops responding now fails after a while, so you can retry, instead of showing "downloading" forever

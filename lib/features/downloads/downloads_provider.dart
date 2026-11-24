@@ -38,6 +38,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   @override
   List<DownloadTask> build() {
     _sub = _engine.events.listen(_onEvent, onError: (_) {});
+    // The native download pool follows the "Max downloads" setting.
+    ref.listen<int>(settingsProvider.select((s) => s.maxDownloads), (_, n) => _quiet(_engine.setMaxDownloads(n)));
     // The moment the connection changes (Wi-Fi back, internet verified), waiting downloads go on.
     _netSub = _engine.networkEvents.listen((_) {
       _retryTimer?.cancel();
@@ -56,6 +58,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     });
     final loaded = _load();
     Future.microtask(() async {
+      _quiet(_engine.setMaxDownloads(ref.read(settingsProvider).maxDownloads));
       // Downloads still running in the native engine (the app was closed mid-download)
       // go back to "downloading" instead of staying paused, and the notification
       // left over from a previous run is refreshed or cleared.
@@ -172,7 +175,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _quiet(_engine.cancelDownload(id, deleteTemp: false));
       _pump();
     } else if (t.status == DownloadStatus.paused || t.status == DownloadStatus.failed) {
-      _update(id, (x) => x.copyWith(status: DownloadStatus.queued, clearInfo: true));
+      _update(id, (x) => x.requeued());
       _pump();
     }
   }
@@ -203,7 +206,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     if (p == null) return false;
     p.timer.cancel();
     final list = [...state];
-    list.insert(p.index.clamp(0, list.length), p.task.copyWith(status: DownloadStatus.queued, clearInfo: true));
+    list.insert(p.index.clamp(0, list.length), p.task.requeued());
     state = list;
     _persist();
     _pump();

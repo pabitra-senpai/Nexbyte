@@ -126,6 +126,15 @@ class EngineChannel {
 
   Future<bool> isWifi() async => (await _call<bool>('isWifi')) ?? true;
 
+  /// Tells the native side how many downloads the app runs at once (it keeps a little spare room).
+  Future<void> setMaxDownloads(int count) => _call<void>('setMaxDownloads', {'count': count});
+
+  /// Deletes temp files of killed downloads: older than 24 h, not running, and not in [keepTaskIds]
+  /// (tasks the app still lists can be resumed, so their partial files stay).
+  Future<void> cleanStaleTemp({List<String> keepTaskIds = const []}) =>
+      _call<void>('cleanStaleTemp', {'keepTaskIds': keepTaskIds});
+
+
   /// Current network. If the native side cannot tell, it is treated as usable (never blocks downloads).
   Future<NetworkState> networkState() async {
     try {
