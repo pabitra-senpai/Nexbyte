@@ -3,19 +3,23 @@
 ## How releases work now
 
 Every push to `main` (except changes to `*.md`, `docs/` and `LICENSE`) runs the **Release**
-workflow. It runs analyze + tests, builds one APK per CPU and publishes or refreshes the GitHub
-Release for the version in `pubspec.yaml`. The tag `vX.Y.Z` is moved to the newest commit.
+workflow. It runs analyze + tests, builds one APK per CPU and publishes a GitHub Release.
 You can also start it by hand: Actions → Release → Run workflow.
 
-Only the current release is published: older releases and tags are intentionally removed.
-As of this writing the only published release and tag is `v1.1.90`. Pushing code without
-changing the version refreshes that release; it does not create a new version number.
+The version is computed, not typed by hand: the workflow takes `MAJOR.MINOR` from
+`version:` in `pubspec.yaml` (currently `1.1`) and appends the GitHub Actions run number,
+so run 91 publishes `v1.1.91`, run 92 publishes `v1.1.92`, and so on. A normal release
+therefore needs **no manual version bump**. Change `MAJOR.MINOR` in `pubspec.yaml` only
+when you want a new series such as `1.2.x`.
 
-To publish a **new version number**:
+Only the current release is kept: older releases and tags are intentionally removed.
+As of this writing the only published release and tag is `v1.1.90`.
 
-1. Edit `version:` in `pubspec.yaml` (e.g. `1.1.91+1`; the part after `+` must always increase).
-2. Add a new section at the top of [CHANGELOG.md](../CHANGELOG.md) for that version.
-3. Push. Installed apps then offer the update.
+To publish a release:
+
+1. Add a new section at the top of [CHANGELOG.md](../CHANGELOG.md) for the upcoming version.
+2. Put the same notes in `whatsnew.txt` (max 10 lines starting with `- `).
+3. Push code to `main`. Installed apps then offer the update.
 
 APK names are fixed (`nexbyte-arm64-v8a.apk`, ...), so the README button
 `releases/latest/download/nexbyte-arm64-v8a.apk` always points to the newest build.
@@ -56,16 +60,15 @@ Base64 encode:
 
 ## Release checklist
 
-1. Bump `version:` in `pubspec.yaml`.
-2. Add the new version's section at the top of `CHANGELOG.md`, using the notes from the release.
-3. Push to `main`. Documentation-only changes do not trigger a release.
-4. Check the workflow finished successfully in Actions → Release.
-5. On the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest) page, confirm
+1. Update `CHANGELOG.md` (new section at the top) and `whatsnew.txt`.
+2. Push code to `main`. The workflow picks the next version from the run number.
+3. Check the workflow finished successfully in Actions → Release.
+4. On the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest) page, confirm
    `Latest`, the three APKs and `SHA256SUMS.txt` are all present.
-6. Open the app and check for the update card, then install and verify the version in Settings.
+5. Open the app and check for the update card, then install and verify the version in Settings.
 
 ## Test the update flow
 
-Install the current release, bump `version:` in `pubspec.yaml`, publish a new release, then open
-the app: the update card should appear in Settings. Compare the APK's SHA-256 with `SHA256SUMS.txt`
-before installing.
+Install the current release, push a code change (the next run number becomes the new version),
+then open the app: the update card should appear in Settings. Compare the APK's SHA-256 with
+`SHA256SUMS.txt` before installing.
