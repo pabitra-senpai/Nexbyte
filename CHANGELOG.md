@@ -1,11 +1,8 @@
 # Changelog
 
-All notable changes to Nexbyte are documented here, newest first.
-Every entry below matches the published notes of the corresponding
-[GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) for that tag.
-
-The changelog starts at v1.1.90. Releases before v1.1.90 are listed on the
-[Releases](https://github.com/pabitra-senpai/Nexbyte/releases) page.
+All notable changes to Nexbyte are listed here, newest version first.
+Each entry matches the notes published on the corresponding
+[GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) page.
 
 ---
 
