@@ -15,6 +15,6 @@ Each entry matches the notes published on the corresponding
 - Improved: Leftover temporary files are cleaned up, and a download that stops responding now fails so you can retry
 - New: "Auto-update engine" switch in Settings, and "Check engine version" shows the last result
 - New: Light theme and a Theme setting (System default, Light or Dark)
-- New: Choose any folder for your downloads and name files with a template like `{title}*{quality}*{date}`
+- New: Choose any folder for your downloads and name files with a template like `{title}_{quality}_{date}`
 - New: Pick subtitle languages for each video, set defaults in Settings, or download only the subtitles
 - Improved: A file with the same name is never overwritten: it becomes "name (1)", "name (2)" ...
