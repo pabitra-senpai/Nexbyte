@@ -61,11 +61,11 @@ Base64 encode:
 3. Push to `main`. Documentation-only changes do not trigger a release.
 4. Check the workflow finished successfully in Actions → Release.
 5. On the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest) page, confirm
-   `Latest`, the three APKs and `checksums.txt` are all present.
+   `Latest`, the three APKs and `SHA256SUMS.txt` are all present.
 6. Open the app and check for the update card, then install and verify the version in Settings.
 
 ## Test the update flow
 
 Install the current release, bump `version:` in `pubspec.yaml`, publish a new release, then open
-the app: the update card should appear in Settings. Compare the APK's SHA-256 with `checksums.txt`
+the app: the update card should appear in Settings. Compare the APK's SHA-256 with `SHA256SUMS.txt`
 before installing.

@@ -121,7 +121,7 @@ Not sure which one? Pick `arm64-v8a`.
 sha256sum nexbyte-arm64-v8a.apk
 ```
 
-Compare the output with `checksums.txt` on the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
+Compare the output with `SHA256SUMS.txt` on the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
 page. The in-app updater performs this check automatically.
 
 **Follow releases**
