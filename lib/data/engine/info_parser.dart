@@ -1,3 +1,4 @@
+import '../../core/utils/languages.dart';
 import '../models/media_models.dart';
 import 'engine_errors.dart';
 
@@ -128,6 +129,44 @@ bool _hasCaptions(Map<String, dynamic> j) {
   return a is Map && a.isNotEmpty;
 }
 
+/// Subtitle languages of a link: written subtitles first (all of them), then machine captions.
+/// YouTube lists a machine caption for every language it can translate to; only the one in the
+/// spoken language ("-orig") is real speech recognition, so only that one is offered.
+List<SubtitleLang> parseSubtitleLangs(Map<String, dynamic> j) {
+  String nameOf(Object? tracks, String code) {
+    if (tracks is List && tracks.isNotEmpty && tracks.first is Map) {
+      final n = (tracks.first as Map)['name'];
+      if (n is String && n.trim().isNotEmpty) return n.trim().replaceAll(RegExp(r'\s*\((Original|original)\)'), '');
+    }
+    return languageName(code);
+  }
+
+  final manual = <SubtitleLang>[];
+  final subs = j['subtitles'];
+  if (subs is Map) {
+    for (final e in subs.entries) {
+      final code = e.key.toString();
+      if (code == 'live_chat') continue; // chat replay of a live stream, not subtitles
+      manual.add(SubtitleLang(code, nameOf(e.value, code)));
+    }
+  }
+  manual.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  final auto = <SubtitleLang>[];
+  final caps = j['automatic_captions'];
+  if (caps is Map) {
+    final orig = caps.keys.map((k) => k.toString()).where((c) => c.endsWith('-orig')).toList();
+    // Other sites list only a few real languages; take those when there is no "-orig".
+    final codes = orig.isNotEmpty ? orig : (caps.length <= 5 ? caps.keys.map((k) => k.toString()).toList() : <String>[]);
+    for (final code in codes) {
+      if (manual.any((m) => m.code == code)) continue;
+      auto.add(SubtitleLang(code, nameOf(caps[code], code), auto: true));
+    }
+    auto.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+  return [...manual, ...auto];
+}
+
 /// Converts yt-dlp JSON into the app's [MediaInfo].
 MediaInfo parseMediaInfo(
   Map<String, dynamic> j, {
@@ -207,8 +246,13 @@ MediaInfo parseMediaInfo(
     playlist: playlist,
     videoSizes: _videoSizes(formats),
     hasSubtitles: _hasCaptions(j),
+    subtitleLangs: parseSubtitleLangs(j),
   );
 }
+
+/// The --sub-langs value. Requests saved before the language chooser existed have no languages
+/// and keep the old default.
+String _subLangArg(DownloadRequest r) => r.subtitleLangs.isEmpty ? 'en.*,bn.*' : r.subtitleLangs.join(',');
 
 /// yt-dlp arguments for a download request (video / audio only; images use HTTP).
 List<String> buildYtDlpArgs(DownloadRequest r) {
@@ -219,10 +263,17 @@ List<String> buildYtDlpArgs(DownloadRequest r) {
       final selector = h == null
           ? 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b'
           : 'bv*[height<=$h][ext=mp4]+ba[ext=m4a]/b[height<=$h][ext=mp4]/bv*[height<=$h]+ba/b[height<=$h]';
+      if (r.subtitlesOnly) {
+        // No video at all: just the caption files, converted to .srt. A language the link does
+        // not have is skipped by yt-dlp (the native side reports "no subtitles" if none is left).
+        args.addAll(['--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', _subLangArg(r), '--convert-subs', 'srt']);
+        break;
+      }
       args.addAll(['-f', selector, '--merge-output-format', 'mp4']);
       if (r.subtitles) {
-        // Embedded into the file, so the captions travel with the video.
-        args.addAll(['--write-subs', '--write-auto-subs', '--sub-langs', 'en.*,bn.*', '--embed-subs']);
+        // Embedded into the file, so the captions travel with the video. A language that is not
+        // available is skipped: the video is still saved, just without that caption.
+        args.addAll(['--write-subs', '--write-auto-subs', '--sub-langs', _subLangArg(r), '--embed-subs']);
       }
     case MediaKind.audio:
       if (r.audioFormat == 'mp3') {

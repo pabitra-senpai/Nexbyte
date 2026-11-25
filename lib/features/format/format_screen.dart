@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/messenger.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/languages.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/models/media_models.dart';
@@ -100,6 +102,64 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   /// Also fetch the captions and embed them in the video file.
   bool _subs = false;
 
+  /// Save only the caption files (.srt), no video.
+  bool _subsOnly = false;
+
+  /// Captions to get, as the link names them ("en", "bn", "en-orig"). Starts with the
+  /// languages from Settings that this link really has.
+  late final Set<String> _subLangs = _defaultSubLangs();
+
+  bool get _hasLangChoice => info.subtitleLangs.isNotEmpty;
+
+  bool get _subsOnlyOn => kind == MediaKind.video && _subs && _subsOnly;
+
+  Set<String> _defaultSubLangs() {
+    final out = <String>{};
+    for (final want in ref.read(settingsProvider).subLangs) {
+      final w = want.split('-').first.toLowerCase();
+      // Written subtitles come before machine captions in the list, so they win.
+      for (final l in info.subtitleLangs) {
+        if (l.base == w) {
+          out.add(l.code);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  String get _subLangSummary {
+    if (_subLangs.isEmpty) return 'Choose';
+    final names = [
+      for (final c in _subLangs)
+        info.subtitleLangs.firstWhere((l) => l.code == c, orElse: () => SubtitleLang(c, languageName(c))).label,
+    ];
+    return names.length <= 2 ? names.join(', ') : '${names.length} languages';
+  }
+
+  String get _subsHint {
+    if (!_subs) return 'Save the captions with this video';
+    if (_subsOnly) return 'Only the caption files are saved (.srt)';
+    if (!_hasLangChoice) return 'Your default languages are tried, saved inside the video';
+    if (_subLangs.isEmpty) return 'Choose a language, or no subtitles are added';
+    return 'Saved inside the video';
+  }
+
+  Future<void> _pickSubLangs() async {
+    final picked = await showLanguageSheet(
+      context,
+      title: 'Subtitle languages',
+      options: [for (final l in info.subtitleLangs) (l.code, l.label)],
+      selected: _subLangs,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _subLangs
+        ..clear()
+        ..addAll(picked);
+    });
+  }
+
   /// Uses the default quality from Settings when possible.
   int _initialVideoChoice() {
     final q = ref.read(settingsProvider).quality;
@@ -136,6 +196,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   }
 
   String get _buttonLabel {
+    if (_subsOnlyOn) return 'Download subtitles';
     if (kind != MediaKind.image) return 'Download';
     final n = _selectedImages.length;
     return 'Download $n image${n == 1 ? '' : 's'}';
@@ -146,28 +207,50 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
     final indexes = _selectedImages.toList()..sort();
 
-    final added = ref.read(downloadsProvider.notifier).add(
-          DownloadRequest(
-            url: info.sourceUrl,
-            title: info.title,
-            platformId: info.platformId,
-            platformName: info.platformName,
-            kind: kind,
-            optionLabel: opt.label,
-            thumbnailUrl: info.thumbnailUrl,
-            height: opt.height,
-            audioFormat: opt.audioFormat,
-            audioQuality: opt.audioQuality,
-            imageUrls: kind == MediaKind.image
-                ? [for (final i in indexes) info.images[i].urlFor(opt.imageQuality ?? ImageQuality.original)]
-                : const [],
-            isThumbnail: info.hasVideo,
-            extraArgs: handler?.downloadArgs ?? const [],
-            httpHeaders: handler?.requestHeaders ?? const {},
-            userAgent: handler?.userAgent,
-            subtitles: kind == MediaKind.video && _subs,
-          ),
+    // Languages for the captions: the ones chosen, or (when the link does not list its
+    // languages) the defaults from Settings. None at all means no captions: the video is
+    // still saved, it just has no subtitles.
+    final wantSubs = kind == MediaKind.video && _subs;
+    final langs = !wantSubs
+        ? <String>[]
+        : (_hasLangChoice ? (_subLangs.toList()..sort()) : ref.read(settingsProvider).subLangs);
+    if (_subsOnlyOn && langs.isEmpty) {
+      showToast('Choose a subtitle language first');
+      return;
+    }
+
+    DownloadRequest request({String? label, List<String> subLangs = const [], bool only = false}) => DownloadRequest(
+          url: info.sourceUrl,
+          title: info.title,
+          platformId: info.platformId,
+          platformName: info.platformName,
+          kind: kind,
+          optionLabel: label ?? opt.label,
+          thumbnailUrl: info.thumbnailUrl,
+          height: only ? null : opt.height,
+          audioFormat: opt.audioFormat,
+          audioQuality: opt.audioQuality,
+          imageUrls: kind == MediaKind.image
+              ? [for (final i in indexes) info.images[i].urlFor(opt.imageQuality ?? ImageQuality.original)]
+              : const [],
+          isThumbnail: info.hasVideo,
+          extraArgs: handler?.downloadArgs ?? const [],
+          httpHeaders: handler?.requestHeaders ?? const {},
+          userAgent: handler?.userAgent,
+          subtitles: subLangs.isNotEmpty,
+          subtitleLangs: subLangs,
+          subtitlesOnly: only,
         );
+
+    final downloads = ref.read(downloadsProvider.notifier);
+    // "Subtitles only" is one small download per language, so each file shows up (and can be
+    // opened or deleted) on its own.
+    final added = _subsOnlyOn
+        ? [
+            for (final code in langs)
+              downloads.add(request(label: 'Subtitles · ${code.toUpperCase()}', subLangs: [code], only: true)),
+          ].contains(true)
+        : downloads.add(request(subLangs: langs));
 
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
@@ -281,19 +364,52 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                 const SizedBox(height: 16),
                 NxCard(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Row(
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Subtitles', style: AppText.body),
-                            const SizedBox(height: 2),
-                            Text('English and Bengali, saved inside the video', style: AppText.metaSmall),
-                          ],
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Subtitles', style: AppText.body),
+                                const SizedBox(height: 2),
+                                Text(_subsHint, style: AppText.metaSmall),
+                              ],
+                            ),
+                          ),
+                          NxToggle(
+                            label: 'Subtitles',
+                            value: _subs,
+                            onChanged: (v) {
+                              setState(() => _subs = v);
+                              if (v && _hasLangChoice && _subLangs.isEmpty) _pickSubLangs();
+                            },
+                          ),
+                        ],
                       ),
-                      NxToggle(label: 'Subtitles', value: _subs, onChanged: (v) => setState(() => _subs = v)),
+                      if (_subs && _hasLangChoice)
+                        _SubtitleRow(
+                          title: 'Languages',
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(_subLangSummary, style: AppText.metaSmall),
+                              Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
+                            ],
+                          ),
+                          onTap: _pickSubLangs,
+                        ),
+                      if (_subs)
+                        _SubtitleRow(
+                          title: 'Subtitles only (no video)',
+                          trailing: NxToggle(
+                            label: 'Subtitles only',
+                            value: _subsOnly,
+                            onChanged: (v) => setState(() => _subsOnly = v),
+                          ),
+                          onTap: () => setState(() => _subsOnly = !_subsOnly),
+                        ),
                     ],
                   ),
                 ),
@@ -883,6 +999,32 @@ class _PlaylistRow extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One extra line inside the subtitles card: a title and something on the right.
+class _SubtitleRow extends StatelessWidget {
+  const _SubtitleRow({required this.title, required this.trailing, required this.onTap});
+
+  final String title;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+        child: Row(
+          children: [
+            Expanded(child: Text(title, style: AppText.body)),
+            trailing,
+          ],
         ),
       ),
     );

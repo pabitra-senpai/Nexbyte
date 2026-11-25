@@ -12,7 +12,7 @@ import java.net.UnknownHostException
  * (lib/data/engine/engine_errors.dart). The codes are the contract:
  *
  *   ig_private, ig_login, private, login_required, geo_blocked, unsupported,
- *   no_space, network, live, unknown
+ *   no_space, network, live, no_subtitles, unknown
  *
  * Java exception types and OS error numbers are used first (they never change).
  * yt-dlp only reports site problems as text, so those words live in this one place:
@@ -24,6 +24,8 @@ object ErrorClassifier {
         val chain = generateSequence(e) { it.cause }.take(8).toList()
         val text = chain.mapNotNull { it.message }.joinToString(" ").lowercase()
         fun has(vararg keys: String) = keys.any { text.contains(it) }
+
+        if (has("no subtitles found")) return "no_subtitles"
 
         val instagram = text.contains("instagram") || url?.lowercase()?.contains("instagram.") == true
 

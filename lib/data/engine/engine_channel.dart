@@ -77,6 +77,7 @@ class EngineChannel {
     String kind = 'video',
     String? thumbnailUrl,
     String platformName = '',
+    String? treeUri,
   }) =>
       _call<void>('startDownload', {
         'taskId': taskId,
@@ -87,6 +88,7 @@ class EngineChannel {
         'kind': kind,
         'thumbnailUrl': thumbnailUrl,
         'platformName': platformName,
+        'treeUri': treeUri,
       });
 
   Future<void> cancelDownload(String taskId, {bool deleteTemp = false}) =>
@@ -109,11 +111,24 @@ class EngineChannel {
     return Map<String, dynamic>.from(r ?? const {});
   }
 
-  /// Copies a temp file into Download/Nexbyte. Returns {uri, path, name, mime, size}.
-  Future<Map<String, dynamic>> saveToPublic(String tempPath, String name, String mime) async {
-    final r = await _call<Map>('saveToPublic', {'tempPath': tempPath, 'name': name, 'mime': mime});
+  /// Copies a temp file into Download/Nexbyte, or into the folder [treeUri] (picked with
+  /// [pickFolder]). Returns {uri, path, name, mime, size}, plus fallback: true when the chosen
+  /// folder could not be used and Download/Nexbyte was used instead.
+  Future<Map<String, dynamic>> saveToPublic(String tempPath, String name, String mime, {String? treeUri}) async {
+    final r = await _call<Map>('saveToPublic', {'tempPath': tempPath, 'name': name, 'mime': mime, 'treeUri': treeUri});
     return Map<String, dynamic>.from(r ?? const {});
   }
+
+  /// Opens the system folder picker. Returns the folder's tree URI (access is kept across
+  /// restarts) and its name, or null when the person cancels.
+  Future<({String uri, String name})?> pickFolder() async {
+    final r = await _call<Map>('pickFolder');
+    if (r == null) return null;
+    return (uri: r['uri'].toString(), name: (r['name'] ?? 'Chosen folder').toString());
+  }
+
+  /// Gives up the access to a folder that is no longer used.
+  Future<void> releaseFolder(String uri) => _call<void>('releaseFolder', {'uri': uri});
 
   Future<void> openFile(String uri, String mime) => _call<void>('openFile', {'uri': uri, 'mime': mime});
   Future<void> shareFile(String uri, String mime) => _call<void>('shareFile', {'uri': uri, 'mime': mime});

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/messenger.dart';
 import '../../core/utils/file_names.dart';
 import '../../core/utils/image_type.dart';
 import '../../core/utils/thumb_cache.dart';
@@ -300,11 +301,13 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       if (t.request.kind == MediaKind.image) {
         await _runImages(t);
       } else {
+        final s = ref.read(settingsProvider);
         await _engine.startDownload(
           taskId: t.id,
           url: t.request.url,
           args: buildYtDlpArgs(t.request),
-          displayBase: safeFileName(t.request.title),
+          displayBase: fileBaseName(t.request, s.fileNameTemplate),
+          treeUri: s.saveTreeUri,
           title: t.request.title,
           kind: t.request.kind.name,
           thumbnailUrl: t.request.thumbnailUrl,
@@ -331,6 +334,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       ..connectionTimeout = const Duration(seconds: 15);
     String? lastUri;
     String? lastMime;
+    final settings = ref.read(settingsProvider);
+    final base = fileBaseName(t.request, settings.fileNameTemplate);
     try {
       for (var i = 0; i < urls.length; i++) {
         if (!_isActive(t.id)) return;
@@ -351,9 +356,10 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         // The file type comes from the file's own bytes, not from the link or the server.
         final ext = await _detectImageExt(tmp, urls[i], res.headers.contentType?.mimeType);
         final suffix = urls.length > 1 ? '_${i + 1}' : (t.request.isThumbnail ? '_thumbnail' : '');
-        final name = '${safeFileName(t.request.title)}$suffix.$ext';
-        final saved = await _engine.saveToPublic(tmp.path, name, _imageMime(ext));
+        final name = '$base$suffix.$ext';
+        final saved = await _engine.saveToPublic(tmp.path, name, _imageMime(ext), treeUri: settings.saveTreeUri);
         _deleteQuietly(tmp);
+        _noteFallback(saved);
         final item = _libraryItem(t, saved);
         ref.read(libraryProvider.notifier).add(item);
         lastUri = item.uri;
@@ -443,9 +449,18 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   void _finishNative(String id, Map<String, dynamic> saved) {
     final t = _find(id);
     if (t == null || t.status == DownloadStatus.completed) return; // already recorded
+    _noteFallback(saved);
     final item = _libraryItem(t, saved);
     ref.read(libraryProvider.notifier).add(item);
     _markCompleted(id, item.uri, item.mime);
+  }
+
+  /// The chosen folder could not be written to (deleted, access taken away, SD card removed):
+  /// the file went to Download/Nexbyte instead. Say so once, so it is not a surprise.
+  void _noteFallback(Map<String, dynamic> saved) {
+    if (saved['fallback'] == true) {
+      showToast('The folder you chose is not available. Saved in Downloads/Nexbyte instead');
+    }
   }
 
   void _markCompleted(String id, String? uri, String? mime) {

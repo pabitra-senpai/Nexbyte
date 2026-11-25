@@ -80,6 +80,8 @@ object EngineBridge {
 
     /** Android 7-9 only: callers waiting for the answer of the storage permission dialog. */
     private const val REQ_STORAGE = 1002
+    private const val REQ_PICK_FOLDER = 1003
+    private var pickWaiting: MethodChannel.Result? = null
     private val storageWaiters = mutableListOf<MethodChannel.Result>()
     private var storageAsking = false
 
@@ -186,6 +188,8 @@ object EngineBridge {
         "jpg", "jpeg" -> "image/jpeg"
         "png" -> "image/png"
         "webp" -> "image/webp"
+        "srt" -> "application/x-subrip"
+        "vtt" -> "text/vtt"
         else -> "application/octet-stream"
     }
 
@@ -369,6 +373,7 @@ object EngineBridge {
                     kind = call.argument<String>("kind") ?: "video",
                     thumbnailUrl = call.argument<String>("thumbnailUrl"),
                     platformName = call.argument<String>("platformName") ?: "",
+                    treeUri = call.argument<String>("treeUri"),
                 )
                 result.success(null)
             }
@@ -423,7 +428,41 @@ object EngineBridge {
                 val temp = call.argument<String>("tempPath")!!
                 val name = call.argument<String>("name")!!
                 val mime = call.argument<String>("mime") ?: "application/octet-stream"
-                async(result) { MediaStoreSaver.save(appContext, File(temp), name, mime) }
+                val treeUri = call.argument<String>("treeUri")
+                async(result) { MediaStoreSaver.save(appContext, File(temp), name, mime, treeUri) }
+            }
+
+            "pickFolder" -> {
+                if (pickWaiting != null) {
+                    result.error("BUSY", "The folder picker is already open", null)
+                } else {
+                    pickWaiting = result
+                    try {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                        )
+                        activity.startActivityForResult(intent, REQ_PICK_FOLDER)
+                    } catch (e: Exception) {
+                        pickWaiting = null
+                        result.error("NO_APP", "No file manager can pick a folder", null)
+                    }
+                }
+            }
+
+            "releaseFolder" -> {
+                val uri = call.argument<String>("uri")
+                try {
+                    if (uri != null) {
+                        appContext.contentResolver.releasePersistableUriPermission(
+                            Uri.parse(uri),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                        )
+                    }
+                } catch (_: Exception) {
+                }
+                result.success(null)
             }
 
             "openFile" -> {
@@ -684,6 +723,28 @@ object EngineBridge {
         Build.VERSION.SDK_INT > Build.VERSION_CODES.P ||
             ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
+    /** Called from MainActivity.onActivityResult: the answer of the system folder picker. */
+    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQ_PICK_FOLDER) return
+        val waiting = pickWaiting ?: return
+        pickWaiting = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            waiting.success(null) // cancelled
+            return
+        }
+        try {
+            // Keeps the access after the app is closed or the phone restarts.
+            appContext.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            waiting.success(mapOf("uri" to uri.toString(), "name" to MediaStoreSaver.folderName(appContext, uri.toString())))
+        } catch (e: Exception) {
+            waiting.error("FOLDER", e.message ?: "This folder cannot be used", null)
+        }
+    }
+
     /** Called from MainActivity.onRequestPermissionsResult. */
     fun onPermissionResult(requestCode: Int, grantResults: IntArray) {
         if (requestCode != REQ_STORAGE) return
@@ -708,6 +769,7 @@ object EngineBridge {
         kind: String,
         thumbnailUrl: String?,
         platformName: String,
+        treeUri: String?,
     ) {
         val runId = runCounter.incrementAndGet()
         runs[taskId] = runId
@@ -752,14 +814,25 @@ object EngineBridge {
 
                 if (stale()) return@execute
 
-                val output = dir.listFiles { f ->
-                    f.name.startsWith("$taskId.") &&
-                        !f.name.endsWith(".part") && !f.name.endsWith(".ytdl") && !f.name.endsWith(".temp")
-                }?.maxByOrNull { it.length() } ?: throw IllegalStateException("No output file was created")
+                // "Subtitles only" has no video file: the result is the caption file (.srt, else .vtt).
+                val subsOnly = args.contains("--skip-download")
+                val output = if (subsOnly) {
+                    dir.listFiles { f -> f.name.startsWith("$taskId.") && (f.name.endsWith(".srt") || f.name.endsWith(".vtt")) }
+                        ?.minWithOrNull(compareBy<File>({ !it.name.endsWith(".srt") }, { it.name }))
+                        ?: throw IllegalStateException("No subtitles found for the chosen languages")
+                } else {
+                    dir.listFiles { f ->
+                        f.name.startsWith("$taskId.") &&
+                            !f.name.endsWith(".part") && !f.name.endsWith(".ytdl") && !f.name.endsWith(".temp")
+                    }?.maxByOrNull { it.length() } ?: throw IllegalStateException("No output file was created")
+                }
 
                 val ext = output.extension.lowercase()
                 val mime = mimeFor(ext)
-                val saved = MediaStoreSaver.save(appContext, output, "$displayBase.$ext", mime)
+                // A caption file is named "<name>.<language>.srt", e.g. "My video.en.srt".
+                val lang = output.name.removePrefix("$taskId.").removeSuffix(".$ext")
+                val saveName = if (subsOnly && lang.isNotEmpty()) "$displayBase.$lang.$ext" else "$displayBase.$ext"
+                val saved = MediaStoreSaver.save(appContext, output, saveName, mime, treeUri)
                 cleanTemp(taskId)
                 if (stale()) return@execute
                 runs.remove(taskId, runId)

@@ -29,6 +29,7 @@ abstract final class ErrorCode {
   static const storagePermission = 'storage_permission';
   static const http = 'http';
   static const parse = 'parse';
+  static const noSubtitles = 'no_subtitles';
   static const unknown = 'unknown';
 }
 
@@ -48,6 +49,7 @@ const Map<String, String> errorMessages = {
   ErrorCode.storagePermission: 'Allow storage access to save files, then tap Retry',
   ErrorCode.http: 'The site did not accept the download. Try again later',
   ErrorCode.parse: 'Could not read the details of this link',
+  ErrorCode.noSubtitles: 'No subtitles were found for the languages you chose',
   ErrorCode.unknown: 'Something went wrong. Try updating the download engine in Settings.',
 };
 

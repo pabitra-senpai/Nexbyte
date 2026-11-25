@@ -5,7 +5,9 @@ import '../../core/app_config.dart';
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/file_names.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/languages.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
@@ -26,6 +28,57 @@ class SettingsScreen extends ConsumerWidget {
     } else if (u.status == UpdateStatus.error) {
       showToast(u.message ?? 'Could not check for updates');
     }
+  }
+
+  Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
+    final s = ref.read(settingsProvider);
+    final choice = await showChoiceSheet<String>(
+      context,
+      title: 'Download folder',
+      selected: s.saveTreeUri == null ? 'default' : 'custom',
+      options: const [('Downloads/Nexbyte (default)', 'default'), ('Choose a folder…', 'custom')],
+    );
+    if (choice == null) return;
+    final engine = ref.read(engineProvider);
+    final n = ref.read(settingsProvider.notifier);
+    final old = s.saveTreeUri;
+    if (choice == 'default') {
+      if (old != null) {
+        n.clearSaveFolder();
+        engine.releaseFolder(old).catchError((_) {});
+      }
+      return;
+    }
+    try {
+      final picked = await engine.pickFolder();
+      if (picked == null) return; // cancelled
+      n.setSaveFolder(picked.uri, picked.name);
+      if (old != null && old != picked.uri) engine.releaseFolder(old).catchError((_) {});
+      showToast('New downloads are saved in ${picked.name}');
+    } catch (_) {
+      showToast('This folder cannot be used. Please choose another one');
+    }
+  }
+
+  Future<void> _editTemplate(BuildContext context, WidgetRef ref) async {
+    final t = await showTemplateDialog(context, current: ref.read(settingsProvider).fileNameTemplate);
+    if (t != null) ref.read(settingsProvider.notifier).setFileNameTemplate(t);
+  }
+
+  Future<void> _chooseSubLangs(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(settingsProvider).subLangs;
+    final known = {for (final l in kSubtitleLanguages) l.$1};
+    final picked = await showLanguageSheet(
+      context,
+      title: 'Subtitle languages',
+      note: 'These are selected for you on the Format screen when the video has them.',
+      options: [
+        for (final l in kSubtitleLanguages) (l.$1, l.$2),
+        for (final c in current) if (!known.contains(c)) (c, c),
+      ],
+      selected: current.toSet(),
+    );
+    if (picked != null) ref.read(settingsProvider.notifier).setSubLangs(picked.toList()..sort());
   }
 
   Future<void> _checkEngine(WidgetRef ref) async {
@@ -100,10 +153,24 @@ class SettingsScreen extends ConsumerWidget {
         NxCard(
           child: Column(
             children: [
-              const _Row(
+              _Row(
                 icon: Icons.folder_rounded,
                 title: 'Download folder',
-                subtitle: 'Downloads/Nexbyte',
+                subtitle: s.saveTreeUri == null ? 'Downloads/Nexbyte' : (s.saveFolderName ?? 'Chosen folder'),
+                onTap: () => _chooseFolder(context, ref),
+              ),
+              _Row(
+                icon: Icons.drive_file_rename_outline_rounded,
+                title: 'File name',
+                subtitle: fileNamePreview(s.fileNameTemplate),
+                onTap: () => _editTemplate(context, ref),
+              ),
+              _Row(
+                icon: Icons.subtitles_rounded,
+                title: 'Subtitle languages',
+                subtitle: 'Chosen for you when a video has subtitles',
+                value: s.subLangs.isEmpty ? 'None' : s.subLangs.map((c) => c.toUpperCase()).join(', '),
+                onTap: () => _chooseSubLangs(context, ref),
               ),
               _Row(
                 icon: Icons.tune_rounded,
@@ -343,7 +410,7 @@ class _Row extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: Color(danger ? 0x1FFF6B6B : 0x1FC6FF3D),
+              color: danger ? AppColors.error.withAlpha(0x1F) : AppColors.limeSoft,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: accent, size: 18),

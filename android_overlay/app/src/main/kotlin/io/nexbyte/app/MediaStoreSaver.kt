@@ -1,6 +1,7 @@
 package io.nexbyte.app
 
 import android.Manifest
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -8,26 +9,67 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
 
-/** Saves files into Download/Nexbyte so they show up in Files and Gallery. */
+/**
+ * Saves files so they show up in Files and Gallery: into Download/Nexbyte, or into a folder the
+ * user picked with the system folder picker (a "tree" URI the app keeps access to).
+ *
+ * A name that already exists is never overwritten: the file becomes "name (1).ext",
+ * "name (2).ext", ... The same rule is used in every place files can go.
+ */
 object MediaStoreSaver {
 
-    fun save(ctx: Context, src: File, displayName: String, mime: String): Map<String, Any?> {
+    /**
+     * Saves [src] as [displayName]. When [treeUri] is set the file goes into that folder; if the
+     * folder cannot be used any more (deleted, access taken away, SD card removed) the file is
+     * saved in Download/Nexbyte instead and the result has fallback = true, so nothing is lost.
+     */
+    fun save(ctx: Context, src: File, displayName: String, mime: String, treeUri: String? = null): Map<String, Any?> {
         val name = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) saveQ(ctx, src, name, mime)
-        else saveLegacy(ctx, src, name, mime)
+        if (!treeUri.isNullOrEmpty()) {
+            try {
+                return saveToTree(ctx, src, name, mime, Uri.parse(treeUri))
+            } catch (e: Throwable) {
+                return saveDefault(ctx, src, name, mime) + mapOf("fallback" to true)
+            }
+        }
+        return saveDefault(ctx, src, name, mime)
     }
+
+    private fun saveDefault(ctx: Context, src: File, name: String, mime: String): Map<String, Any?> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) saveQ(ctx, src, name, mime)
+        else saveLegacy(ctx, src, name, mime)
+
+    /** "name.ext" -> "name (1).ext" -> "name (2).ext", the first one that is not in [taken] (lower case). */
+    internal fun uniqueName(name: String, taken: Set<String>): String {
+        if (name.lowercase() !in taken) return name
+        val dot = name.lastIndexOf('.')
+        val hasExt = dot > 0 && name.length - dot <= 9
+        val base = if (hasExt) name.substring(0, dot) else name
+        val ext = if (hasExt) name.substring(dot) else ""
+        var n = 1
+        while (true) {
+            val candidate = "$base ($n)$ext"
+            if (candidate.lowercase() !in taken) return candidate
+            n++
+        }
+    }
+
+    // ------------------------------------------------------------ Download/Nexbyte (Android 10+)
 
     private fun saveQ(ctx: Context, src: File, name: String, mime: String): Map<String, Any?> {
         val resolver = ctx.contentResolver
+        val relative = "${Environment.DIRECTORY_DOWNLOADS}/Nexbyte"
+        val finalName = uniqueName(name, namesInDownloads(resolver, "$relative/"))
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, finalName)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Nexbyte")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relative)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -43,8 +85,28 @@ object MediaStoreSaver {
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
-        return mapOf("uri" to uri.toString(), "path" to "", "name" to name, "mime" to mime, "size" to src.length())
+        val savedName = displayNameOf(resolver, uri) ?: finalName
+        return mapOf("uri" to uri.toString(), "path" to "", "name" to savedName, "mime" to mime, "size" to src.length())
     }
+
+    private fun namesInDownloads(resolver: ContentResolver, relativeWithSlash: String): Set<String> {
+        val out = HashSet<String>()
+        try {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                "${MediaStore.MediaColumns.RELATIVE_PATH}=?",
+                arrayOf(relativeWithSlash),
+                null,
+            )?.use { c ->
+                while (c.moveToNext()) c.getString(0)?.let { out.add(it.lowercase()) }
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------ Download/Nexbyte (Android 7-9)
 
     @Suppress("DEPRECATION")
     private fun saveLegacy(ctx: Context, src: File, name: String, mime: String): Map<String, Any?> {
@@ -54,19 +116,75 @@ object MediaStoreSaver {
         }
         val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Nexbyte")
         dir.mkdirs()
-        var dest = File(dir, name)
-        var n = 1
-        while (dest.exists()) {
-            val base = name.substringBeforeLast('.', name)
-            val ext = name.substringAfterLast('.', "")
-            dest = File(dir, if (ext.isEmpty()) "$base ($n)" else "$base ($n).$ext")
-            n++
-        }
+        val taken = dir.list()?.map { it.lowercase() }?.toSet() ?: emptySet()
+        val dest = File(dir, uniqueName(name, taken))
         src.copyTo(dest)
         MediaScannerConnection.scanFile(ctx, arrayOf(dest.absolutePath), arrayOf(mime), null)
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", dest)
         return mapOf("uri" to uri.toString(), "path" to dest.absolutePath, "name" to dest.name, "mime" to mime, "size" to dest.length())
     }
+
+    // ------------------------------------------------------------ a folder the user picked
+
+    private fun saveToTree(ctx: Context, src: File, name: String, mime: String, tree: Uri): Map<String, Any?> {
+        val resolver = ctx.contentResolver
+        val granted = resolver.persistedUriPermissions.any { it.uri == tree && it.isWritePermission }
+        if (!granted) throw SecurityException("No access to the chosen folder")
+
+        val parentId = DocumentsContract.getTreeDocumentId(tree)
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentId)
+        val finalName = uniqueName(name, childNames(resolver, tree, parentId))
+        val doc = DocumentsContract.createDocument(resolver, parent, mime, finalName)
+            ?: throw IOException("Cannot create the file")
+        try {
+            resolver.openOutputStream(doc)!!.use { out ->
+                src.inputStream().use { it.copyTo(out) }
+            }
+        } catch (e: Throwable) {
+            try {
+                DocumentsContract.deleteDocument(resolver, doc)
+            } catch (_: Exception) {
+            }
+            throw e
+        }
+        val savedName = displayNameOf(resolver, doc) ?: finalName
+        return mapOf("uri" to doc.toString(), "path" to "", "name" to savedName, "mime" to mime, "size" to src.length())
+    }
+
+    private fun childNames(resolver: ContentResolver, tree: Uri, parentId: String): Set<String> {
+        val out = HashSet<String>()
+        try {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+            resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c ->
+                while (c.moveToNext()) c.getString(0)?.let { out.add(it.lowercase()) }
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    private fun displayNameOf(resolver: ContentResolver, uri: Uri): String? = try {
+        resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Name of a picked folder, for showing it in Settings. */
+    fun folderName(ctx: Context, treeUri: String): String {
+        return try {
+            val tree = Uri.parse(treeUri)
+            val doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            ctx.contentResolver.query(doc, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            } ?: "Chosen folder"
+        } catch (e: Exception) {
+            "Chosen folder"
+        }
+    }
+
+    // ------------------------------------------------------------ existing files
 
     fun exists(ctx: Context, uri: String, path: String): Boolean {
         if (path.isNotEmpty()) return File(path).exists()
@@ -79,8 +197,13 @@ object MediaStoreSaver {
 
     fun delete(ctx: Context, uri: String, path: String): Boolean {
         return try {
-            if (path.isNotEmpty()) File(path).delete()
-            else ctx.contentResolver.delete(Uri.parse(uri), null, null) > 0
+            if (path.isNotEmpty()) {
+                File(path).delete()
+            } else {
+                val u = Uri.parse(uri)
+                if (DocumentsContract.isDocumentUri(ctx, u)) DocumentsContract.deleteDocument(ctx.contentResolver, u)
+                else ctx.contentResolver.delete(u, null, null) > 0
+            }
         } catch (e: Exception) {
             false
         }

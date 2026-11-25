@@ -57,6 +57,23 @@ class ImageAsset {
   String get preview => hd ?? standard ?? original;
 }
 
+/// One subtitle language a link offers.
+class SubtitleLang {
+  const SubtitleLang(this.code, this.name, {this.auto = false});
+
+  /// The key yt-dlp uses: "en", "bn", "pt-BR", "en-orig" (machine captions in the spoken language).
+  final String code;
+  final String name;
+
+  /// Made by speech recognition, not written by people.
+  final bool auto;
+
+  /// The language without region or "-orig": "pt-BR" -> "pt".
+  String get base => code.split('-').first.toLowerCase();
+
+  String get label => auto ? '$name (auto)' : name;
+}
+
 /// Everything the Format screen needs to know about a link.
 class MediaInfo {
   const MediaInfo({
@@ -73,6 +90,7 @@ class MediaInfo {
     this.playlist = const [],
     this.videoSizes = const {},
     this.hasSubtitles = false,
+    this.subtitleLangs = const [],
   });
 
   final String id;
@@ -94,6 +112,9 @@ class MediaInfo {
 
   /// True when captions are available for this link.
   final bool hasSubtitles;
+
+  /// The languages to choose from (written subtitles first, then machine captions).
+  final List<SubtitleLang> subtitleLangs;
 
   bool get hasVideo => videoHeights.isNotEmpty || duration != null;
 
@@ -152,6 +173,8 @@ class DownloadRequest {
     this.isThumbnail = false,
     this.extraArgs = const [],
     this.subtitles = false,
+    this.subtitleLangs = const [],
+    this.subtitlesOnly = false,
     this.httpHeaders = const {},
     this.userAgent,
   });
@@ -173,6 +196,12 @@ class DownloadRequest {
   /// Also download and embed the captions (video only).
   final bool subtitles;
 
+  /// yt-dlp language codes to fetch. Empty means the old default (English and Bengali).
+  final List<String> subtitleLangs;
+
+  /// Save only the caption file (.srt) of [subtitleLangs], no video.
+  final bool subtitlesOnly;
+
   /// Headers and User-Agent for images the app downloads itself (yt-dlp uses [extraArgs]).
   final Map<String, String> httpHeaders;
   final String? userAgent;
@@ -192,6 +221,8 @@ class DownloadRequest {
         'isThumbnail': isThumbnail,
         'extraArgs': extraArgs,
         'subtitles': subtitles,
+        'subtitleLangs': subtitleLangs,
+        'subtitlesOnly': subtitlesOnly,
         'httpHeaders': httpHeaders,
         'userAgent': userAgent,
       };
@@ -211,6 +242,8 @@ class DownloadRequest {
         isThumbnail: j['isThumbnail'] as bool? ?? false,
         extraArgs: List<String>.from(j['extraArgs'] as List? ?? const []),
         subtitles: j['subtitles'] as bool? ?? false,
+        subtitleLangs: List<String>.from(j['subtitleLangs'] as List? ?? const []),
+        subtitlesOnly: j['subtitlesOnly'] as bool? ?? false,
         httpHeaders: {
           for (final e in ((j['httpHeaders'] as Map?) ?? const {}).entries) e.key.toString(): e.value.toString(),
         },

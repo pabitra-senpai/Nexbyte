@@ -39,6 +39,12 @@ class MainActivity : FlutterActivity() {
         EngineBridge.onPermissionResult(requestCode, grantResults)
     }
 
+    // The answer of the folder picker (Settings > Download folder).
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        EngineBridge.onActivityResult(requestCode, resultCode, data)
+    }
+
     // App already running and another app shares a link to it.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

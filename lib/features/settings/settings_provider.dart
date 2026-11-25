@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/file_names.dart';
 import '../../data/repositories/prefs.dart';
 
 class SettingsState {
@@ -10,6 +11,10 @@ class SettingsState {
     this.autoUpdateCheck = true,
     this.autoUpdateEngine = true,
     this.themeMode = 'dark',
+    this.saveTreeUri,
+    this.saveFolderName,
+    this.fileNameTemplate = kDefaultNameTemplate,
+    this.subLangs = const ['en', 'bn'],
   });
 
   final String quality;
@@ -23,6 +28,16 @@ class SettingsState {
   /// 'system' follows the phone, or 'light' / 'dark'.
   final String themeMode;
 
+  /// Folder picked by the user (a SAF tree URI), or null for Download/Nexbyte.
+  final String? saveTreeUri;
+  final String? saveFolderName;
+
+  /// How files are named, for example "{title}_{quality}_{date}".
+  final String fileNameTemplate;
+
+  /// Subtitle languages preselected on the Format screen (language codes such as "en").
+  final List<String> subLangs;
+
   SettingsState copyWith({
     String? quality,
     bool? wifiOnly,
@@ -30,6 +45,11 @@ class SettingsState {
     bool? autoUpdateCheck,
     bool? autoUpdateEngine,
     String? themeMode,
+    String? saveTreeUri,
+    String? saveFolderName,
+    bool clearSaveFolder = false,
+    String? fileNameTemplate,
+    List<String>? subLangs,
   }) =>
       SettingsState(
         quality: quality ?? this.quality,
@@ -38,6 +58,10 @@ class SettingsState {
         autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
         autoUpdateEngine: autoUpdateEngine ?? this.autoUpdateEngine,
         themeMode: themeMode ?? this.themeMode,
+        saveTreeUri: clearSaveFolder ? null : (saveTreeUri ?? this.saveTreeUri),
+        saveFolderName: clearSaveFolder ? null : (saveFolderName ?? this.saveFolderName),
+        fileNameTemplate: fileNameTemplate ?? this.fileNameTemplate,
+        subLangs: subLangs ?? this.subLangs,
       );
 }
 
@@ -52,6 +76,10 @@ class SettingsNotifier extends Notifier<SettingsState> {
       autoUpdateCheck: p.getBool('auto_update') ?? true,
       autoUpdateEngine: p.getBool('auto_update_engine') ?? true,
       themeMode: _validTheme(p.getString('theme_mode')),
+      saveTreeUri: p.getString('save_tree_uri'),
+      saveFolderName: p.getString('save_folder_name'),
+      fileNameTemplate: p.getString('name_template') ?? kDefaultNameTemplate,
+      subLangs: p.getStringList('sub_langs') ?? const ['en', 'bn'],
     );
   }
 
@@ -68,6 +96,32 @@ class SettingsNotifier extends Notifier<SettingsState> {
   void setMaxDownloads(int v) {
     state = state.copyWith(maxDownloads: v);
     ref.read(sharedPrefsProvider).setInt('max_downloads', v);
+  }
+
+  void setSaveFolder(String uri, String name) {
+    state = state.copyWith(saveTreeUri: uri, saveFolderName: name);
+    final p = ref.read(sharedPrefsProvider);
+    p.setString('save_tree_uri', uri);
+    p.setString('save_folder_name', name);
+  }
+
+  /// Back to Download/Nexbyte.
+  void clearSaveFolder() {
+    state = state.copyWith(clearSaveFolder: true);
+    final p = ref.read(sharedPrefsProvider);
+    p.remove('save_tree_uri');
+    p.remove('save_folder_name');
+  }
+
+  void setFileNameTemplate(String v) {
+    final t = v.trim().isEmpty ? kDefaultNameTemplate : v.trim();
+    state = state.copyWith(fileNameTemplate: t);
+    ref.read(sharedPrefsProvider).setString('name_template', t);
+  }
+
+  void setSubLangs(List<String> v) {
+    state = state.copyWith(subLangs: v);
+    ref.read(sharedPrefsProvider).setStringList('sub_langs', v);
   }
 
   void setThemeMode(String v) {
