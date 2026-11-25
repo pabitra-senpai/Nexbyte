@@ -25,12 +25,35 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 [youtubedl-android](https://github.com/JunkFood02/youtubedl-android).
 
 <!--
-  Screenshots: add 3-4 phone screenshots to docs/ (for example docs/home.png, docs/format.png,
-  docs/downloads.png) and show them here, one row:
-  <p align="center"><img src="docs/home.png" width="22%"> <img src="docs/format.png" width="22%"> ...</p>
+  Screenshots: add 3 phone screenshots to docs/ (for example docs/home.png,
+  docs/format.png, docs/downloads.png) and replace this comment with:
+
+  <p align="center">
+    <img src="docs/home.png" width="31%" alt="Home">
+    <img src="docs/format.png" width="31%" alt="Choosing a format">
+    <img src="docs/downloads.png" width="31%" alt="Downloads">
+  </p>
 -->
 
+## Contents
+
+- [How it works](#how-it-works)
+- [Features](#features)
+- [Limits](#limits)
+- [Supported sites](#supported-sites)
+- [Download](#download)
+- [Changelog](#changelog)
+- [Permissions](#permissions)
+- [Help](#help)
+- [Privacy](#privacy)
+- [Build from source](#build-from-source)
+- [Project layout](#project-layout)
+- [Contributing](#contributing)
+- [Legal](#legal)
+- [License](#license)
+
 ## How it works
+
 1. **Copy** a link, or tap **Share** in another app and choose Nexbyte.
 2. **Choose** Video, Audio or Image, then the quality. File sizes are shown before you download.
 3. **Download.** It keeps going in the background, and the file lands in `Download/Nexbyte`.
@@ -39,7 +62,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 
 **Downloading**
 - Video (pick the quality), audio (M4A or MP3), images and thumbnails
-- YouTube **playlists and channels**: pick the videos you want and download them together (first 200 videos of a list)
+- YouTube **playlists and channels**: pick the videos you want and download them together
 - Optional **English and Bengali subtitles** saved inside the video file
 - Size estimate before you start, speed and time left while downloading
 
@@ -53,6 +76,12 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Updates itself from GitHub Releases, verified with SHA-256
 - "Later" on the update screen, and a switch to turn automatic checks off
 - One tap updates the download engine (yt-dlp) when a site changes
+
+## Limits
+
+- Playlists and channels are cut at the **first 200 videos** to stay fast.
+- Private, age-restricted or region-blocked videos cannot be downloaded.
+- Subtitles are available in English and Bengali where the site provides them.
 
 ## Supported sites
 
@@ -74,74 +103,132 @@ New sites are added one at a time. See [Project layout](#project-layout) if you 
 | Emulator / x86 | [nexbyte-x86_64.apk](https://github.com/pabitra-senpai/Nexbyte/releases/latest/download/nexbyte-x86_64.apk) |
 
 All files and checksums are on the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest) page.
+Not sure which one? Pick `arm64-v8a`.
 
 **Install in 3 steps**
 1. Tap the download button above on your phone.
 2. Open the downloaded APK. If Android asks, allow **Install unknown apps** for your browser.
 3. Tap **Install**, then open Nexbyte.
 
-Not sure which one? Pick `arm64-v8a`. You can also follow releases with
-[Obtainium](https://github.com/ImranR98/Obtainium). After the first install the app updates itself.
+> **Upgrading from an early test build?** Those builds used a temporary signing key.
+> Uninstall the old version once before installing the current release — otherwise
+> Android will refuse to install the update. Releases from the official key install
+> over each other normally.
+
+**Verify your download**
+
+```sh
+sha256sum nexbyte-arm64-v8a.apk
+```
+
+Compare the output with `checksums.txt` on the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
+page. The in-app updater performs this check automatically.
+
+**Follow releases**
+- The app updates itself from GitHub Releases; automatic checks can be turned off in Settings.
+- To get updates outside the app, add the repo to [Obtainium](https://github.com/ImranR98/Obtainium).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the changes in the current release.
+
+## Permissions
+
+- **Internet** — read the link and fetch the file from the site you chose
+- **Storage** — save files to `Download/Nexbyte`
+- **Notifications** — show progress for downloads running in the background
+
+No location, contacts, SMS, call log or advertising ID access.
 
 ## Help
 
-**A download or a link stopped working.**
+<details>
+<summary>A download or a link stopped working?</summary>
+
 Sites change often. Open **Settings → Download engine** and tap it to update yt-dlp, then try again.
 
-**"Taking too long" on a link.**
+</details>
+
+<details>
+<summary>"Taking too long" on a link?</summary>
+
 Check your connection and tap **Retry**. Very large playlists and channels are cut at 200 videos to stay fast.
 
-**Where are my files?**
+</details>
+
+<details>
+<summary>Where are my files?</summary>
+
 In `Download/Nexbyte` on your phone, and in the **Library** tab of the app.
 
-**Android says the app is blocked or unknown.**
+</details>
+
+<details>
+<summary>Android says the app is blocked or unknown?</summary>
+
 Nexbyte is installed from GitHub, not the Play Store. Allow **Install unknown apps** for the browser
 or file manager you used, then open the APK again.
 
-**A video is private, age-restricted or blocked in my country.**
+</details>
+
+<details>
+<summary>A video is private, age-restricted or blocked in my country?</summary>
+
 Nexbyte cannot sign in for you. It will show a short message, and for some cases an
 **Open in browser** button.
 
+</details>
+
 ## Privacy
+
 - No account, no ads, no analytics, no tracking.
 - Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
 - Your history and settings stay on your phone. Clear history in **Settings** at any time.
 
 ## Build from source
+
 Requirements: Flutter (stable), JDK 17, Android SDK.
 
-    git clone https://github.com/pabitra-senpai/Nexbyte.git
-    cd Nexbyte
-    bash tools/setup_android.sh      # Windows: powershell -File tools\setup_android.ps1
-    flutter pub get
-    flutter analyze
-    flutter test
-    flutter run
+```sh
+git clone https://github.com/pabitra-senpai/Nexbyte.git
+cd Nexbyte
+bash tools/setup_android.sh      # Windows: powershell -File tools\setup_android.ps1
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
 
 Release signing and publishing are described in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Project layout
-    lib/core/           theme, router, utils, config
-    lib/data/platforms/ one file per website (add new sites here)
-    lib/data/engine/    bridge to the native yt-dlp engine
-    lib/features/       home, format, downloads, library, settings
-    lib/shared/widgets/ shared UI pieces (cards, popups, buttons)
-    android_overlay/    native Android code (Kotlin), manifest, icons, Gradle
-    tools/              setup scripts
+
+```
+lib/core/           theme, router, utils, config
+lib/data/platforms/ one file per website (add new sites here)
+lib/data/engine/    bridge to the native yt-dlp engine
+lib/features/       home, format, downloads, library, settings
+lib/shared/widgets/ shared UI pieces (cards, popups, buttons)
+android_overlay/    native Android code (Kotlin), manifest, icons, Gradle
+tools/              setup scripts
+```
 
 To add a website: create `<site>_handler.dart` in `lib/data/platforms/`, add it to
 `platform_registry.dart` and set `enabled => true`. No UI changes are needed.
 
 ## Contributing
+
 Bug reports and ideas are welcome: please [open an issue](https://github.com/pabitra-senpai/Nexbyte/issues).
 Code changes are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Legal
+
 Download only content you own or have permission to download, and respect each site's terms
 and your local copyright law. Nexbyte does not host or distribute content and does not
 circumvent DRM.
 
 ## License
+
 Copyright (C) 2026 pabitra-senpai. Nexbyte is free software under the
 [GNU General Public License v3.0](LICENSE) (or, at your option, any later version).
 You may use, study, change and share it, as long as your changes are shared under the same license.
