@@ -2,40 +2,44 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-ThemeData buildDarkTheme() {
-  const scheme = ColorScheme.dark(
-    primary: AppColors.lime,
-    onPrimary: AppColors.onLime,
-    surface: AppColors.bg,
-    onSurface: AppColors.text,
-    error: AppColors.error,
-    outline: AppColors.border,
+/// Material theme for one palette. Widgets that use AppColors / AppText directly read the
+/// active palette; this covers what Material draws itself (switches, snackbars, selection).
+ThemeData buildTheme(AppPalette p) {
+  final isDark = p.brightness == Brightness.dark;
+  final base = isDark ? const ColorScheme.dark() : const ColorScheme.light();
+  final scheme = base.copyWith(
+    primary: p.lime,
+    onPrimary: p.onLime,
+    surface: p.bg,
+    onSurface: p.text,
+    error: p.error,
+    outline: p.border,
   );
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: p.brightness,
     fontFamily: 'Manrope',
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.transparent, // the animated backdrop (see app.dart) shows through
     splashFactory: InkRipple.splashFactory,
-    dividerColor: AppColors.border,
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: AppColors.lime,
-      selectionHandleColor: AppColors.lime,
+    dividerColor: p.border,
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: p.lime,
+      selectionHandleColor: p.lime,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.muted,
+        (s) => s.contains(WidgetState.selected) ? p.lime : p.muted,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? const Color(0x4DC6FF3D) : AppColors.surface,
+        (s) => s.contains(WidgetState.selected) ? p.limeTrack : p.surface,
       ),
-      trackOutlineColor: WidgetStateProperty.all(AppColors.border),
+      trackOutlineColor: WidgetStateProperty.all(p.border),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.surface,
-      contentTextStyle: const TextStyle(color: AppColors.text, fontFamily: 'Manrope'),
+      backgroundColor: p.surface,
+      contentTextStyle: TextStyle(color: p.text, fontFamily: 'Manrope'),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),

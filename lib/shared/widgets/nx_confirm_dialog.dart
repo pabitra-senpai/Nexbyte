@@ -22,7 +22,7 @@ Future<bool> showNxConfirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(cancelLabel, style: const TextStyle(color: AppColors.muted)),
+          child: Text(cancelLabel, style: TextStyle(color: AppColors.muted)),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),

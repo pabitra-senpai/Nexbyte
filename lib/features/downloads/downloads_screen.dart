@@ -34,7 +34,7 @@ class DownloadsScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(child: Text('Downloads', style: AppText.title)),
+              Expanded(child: Text('Downloads', style: AppText.title)),
               if (done.isNotEmpty)
                 TextButton(
                   onPressed: () => ref.read(downloadsProvider.notifier).clearFinished(),
@@ -231,7 +231,7 @@ class _TaskRow extends ConsumerWidget {
             duration: const Duration(milliseconds: 500),
             curve: Curves.elasticOut,
             builder: (context, v, child) => Transform.scale(scale: v, child: child),
-            child: const Icon(Icons.check_rounded, color: AppColors.lime),
+            child: Icon(Icons.check_rounded, color: AppColors.lime),
           ),
         );
         sub = 'Saved · Tap to open';
@@ -260,7 +260,7 @@ class _TaskRow extends ConsumerWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+          border: isLast ? null : Border(bottom: BorderSide(color: AppColors.border)),
         ),
         padding: EdgeInsets.fromLTRB(14, 12, actions.isEmpty ? 14 : 4, 12),
         child: Row(
@@ -295,12 +295,14 @@ class _TaskRow extends ConsumerWidget {
 }
 
 class _IconAction extends StatelessWidget {
-  const _IconAction({required this.icon, required this.tooltip, required this.onPressed, this.color = AppColors.muted});
+  const _IconAction({required this.icon, required this.tooltip, required this.onPressed, this.color});
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
-  final Color color;
+
+  /// Defaults to the muted theme color.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -308,7 +310,7 @@ class _IconAction extends StatelessWidget {
       tooltip: tooltip,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       padding: EdgeInsets.zero,
-      icon: Icon(icon, color: color),
+      icon: Icon(icon, color: color ?? AppColors.muted),
       onPressed: onPressed,
     );
   }

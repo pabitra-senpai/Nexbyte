@@ -63,15 +63,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                 const Spacer(),
                 const NxBrandMark(size: 64),
                 const SizedBox(height: 24),
-                const Text('Before you start', style: AppText.title),
+                Text('Before you start', style: AppText.title),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Download only content you own or have permission to download. '
                   'You are responsible for how you use Nexbyte.',
                   style: AppText.body,
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Nexbyte does not host any content and does not collect your data. '
                   'Links are processed on your phone.',
                   style: AppText.meta,

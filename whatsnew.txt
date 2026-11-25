@@ -8,3 +8,4 @@
 - Improved: Leftover temporary files from interrupted downloads are now cleaned up automatically
 - Improved: A download that stops responding now fails after a while, so you can retry, instead of showing "downloading" forever
 - New: "Auto-update engine" switch in Settings, and "Check engine version" shows the last result
+- New: Light theme, and a Theme setting (System default, Light or Dark)

@@ -11,7 +11,7 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
-    barrierColor: const Color(0xB8000000),
+    barrierColor: AppColors.scrim,
     transitionDuration: const Duration(milliseconds: 240),
     pageBuilder: (ctx, _, __) => SafeArea(
       child: Center(
@@ -24,7 +24,7 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.border),
               ),
               child: SingleChildScrollView(child: builder(ctx)),
             ),

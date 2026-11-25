@@ -35,7 +35,7 @@ class NxRadioRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            border: showDivider ? const Border(bottom: BorderSide(color: AppColors.border)) : null,
+            border: showDivider ? Border(bottom: BorderSide(color: AppColors.border)) : null,
           ),
           child: Row(
             children: [

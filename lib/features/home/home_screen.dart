@@ -21,10 +21,6 @@ import '../library/library_provider.dart';
 /// Turn the Supported row's auto-scroll off (tests set this to false so pumpAndSettle can finish).
 bool kSupportedAutoScroll = true;
 
-/// Soft lime tint used for "ready / active" accents (12% and 20% lime).
-const _limeTint = Color(0x1FC6FF3D);
-const _limeTintBorder = Color(0x33C6FF3D);
-
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -94,7 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               const NxBrandMark(size: 32),
               const SizedBox(width: 10),
-              const Expanded(child: Text(AppConfig.appName, style: AppText.appName)),
+              Expanded(child: Text(AppConfig.appName, style: AppText.appName)),
               if (activeCount > 0) _ActivePill(count: activeCount, onTap: () => context.go('/downloads')),
             ],
           ),
@@ -132,12 +128,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             style: AppText.body,
                             onChanged: (_) => setState(() {}),
                             onSubmitted: (_) => _fetch(),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'Paste share link here',
                               hintStyle: AppText.meta,
                               border: InputBorder.none,
                               isDense: true,
-                              contentPadding: EdgeInsets.symmetric(vertical: 14),
+                              contentPadding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                           ),
                         ),
@@ -147,7 +143,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           tooltip: 'Clear',
                           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                           onPressed: _clear,
-                          icon: const Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                          icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
                         ),
                     ],
                   ),
@@ -172,16 +168,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: soon ? AppColors.surface : const Color(0x14FFC45A),
+                        color: soon ? AppColors.surface : AppColors.warnSoft,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: soon ? AppColors.border : const Color(0x33FFC45A)),
+                        border: Border.all(color: soon ? AppColors.border : AppColors.warnBorder),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
                             size: 18,
-                            color: soon ? AppColors.muted : const Color(0xFFFFC45A),
+                            color: soon ? AppColors.muted : AppColors.warn,
                           ),
                           const SizedBox(width: 10),
                           Expanded(child: Text(hint, style: AppText.metaSmall)),
@@ -191,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
           ),
           const SizedBox(height: 26),
-          const Text('SUPPORTED', style: AppText.sectionLabel),
+          Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
           _SupportedRow(handlers: platformRegistry.handlers),
           // Until there is something in Recent, show a short guide instead.
@@ -215,7 +211,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       const SizedBox(height: 14),
                       Row(
                         children: [
-                          const Expanded(child: Text('RECENT', style: AppText.sectionLabel)),
+                          Expanded(child: Text('RECENT', style: AppText.sectionLabel)),
                           TextButton(
                             onPressed: () => context.go('/library'),
                             style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
@@ -262,7 +258,7 @@ class _HowItWorks extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 22),
-        const Text('HOW IT WORKS', style: AppText.sectionLabel),
+        Text('HOW IT WORKS', style: AppText.sectionLabel),
         const SizedBox(height: 12),
         NxCard(
           child: Column(
@@ -271,14 +267,14 @@ class _HowItWorks extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   decoration: BoxDecoration(
-                    border: i == _steps.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+                    border: i == _steps.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.border)),
                   ),
                   child: Row(
                     children: [
                       Container(
                         width: 36,
                         height: 36,
-                        decoration: BoxDecoration(color: _limeTint, borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(10)),
                         child: Icon(_steps[i].$1, size: 20, color: AppColors.lime),
                       ),
                       const SizedBox(width: 12),
@@ -299,8 +295,8 @@ class _HowItWorks extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             'Tip: YouTube playlists and channels work too. Choose Video or Audio once and pick the videos you want.',
             style: AppText.metaSmall,
@@ -329,14 +325,14 @@ class _ActivePill extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: _limeTint,
+            color: AppColors.limeSoft,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _limeTintBorder),
+            border: Border.all(color: AppColors.limeBorder),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.download_rounded, size: 16, color: AppColors.lime),
+              Icon(Icons.download_rounded, size: 16, color: AppColors.lime),
               const SizedBox(width: 6),
               Text('$count active', style: AppText.chip.copyWith(color: AppColors.lime)),
             ],
@@ -496,7 +492,7 @@ class _SiteCard extends StatelessWidget {
             height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? _limeTint : AppColors.bg,
+              color: on ? AppColors.limeSoft : AppColors.bg,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Opacity(
@@ -557,7 +553,7 @@ class _RecentRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+          border: isLast ? null : Border(bottom: BorderSide(color: AppColors.border)),
         ),
         child: Row(
           children: [

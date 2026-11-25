@@ -56,7 +56,7 @@ class UpdateGate extends StatelessWidget {
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutCubic,
           builder: (context, v, child) => Opacity(opacity: v, child: child),
-          child: const ModalBarrier(dismissible: false, color: Color(0xB8000000)),
+          child: ModalBarrier(dismissible: false, color: AppColors.scrim),
         ),
         SafeArea(
           child: Center(
@@ -77,7 +77,7 @@ class UpdateGate extends StatelessWidget {
                     clipBehavior: Clip.antiAlias,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
-                      side: const BorderSide(color: AppColors.border),
+                      side: BorderSide(color: AppColors.border),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -90,7 +90,7 @@ class UpdateGate extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text("WHAT'S NEW", style: AppText.sectionLabel),
+                              Text("WHAT'S NEW", style: AppText.sectionLabel),
                               const SizedBox(height: 12),
                               Flexible(
                                 child: ConstrainedBox(
@@ -114,7 +114,7 @@ class UpdateGate extends StatelessWidget {
                               if (downloading) ...[
                                 Row(
                                   children: [
-                                    const Text('Downloading…', style: AppText.metaSmall),
+                                    Text('Downloading…', style: AppText.metaSmall),
                                     const Spacer(),
                                     Text(
                                       '$percent%',
@@ -137,7 +137,7 @@ class UpdateGate extends StatelessWidget {
                                       foregroundColor: AppColors.muted,
                                       minimumSize: const Size(44, 44),
                                     ),
-                                    child: const Text('Later', style: AppText.meta),
+                                    child: Text('Later', style: AppText.meta),
                                   ),
                                 ],
                               ],
@@ -183,7 +183,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.rocket_launch_rounded, color: AppColors.onLime, size: 26),
+              Icon(Icons.rocket_launch_rounded, color: AppColors.onLime, size: 26),
             ],
           ),
           const SizedBox(height: 14),
@@ -214,8 +214,8 @@ class _Item extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
             child: Icon(Icons.check_rounded, color: AppColors.lime, size: 18),
           ),
           const SizedBox(width: 10),

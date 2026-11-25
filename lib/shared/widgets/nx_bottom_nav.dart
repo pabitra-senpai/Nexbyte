@@ -44,7 +44,7 @@ class NxBottomNav extends StatelessWidget {
                     height: 30,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0x33C6FF3D),
+                        color: AppColors.limeBorder,
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),

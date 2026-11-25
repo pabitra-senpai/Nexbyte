@@ -39,7 +39,7 @@ class FormatScreen extends ConsumerWidget {
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   const SizedBox(width: 4),
-                  const Text('Download', style: AppText.appName),
+                  Text('Download', style: AppText.appName),
                 ],
               ),
             ),
@@ -226,7 +226,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                 const SizedBox(height: 16),
               ],
               if (kind == MediaKind.image) ...[
-                const Text('SELECT IMAGES', style: AppText.sectionLabel),
+                Text('SELECT IMAGES', style: AppText.sectionLabel),
                 const SizedBox(height: 10),
                 if (info.images.length == 1)
                   // One picture (e.g. a YouTube thumbnail): show it whole, not cropped into a square.
@@ -283,12 +283,12 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Subtitles', style: AppText.body),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text('English and Bengali, saved inside the video', style: AppText.metaSmall),
                           ],
                         ),
@@ -326,7 +326,7 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = info.thumbnailUrl;
-    const fallback = Center(child: Icon(Icons.image_outlined, color: AppColors.muted, size: 40));
+    final fallback = Center(child: Icon(Icons.image_outlined, color: AppColors.muted, size: 40));
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: Stack(
@@ -342,7 +342,7 @@ class _Preview extends StatelessWidget {
                   width: 56,
                   height: 56,
                   decoration: const BoxDecoration(color: Color(0xCC090C10), shape: BoxShape.circle),
-                  child: const Icon(Icons.play_arrow_rounded, color: AppColors.lime, size: 32),
+                  child: const Icon(Icons.play_arrow_rounded, color: AppColors.limeBright, size: 32),
                 ),
               ),
             if (showPlay && info.duration != null)
@@ -354,7 +354,7 @@ class _Preview extends StatelessWidget {
                   decoration: BoxDecoration(color: const Color(0xCC090C10), borderRadius: BorderRadius.circular(8)),
                   child: Text(
                     formatDuration(info.duration!),
-                    style: AppText.chip.copyWith(fontWeight: FontWeight.w600, color: AppColors.text),
+                    style: AppText.chip.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPhoto),
                   ),
                 ),
               ),
@@ -402,7 +402,7 @@ class _ImageTile extends StatelessWidget {
                 url,
                 fit: fit,
                 gaplessPlayback: true,
-                errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined, color: AppColors.muted)),
+                errorBuilder: (_, __, ___) => Center(child: Icon(Icons.image_outlined, color: AppColors.muted)),
               ),
               if (selected)
                 Positioned(
@@ -411,8 +411,8 @@ class _ImageTile extends StatelessWidget {
                   child: Container(
                     width: 24,
                     height: 24,
-                    decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 16, color: AppColors.onLime),
+                    decoration: BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
+                    child: Icon(Icons.check_rounded, size: 16, color: AppColors.onLime),
                   ),
                 ),
             ],
@@ -469,17 +469,17 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
                           gradient: LinearGradient(
                             begin: Alignment(-2 + 4 * t, 0),
                             end: Alignment(-1 + 4 * t, 0),
-                            colors: const [AppColors.bg, Color(0xFF1B2330), AppColors.bg],
+                            colors: [AppColors.bg, AppColors.skeleton, AppColors.bg],
                           ),
                         ),
                         child: child,
                       );
                     },
-                    child: const Center(child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3)),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3)),
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text('Getting your file info', style: AppText.bodyStrong),
+                Text('Getting your file info', style: AppText.bodyStrong),
               ],
             ),
           ),
@@ -514,12 +514,12 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget icon = switch (state) {
-      _StepState.done => const Icon(Icons.check_rounded, color: AppColors.lime, size: 20),
-      _StepState.active => const Padding(
-          padding: EdgeInsets.all(3),
+      _StepState.done => Icon(Icons.check_rounded, color: AppColors.lime, size: 20),
+      _StepState.active => Padding(
+          padding: const EdgeInsets.all(3),
           child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 2),
         ),
-      _StepState.pending => const Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 20),
+      _StepState.pending => Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 20),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -562,7 +562,7 @@ class _ErrorView extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.error_outline_rounded, color: AppColors.error),
+                  Icon(Icons.error_outline_rounded, color: AppColors.error),
                   const SizedBox(width: 8),
                   Expanded(child: Text(message, style: AppText.bodyStrong)),
                 ],
@@ -757,7 +757,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
               const SizedBox(height: 20),
               Row(
                 children: [
-                  const Expanded(child: Text('VIDEOS', style: AppText.sectionLabel)),
+                  Expanded(child: Text('VIDEOS', style: AppText.sectionLabel)),
                   TextButton(
                     onPressed: () => setState(() {
                       if (all) {
@@ -852,7 +852,7 @@ class _PlaylistRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+            border: isLast ? null : Border(bottom: BorderSide(color: AppColors.border)),
           ),
           child: Row(
             children: [
@@ -860,8 +860,8 @@ class _PlaylistRow extends StatelessWidget {
                 width: 22,
                 height: 22,
                 child: selected
-                    ? const Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 22)
-                    : const Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 22),
+                    ? Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 22)
+                    : Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(

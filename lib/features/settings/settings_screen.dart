@@ -78,7 +78,7 @@ class SettingsScreen extends ConsumerWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: const Color(0x1FC6FF3D), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(14)),
                 child: const Center(child: NxBrandMark(size: 28)),
               ),
               const SizedBox(width: 12),
@@ -86,7 +86,7 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(AppConfig.appName, style: AppText.bodyStrong),
+                    Text(AppConfig.appName, style: AppText.bodyStrong),
                     const SizedBox(height: 2),
                     Text('Version $version', style: AppText.metaSmall),
                   ],
@@ -156,6 +156,21 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             children: [
               _Row(
+                icon: Icons.brightness_6_rounded,
+                title: 'Theme',
+                subtitle: 'Follow the phone, or always light or dark',
+                value: _themeLabel(s.themeMode),
+                onTap: () async {
+                  final v = await showChoiceSheet<String>(
+                    context,
+                    title: 'Theme',
+                    selected: s.themeMode,
+                    options: const [('System default', 'system'), ('Light', 'light'), ('Dark', 'dark')],
+                  );
+                  if (v != null) n.setThemeMode(v);
+                },
+              ),
+              _Row(
                 icon: Icons.memory_rounded,
                 title: 'Check engine version',
                 subtitle: _engineStatus(engineUpdate),
@@ -209,6 +224,12 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+String _themeLabel(String mode) => switch (mode) {
+      'system' => 'System',
+      'light' => 'Light',
+      _ => 'Dark',
+    };
 
 /// Second line of the engine row: result of the last check and when it happened.
 String _engineStatus(EngineUpdateState e) {
@@ -267,7 +288,7 @@ class _StatusChip extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: good ? const Color(0x1FC6FF3D) : AppColors.bg,
+                color: good ? AppColors.limeSoft : AppColors.bg,
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: good ? const Color(0x00000000) : AppColors.border),
               ),
@@ -314,7 +335,7 @@ class _Row extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 64),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        border: divider ? const Border(bottom: BorderSide(color: AppColors.border)) : null,
+        border: divider ? Border(bottom: BorderSide(color: AppColors.border)) : null,
       ),
       child: Row(
         children: [
@@ -347,7 +368,7 @@ class _Row extends StatelessWidget {
           if (trailing != null) trailing!,
           if (onTap != null) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.radioOff, size: 20),
+            Icon(Icons.chevron_right_rounded, color: AppColors.radioOff, size: 20),
           ],
         ],
       ),

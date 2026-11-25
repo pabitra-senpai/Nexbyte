@@ -86,10 +86,10 @@ class _NxSplashState extends State<NxSplash> with SingleTickerProviderStateMixin
                               child: Container(
                                 width: 240,
                                 height: 240,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: RadialGradient(
-                                    colors: [Color(0x40C6FF3D), Color(0x00C6FF3D)],
+                                    colors: [AppColors.lime.withAlpha(0x40), AppColors.lime.withAlpha(0)],
                                   ),
                                 ),
                               ),

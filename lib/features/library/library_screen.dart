@@ -43,7 +43,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              const Icon(Icons.search_rounded, color: AppColors.muted),
+              Icon(Icons.search_rounded, color: AppColors.muted),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
@@ -52,11 +52,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   child: TextField(
                     style: AppText.body,
                     onChanged: (v) => setState(() => _query = v),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Search saved files',
                       hintStyle: AppText.meta,
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),
@@ -195,7 +195,7 @@ class _LibraryRow extends ConsumerWidget {
               IconButton(
                 tooltip: 'More',
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                icon: const Icon(Icons.more_vert_rounded, color: AppColors.muted),
+                icon: Icon(Icons.more_vert_rounded, color: AppColors.muted),
                 onPressed: () => _showActions(context, ref),
               ),
             ],

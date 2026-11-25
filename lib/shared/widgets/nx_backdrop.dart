@@ -80,14 +80,18 @@ class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _BackdropPainter(_phase), size: Size.infinite);
+    return CustomPaint(painter: _BackdropPainter(_phase, AppColors.brightness), size: Size.infinite);
   }
 }
 
 class _BackdropPainter extends CustomPainter {
-  _BackdropPainter(this.phase) : super(repaint: phase);
+  _BackdropPainter(this.phase, this.brightness) : super(repaint: phase);
 
   final ValueNotifier<double> phase;
+
+  /// Only here so the background is repainted when the theme changes (it also holds still
+  /// when animations are off).
+  final Brightness brightness;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -96,11 +100,12 @@ class _BackdropPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final r = math.max(w, h);
+    final glow = AppColors.glow;
 
-    _glow(canvas, size, Offset(w * (0.92 + 0.10 * math.sin(t)), h * (0.06 + 0.05 * math.cos(t))), r * 0.75, const Color(0x4AC6FF3D));
-    _glow(canvas, size, Offset(w * (0.08 + 0.12 * math.cos(t)), h * (0.96 + 0.04 * math.sin(t))), r * 0.80, const Color(0x422DD4BF));
-    _glow(canvas, size, Offset(w * (0.50 + 0.30 * math.sin(2 * t + 1)), h * (0.50 + 0.18 * math.cos(t + 2))), r * 0.55, const Color(0x14C6FF3D));
-    _glow(canvas, size, Offset(w * (0.80 + 0.10 * math.cos(t + 1)), h * (0.58 + 0.10 * math.sin(t + 2))), r * 0.50, const Color(0x308B5CF6));
+    _glow(canvas, size, Offset(w * (0.92 + 0.10 * math.sin(t)), h * (0.06 + 0.05 * math.cos(t))), r * 0.75, glow[0]);
+    _glow(canvas, size, Offset(w * (0.08 + 0.12 * math.cos(t)), h * (0.96 + 0.04 * math.sin(t))), r * 0.80, glow[1]);
+    _glow(canvas, size, Offset(w * (0.50 + 0.30 * math.sin(2 * t + 1)), h * (0.50 + 0.18 * math.cos(t + 2))), r * 0.55, glow[2]);
+    _glow(canvas, size, Offset(w * (0.80 + 0.10 * math.cos(t + 1)), h * (0.58 + 0.10 * math.sin(t + 2))), r * 0.50, glow[3]);
   }
 
   void _glow(Canvas canvas, Size size, Offset center, double radius, Color color) {
@@ -111,5 +116,5 @@ class _BackdropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BackdropPainter old) => old.phase != phase;
+  bool shouldRepaint(_BackdropPainter old) => old.phase != phase || old.brightness != brightness;
 }
