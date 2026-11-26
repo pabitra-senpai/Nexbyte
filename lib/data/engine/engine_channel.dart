@@ -183,6 +183,12 @@ class EngineChannel {
   Future<void> openFile(String uri, String mime) => _call<void>('openFile', {'uri': uri, 'mime': mime});
   Future<void> shareFile(String uri, String mime) => _call<void>('shareFile', {'uri': uri, 'mime': mime});
 
+  /// Shares several files in one go (Android "send multiple").
+  Future<void> shareFiles(List<({String uri, String mime})> files) => _call<void>('shareFiles', {
+        'uris': [for (final f in files) f.uri],
+        'mimes': [for (final f in files) f.mime],
+      });
+
   Future<bool> deleteFile(String uri, String path) async =>
       (await _call<bool>('deleteFile', {'uri': uri, 'path': path})) ?? false;
 

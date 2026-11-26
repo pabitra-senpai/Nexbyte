@@ -70,7 +70,8 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 **Queue and library**
 - Pause, resume, cancel (with Undo) and retry, or retry all failed at once
 - Downloads continue in the background with a notification, even after you leave the app
-- Built-in library with search, filters, open, share and delete
+- Built-in library with search, filters, sorting, open, share and delete
+- Select several files to share or delete together, and see how much space each type uses
 - Settings for default quality, number of simultaneous downloads and Wi-Fi only
 
 **Updates**

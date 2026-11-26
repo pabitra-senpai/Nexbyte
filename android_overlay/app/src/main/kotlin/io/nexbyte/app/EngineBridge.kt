@@ -3,6 +3,7 @@ package io.nexbyte.app
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -305,6 +306,14 @@ object EngineBridge {
                 i += 1
             }
         }
+    }
+
+    /** One type for the whole share: the exact type if all agree, else "video/*" style, else any. */
+    private fun commonMime(mimes: List<String>): String {
+        val distinct = mimes.filter { it.isNotEmpty() }.distinct()
+        if (distinct.size == 1) return distinct[0]
+        val majors = distinct.map { it.substringBefore('/') }.distinct()
+        return if (majors.size == 1) majors[0] + "/*" else "*/*"
     }
 
     private fun mimeFor(ext: String): String = when (ext.lowercase()) {
@@ -662,6 +671,29 @@ object EngineBridge {
                     result.success(null)
                 } catch (e: Exception) {
                     result.error("SHARE", "Could not share this file", null)
+                }
+            }
+
+            "shareFiles" -> {
+                val uris = ArrayList<Uri>((call.argument<List<String>>("uris") ?: emptyList()).map { Uri.parse(it) })
+                val mimes = call.argument<List<String>>("mimes") ?: emptyList()
+                if (uris.isEmpty()) {
+                    result.success(null)
+                } else {
+                    try {
+                        val send = Intent(Intent.ACTION_SEND_MULTIPLE)
+                            .setType(commonMime(mimes))
+                            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        // The clip carries the read permission for every file.
+                        val clip = ClipData.newRawUri("", uris[0])
+                        for (u in uris.drop(1)) clip.addItem(ClipData.Item(u))
+                        send.clipData = clip
+                        activity.startActivity(Intent.createChooser(send, "Share"))
+                        result.success(null)
+                    } catch (e: Exception) {
+                        result.error("SHARE", "Could not share these files", null)
+                    }
                 }
             }
 

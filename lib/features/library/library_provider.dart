@@ -7,6 +7,92 @@ import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../data/repositories/prefs.dart';
 
+/// How the Library list is ordered. [newest] keeps the list's own order (newest saved first).
+enum LibrarySort { newest, oldest, title, size, kind }
+
+String librarySortLabel(LibrarySort s) => switch (s) {
+      LibrarySort.newest => 'Newest',
+      LibrarySort.oldest => 'Oldest',
+      LibrarySort.title => 'Title A-Z',
+      LibrarySort.size => 'Size (largest)',
+      LibrarySort.kind => 'Type',
+    };
+
+/// Returns a sorted copy. Ties are broken by the list's own order, so the result is stable.
+List<LibraryItem> sortLibrary(List<LibraryItem> items, LibrarySort sort) {
+  final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
+  int byOrder((int, LibraryItem) a, (int, LibraryItem) b) => a.$1.compareTo(b.$1);
+  switch (sort) {
+    case LibrarySort.newest:
+      break;
+    case LibrarySort.oldest:
+      indexed.sort((a, b) => byOrder(b, a));
+    case LibrarySort.title:
+      indexed.sort((a, b) {
+        final c = a.$2.title.toLowerCase().compareTo(b.$2.title.toLowerCase());
+        return c != 0 ? c : byOrder(a, b);
+      });
+    case LibrarySort.size:
+      // Files with an unknown size go last.
+      indexed.sort((a, b) {
+        final c = (b.$2.sizeBytes ?? -1).compareTo(a.$2.sizeBytes ?? -1);
+        return c != 0 ? c : byOrder(a, b);
+      });
+    case LibrarySort.kind:
+      indexed.sort((a, b) {
+        final c = a.$2.kind.index.compareTo(b.$2.kind.index);
+        return c != 0 ? c : byOrder(a, b);
+      });
+  }
+  return [for (final e in indexed) e.$2];
+}
+
+/// What the saved files add up to. Missing files take no space, so they are only counted.
+class LibraryStats {
+  const LibraryStats({
+    required this.totalBytes,
+    required this.bytes,
+    required this.counts,
+    required this.missing,
+    required this.unknownSize,
+  });
+
+  final int totalBytes;
+  final Map<MediaKind, int> bytes;
+  final Map<MediaKind, int> counts;
+  final int missing;
+
+  /// Files that exist but have no recorded size (not part of the totals).
+  final int unknownSize;
+}
+
+LibraryStats libraryStats(List<LibraryItem> items) {
+  final bytes = {for (final k in MediaKind.values) k: 0};
+  final counts = {for (final k in MediaKind.values) k: 0};
+  var missing = 0;
+  var unknown = 0;
+  for (final i in items) {
+    if (i.missing) {
+      missing++;
+      continue;
+    }
+    counts[i.kind] = counts[i.kind]! + 1;
+    final b = i.sizeBytes;
+    if (b == null) {
+      unknown++;
+    } else {
+      bytes[i.kind] = bytes[i.kind]! + b;
+    }
+  }
+  return LibraryStats(
+    totalBytes: bytes.values.fold(0, (a, b) => a + b),
+    bytes: bytes,
+    counts: counts,
+    missing: missing,
+    unknownSize: unknown,
+  );
+}
+
 class LibraryNotifier extends Notifier<List<LibraryItem>> {
   static const _key = 'library_v1';
 
@@ -79,6 +165,38 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
     _save();
   }
 
+  /// Deletes several files at once. Each one gets the same undo window as a single delete.
+  void deleteMany(List<LibraryItem> items) {
+    for (final item in items) {
+      delete(item);
+    }
+  }
+
+  /// Brings back files deleted a moment ago (undo for [deleteMany]). Returns how many came back.
+  int undoDeleteMany(List<String> ids) {
+    var restored = 0;
+    // Newest deletion first, so every item returns to its own place in the list.
+    for (final id in ids.reversed) {
+      if (undoDelete(id)) restored++;
+    }
+    return restored;
+  }
+
+  /// Removes records only, for example of files that no longer exist. Files stay untouched.
+  void removeRecords(Iterable<String> ids) {
+    final gone = ids.toSet();
+    if (gone.isEmpty) return;
+    state = [for (final i in state) if (!gone.contains(i.id)) i];
+    _save();
+  }
+
+  /// Removes the records of every file that is missing. Returns how many were removed.
+  int removeMissing() {
+    final ids = [for (final i in state) if (i.missing) i.id];
+    removeRecords(ids);
+    return ids.length;
+  }
+
   /// Removes records only. Files stay on the phone.
   void clear() {
     state = const [];
@@ -114,3 +232,21 @@ class _PendingDelete {
 }
 
 final libraryProvider = NotifierProvider<LibraryNotifier, List<LibraryItem>>(LibraryNotifier.new);
+
+/// The chosen sort order, remembered between launches.
+class LibrarySortNotifier extends Notifier<LibrarySort> {
+  static const _key = 'library_sort';
+
+  @override
+  LibrarySort build() {
+    final name = ref.read(sharedPrefsProvider).getString(_key);
+    return LibrarySort.values.firstWhere((v) => v.name == name, orElse: () => LibrarySort.newest);
+  }
+
+  void set(LibrarySort v) {
+    state = v;
+    ref.read(sharedPrefsProvider).setString(_key, v.name);
+  }
+}
+
+final librarySortProvider = NotifierProvider<LibrarySortNotifier, LibrarySort>(LibrarySortNotifier.new);

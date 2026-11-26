@@ -6,6 +6,15 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.96](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.96) - 2026-11-26
+
+- New: Sort the Library by newest, oldest, title, size or type
+- New: Long-press a file to select several, then share or delete them together (with Undo)
+- New: Storage overview - total space and space per Video / Audio / Image
+- Improved: Missing files are dimmed and marked, and can be removed from the list with one tap
+
+---
+
 ## [1.1.95](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.95) - 2026-11-26
 
 - New: Optional login cookies (Settings > Advanced) - import a cookies.txt from your own account so age-restricted and login-only links can work
