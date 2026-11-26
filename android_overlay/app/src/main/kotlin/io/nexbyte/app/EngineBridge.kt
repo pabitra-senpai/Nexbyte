@@ -88,6 +88,8 @@ object EngineBridge {
     fun attach(activity: Activity, messenger: BinaryMessenger) {
         appContext = activity.applicationContext
         Notifier.ensureChannels(appContext)
+        // Opening the app counts as seeing the "completed" notification.
+        Notifier.clearDone(appContext)
 
         MethodChannel(messenger, "nexbyte/engine").setMethodCallHandler { call, result ->
             try {
@@ -127,6 +129,46 @@ object EngineBridge {
             } catch (_: Throwable) {
             }
         }
+    }
+
+    /**
+     * A button of the progress notification was tapped ([action]: "pauseAll" or "cancelAll").
+     *
+     * - App screen alive (Dart is listening): the action goes through the progress event channel
+     *   and the app pauses/cancels its tasks, so the list on screen stays correct.
+     * - App screen gone (swiped from recents, downloads still running): nothing in Dart can react,
+     *   so the downloads are stopped here and the same action is handed to the app the next time
+     *   it opens (see "takePendingAction").
+     */
+    fun onNotificationAction(ctx: Context, action: String) {
+        if (!::appContext.isInitialized) appContext = ctx
+        if (sink != null) {
+            emit(mapOf("type" to "action", "action" to action))
+            return
+        }
+        val ids = runs.keys.toList()
+        cancelAll() // keeps partial files, so a paused download can continue later
+        if (action == "cancelAll") pool.execute { ids.forEach { cleanTemp(it) } }
+        val prefs = appContext.getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
+        // "cancel" wins over an earlier "pause" that the app has not picked up yet.
+        val keepCancel = prefs.getString("action", null) == "cancelAll"
+        val pendingIds = (prefs.getString("ids", "")?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()) + ids
+        prefs.edit()
+            .putString("action", if (keepCancel) "cancelAll" else action)
+            .putString("ids", pendingIds.distinct().joinToString(","))
+            .apply()
+        DownloadService.stop(appContext)
+    }
+
+    private const val PENDING_PREFS = "nexbyte_pending_action"
+
+    /** The action a notification button asked for while the app screen was closed (and clears it). */
+    private fun takePendingAction(): Map<String, Any?>? {
+        val prefs = appContext.getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
+        val action = prefs.getString("action", null) ?: return null
+        val ids = prefs.getString("ids", "")?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()
+        prefs.edit().clear().apply()
+        return mapOf("action" to action, "ids" to ids)
     }
 
     // ---------------------------------------------------------------- helpers
@@ -379,6 +421,8 @@ object EngineBridge {
             }
 
             "runningTaskIds" -> result.success(runs.keys.toList())
+
+            "takePendingAction" -> result.success(takePendingAction())
 
             "setMaxDownloads" -> {
                 resizeDownloadPool(call.argument<Int>("count") ?: 2)

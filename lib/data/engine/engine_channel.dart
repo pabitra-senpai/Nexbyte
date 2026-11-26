@@ -100,6 +100,16 @@ class EngineChannel {
     return [for (final a in r ?? const []) a.toString()];
   }
 
+  /// The notification button ("pauseAll" / "cancelAll") that was tapped while the app screen was
+  /// closed, with the ids of the downloads that were running then. Clears it. null = none.
+  Future<({String action, List<String> ids})?> takePendingAction() async {
+    final r = await _call<Map>('takePendingAction');
+    if (r == null) return null;
+    final action = r['action']?.toString();
+    if (action == null || action.isEmpty) return null;
+    return (action: action, ids: [for (final a in (r['ids'] as List?) ?? const []) a.toString()]);
+  }
+
   /// Downloads that finished while the app was closed. Clears the native list.
   Future<List<Map<String, dynamic>>> drainCompleted() async {
     final r = await _call<List>('drainCompleted');

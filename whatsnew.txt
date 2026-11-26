@@ -1,6 +1,5 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- New: Big playlists and channels - "Load next 200 videos", search inside the list, and select a range by video number
-- New: Choose the quality of a single playlist video (formats are read when you ask)
-- New: Downloads shows one progress summary per playlist, with "Retry failed"
+- Improved: Finished downloads now make one notification that updates ("5 downloads complete") instead of one per file
+- New: "Pause all" and "Cancel all" buttons on the download notification, so you can control downloads without opening the app

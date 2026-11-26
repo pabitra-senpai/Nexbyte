@@ -69,6 +69,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       // go back to "downloading" instead of staying paused, and the notification
       // left over from a previous run is refreshed or cleared.
       await _reconcileWithEngine();
+      await _applyPendingNotificationAction();
       _syncService();
       _pump();
     });
@@ -95,6 +96,18 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       }
     }
     if (changed) state = list;
+  }
+
+  /// A notification button (Pause all / Cancel all) was tapped while the app screen was closed:
+  /// the native side stopped the downloads then, and the same action is applied to the list now,
+  /// before the queue starts again.
+  Future<void> _applyPendingNotificationAction() async {
+    try {
+      final pending = await _engine.takePendingAction();
+      if (pending != null) _applyNotificationAction(pending.action, alsoIds: pending.ids, announce: false);
+    } catch (_) {
+      // not running on Android, or the engine is not ready yet
+    }
   }
 
   /// Downloads that finished while the app was closed, reported by the native side
@@ -187,6 +200,64 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   }
 
   void retry(String id) => togglePause(id);
+
+  /// Pauses everything that is running or waiting. Partial files are kept, so "Resume" continues.
+  void pauseAll() {
+    final list = [...state];
+    var changed = false;
+    for (var i = 0; i < list.length; i++) {
+      final t = list[i];
+      if (t.status == DownloadStatus.downloading) {
+        _quiet(_engine.cancelDownload(t.id, deleteTemp: false));
+      } else if (t.status != DownloadStatus.queued) {
+        continue;
+      }
+      list[i] = t.copyWith(status: DownloadStatus.paused, clearInfo: true);
+      changed = true;
+    }
+    if (!changed) return;
+    state = list;
+    _persist();
+    _syncService();
+  }
+
+  /// Cancels everything that is running or waiting (and the downloads in [alsoIds]).
+  /// Same as canceling each one: the partial files stay for [undoWindow], so Undo can bring them back.
+  /// Returns the ids that were canceled.
+  List<String> cancelAll({Iterable<String> alsoIds = const []}) {
+    final extra = alsoIds.toSet();
+    final ids = [
+      for (final t in state)
+        if (t.status != DownloadStatus.completed &&
+            t.status != DownloadStatus.failed &&
+            (t.status == DownloadStatus.downloading || t.status == DownloadStatus.queued || extra.contains(t.id)))
+          t.id,
+    ];
+    if (ids.isEmpty) return const [];
+    // Pause first, so canceling one does not let the queue start the next one.
+    pauseAll();
+    return [for (final id in ids) if (cancel(id)) id];
+  }
+
+  /// A button of the progress notification was tapped ("pauseAll" or "cancelAll").
+  void _applyNotificationAction(String? action, {Iterable<String> alsoIds = const [], bool announce = true}) {
+    switch (action) {
+      case 'pauseAll':
+        pauseAll();
+        if (announce) showToast('Downloads paused');
+      case 'cancelAll':
+        final ids = cancelAll(alsoIds: alsoIds);
+        if (announce && ids.isNotEmpty) {
+          showUndoToast('Canceled ${ids.length} download${ids.length == 1 ? '' : 's'}', () {
+            var back = 0;
+            for (final id in ids) {
+              if (undoCancel(id)) back++;
+            }
+            if (back == 0) showToast('Too late to undo');
+          });
+        }
+    }
+  }
 
   /// Removes the download but keeps its partial files for [undoWindow],
   /// so [undoCancel] can bring it back and resume. Returns false if not found.
@@ -421,6 +492,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   // ---------- engine events ----------
 
   void _onEvent(Map<String, dynamic> e) {
+    // A button of the notification (no task id): "pauseAll" / "cancelAll".
+    if (e['type'] == 'action') {
+      _applyNotificationAction(e['action'] as String?);
+      return;
+    }
     final id = e['taskId'] as String?;
     if (id == null || !_isActive(id)) return; // late event for a paused/removed task
 

@@ -6,7 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.91](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.91) - 2026-11-26
+## [1.1.93](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.93) - 2026-11-26
+
+- Improved: Finished downloads now make one notification that updates ("5 downloads complete") instead of one per file
+- New: "Pause all" and "Cancel all" buttons on the download notification, so you can control downloads without opening the app
+
+---
+
+## [1.1.92](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.92) - 2026-11-26
 
 - New: Big playlists and channels - "Load next 200 videos", search inside the list, and select a range by video number
 - New: Choose the quality of a single playlist video (formats are read when you ask)
