@@ -1116,7 +1116,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime),
                             )
-                          : Text('Load next $kPlaylistLimit videos'),
+                          : const Text('Load next $kPlaylistLimit videos'),
                     ),
                   ),
                 ],
