@@ -11,7 +11,7 @@ import java.net.UnknownHostException
  * Turns a failure into a short, stable code that the Dart side maps to a message
  * (lib/data/engine/engine_errors.dart). The codes are the contract:
  *
- *   ig_private, ig_login, private, login_required, geo_blocked, unsupported,
+ *   ig_private, ig_login, fb_login, private, login_required, geo_blocked, unsupported,
  *   no_space, network, live, no_subtitles, unknown
  *
  * Java exception types and OS error numbers are used first (they never change).
@@ -35,6 +35,13 @@ object ErrorClassifier {
                 "login required", "restricted video", "locked behind the login",
             )
         ) return "ig_login"
+
+        val facebook = text.contains("facebook") || url?.lowercase()?.let { it.contains("facebook.") || it.contains("fb.watch") } == true
+        if (facebook && has(
+                "only available for registered users", "you must log in", "log in to continue",
+                "login required", "use --cookies", "use cookies",
+            )
+        ) return "fb_login"
 
         if (has(
                 "private video", "video is private", "video unavailable", "has been removed",

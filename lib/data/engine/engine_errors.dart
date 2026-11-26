@@ -17,6 +17,7 @@ class EngineException implements Exception {
 abstract final class ErrorCode {
   static const igPrivate = 'ig_private';
   static const igLogin = 'ig_login';
+  static const fbLogin = 'fb_login';
   static const private = 'private';
   static const loginRequired = 'login_required';
   static const geoBlocked = 'geo_blocked';
@@ -37,6 +38,7 @@ abstract final class ErrorCode {
 const Map<String, String> errorMessages = {
   ErrorCode.igPrivate: 'This Instagram post is private',
   ErrorCode.igLogin: 'Instagram needs a login for this link. Try again later or use a public post',
+  ErrorCode.fbLogin: 'Facebook needs a login for this video. Use a public video, or turn on login cookies in Settings',
   ErrorCode.private: 'Video is private or removed',
   ErrorCode.loginRequired: 'Age-restricted or login required',
   ErrorCode.geoBlocked: 'Not available in your country',

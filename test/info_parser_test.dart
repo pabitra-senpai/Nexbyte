@@ -106,6 +106,7 @@ void main() {
     expect(friendlyError(EngineException('no_space', 'x')), 'Not enough storage');
     expect(friendlyError(EngineException('unsupported', 'x')), 'Site not supported yet');
     expect(friendlyError(EngineException('ig_private', 'x')), 'This Instagram post is private');
+    expect(friendlyError(EngineException('fb_login', 'x')), errorMessages[ErrorCode.fbLogin]);
     // Raw yt-dlp wording no longer decides anything.
     expect(friendlyError(EngineException('ENGINE', 'ERROR: Private video. Sign in')), errorMessages[ErrorCode.unknown]);
     expect(friendlyError(EngineException('brand_new_code', 'x')), errorMessages[ErrorCode.unknown]);

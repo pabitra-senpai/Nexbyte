@@ -91,7 +91,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 |---|---|
 | YouTube (videos, Shorts, playlists, channels) | Supported |
 | Instagram (reels, videos, photos, carousels - public posts) | Supported |
-| Facebook | Coming soon |
+| Facebook (videos, Reels, Watch, fb.watch links - public videos) | Supported |
 | TikTok, X (Twitter), Reddit, Pinterest, Vimeo, Dailymotion, Twitch, SoundCloud, Threads, Snapchat, LinkedIn, Bilibili | Coming soon |
 
 New sites are added one at a time. See [Project layout](#project-layout) if you want to add one.
