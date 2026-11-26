@@ -189,7 +189,12 @@ object MediaStoreSaver {
     fun exists(ctx: Context, uri: String, path: String): Boolean {
         if (path.isNotEmpty()) return File(path).exists()
         return try {
-            ctx.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { true } ?: false
+            // A file deleted outside the app can leave a stale entry behind: no row, a failed open
+            // or an empty file all mean it is gone.
+            val u = Uri.parse(uri)
+            val hasRow = ctx.contentResolver.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+                ?.use { it.moveToFirst() } ?: false
+            hasRow && (ctx.contentResolver.openFileDescriptor(u, "r")?.use { it.statSize != 0L } ?: false)
         } catch (e: Exception) {
             false
         }

@@ -46,21 +46,4 @@ void main() {
     sortLibrary(list, LibrarySort.size);
     expect(ids(list), ['a', 'b', 'c', 'd']);
   });
-
-  test('stats add up per type and leave missing files out of the sizes', () {
-    final s = libraryStats([...list, item('e', 'gone', MediaKind.video, size: 5000, missing: true)]);
-    expect(s.bytes[MediaKind.video], 900);
-    expect(s.bytes[MediaKind.audio], 300);
-    expect(s.bytes[MediaKind.image], 50);
-    expect(s.totalBytes, 1250);
-    expect(s.counts[MediaKind.video], 2);
-    expect(s.missing, 1);
-    expect(s.unknownSize, 1);
-  });
-
-  test('empty library has empty stats', () {
-    final s = libraryStats(const []);
-    expect(s.totalBytes, 0);
-    expect(s.missing, 0);
-  });
 }

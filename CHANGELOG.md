@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.98](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.98) - 2026-11-26
+
+- Fixed: A file deleted from your phone now shows "File missing" in the Library right away (when you open the tab, return to the app, or tap it)
+- Removed: The "Storage used" card in the Library
+
+---
+
 ## [1.1.96](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.96) - 2026-11-26
 
 - New: Sort the Library by newest, oldest, title, size or type

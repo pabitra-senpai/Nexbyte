@@ -47,52 +47,6 @@ List<LibraryItem> sortLibrary(List<LibraryItem> items, LibrarySort sort) {
   return [for (final e in indexed) e.$2];
 }
 
-/// What the saved files add up to. Missing files take no space, so they are only counted.
-class LibraryStats {
-  const LibraryStats({
-    required this.totalBytes,
-    required this.bytes,
-    required this.counts,
-    required this.missing,
-    required this.unknownSize,
-  });
-
-  final int totalBytes;
-  final Map<MediaKind, int> bytes;
-  final Map<MediaKind, int> counts;
-  final int missing;
-
-  /// Files that exist but have no recorded size (not part of the totals).
-  final int unknownSize;
-}
-
-LibraryStats libraryStats(List<LibraryItem> items) {
-  final bytes = {for (final k in MediaKind.values) k: 0};
-  final counts = {for (final k in MediaKind.values) k: 0};
-  var missing = 0;
-  var unknown = 0;
-  for (final i in items) {
-    if (i.missing) {
-      missing++;
-      continue;
-    }
-    counts[i.kind] = counts[i.kind]! + 1;
-    final b = i.sizeBytes;
-    if (b == null) {
-      unknown++;
-    } else {
-      bytes[i.kind] = bytes[i.kind]! + b;
-    }
-  }
-  return LibraryStats(
-    totalBytes: bytes.values.fold(0, (a, b) => a + b),
-    bytes: bytes,
-    counts: counts,
-    missing: missing,
-    unknownSize: unknown,
-  );
-}
-
 class LibraryNotifier extends Notifier<List<LibraryItem>> {
   static const _key = 'library_v1';
 
@@ -203,6 +157,21 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
     _save();
   }
 
+  /// Checks one file right now. If it is gone, marks it missing and returns false.
+  /// Used before open / share, because the list is only re-checked when the tab opens.
+  Future<bool> ensureExists(LibraryItem item) async {
+    var exists = true;
+    try {
+      exists = await ref.read(engineProvider).fileExists(item.uri, item.path);
+    } catch (_) {}
+    if (!exists) _setMissing({item.id: true});
+    return exists;
+  }
+
+  void _setMissing(Map<String, bool> missing) {
+    state = [for (final i in state) missing.containsKey(i.id) ? i.copyWith(missing: missing[i.id]) : i];
+  }
+
   /// Marks items whose file was deleted outside the app.
   /// All files are checked at once: one slow check must not hold up the rest.
   Future<void> refreshExistence() async {
@@ -220,7 +189,7 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
     ]);
     final missing = {for (final (id, gone) in results) id: gone};
     // Apply to the current list (it may have changed while checking).
-    state = [for (final i in state) missing.containsKey(i.id) ? i.copyWith(missing: missing[i.id]) : i];
+    _setMissing(missing);
   }
 }
 

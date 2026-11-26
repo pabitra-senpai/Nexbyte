@@ -1,7 +1,5 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- New: Sort the Library by newest, oldest, title, size or type
-- New: Long-press a file to select several, then share or delete them together (with Undo)
-- New: Storage overview - total space and space per Video / Audio / Image
-- Improved: Missing files are dimmed and marked, and can be removed from the list with one tap
+- Fixed: A file deleted from your phone now shows "File missing" in the Library right away (when you open the tab, return to the app, or tap it)
+- Removed: The "Storage used" card in the Library

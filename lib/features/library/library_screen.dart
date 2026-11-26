@@ -21,7 +21,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindingObserver {
   String _query = '';
   MediaKind? _filter; // null = All
 
@@ -29,10 +29,39 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final Set<String> _selected = {};
   bool get _selecting => _selected.isNotEmpty;
 
+  bool _tabActive = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(libraryProvider.notifier).refreshExistence());
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The tab keeps its state while another tab is shown, so initState runs only once.
+  /// Check the files again whenever this tab becomes visible (its tickers switch on).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = TickerMode.of(context);
+    if (active && !_tabActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(libraryProvider.notifier).refreshExistence();
+      });
+    }
+    _tabActive = active;
+  }
+
+  /// Files may have been deleted in a file manager while the app was in the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.read(libraryProvider.notifier).refreshExistence();
   }
 
   void _toggle(String id) => setState(() {
@@ -55,7 +84,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Future<void> _shareSelected(List<LibraryItem> all) async {
-    final chosen = _chosen(all);
+    await ref.read(libraryProvider.notifier).refreshExistence();
+    if (!mounted) return;
+    final fresh = ref.read(libraryProvider);
+    final chosen = _chosen(fresh);
     final present = [for (final i in chosen) if (!i.missing) i];
     if (present.isEmpty) {
       showToast('These files are missing, so they cannot be shared');
@@ -105,11 +137,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     });
   }
 
-  void _removeMissing() {
-    final n = ref.read(libraryProvider.notifier).removeMissing();
-    if (n > 0) showToast(n == 1 ? 'Removed 1 missing file from the list' : 'Removed $n missing files from the list');
-  }
-
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(libraryProvider);
@@ -126,7 +153,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           .toList(),
       sort,
     );
-    final stats = libraryStats(all);
     final allVisibleSelected = items.isNotEmpty && items.every((i) => _selected.contains(i.id));
 
     return Stack(
@@ -171,10 +197,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            if (all.isNotEmpty) ...[
-              _StorageCard(stats: stats, onRemoveMissing: _removeMissing),
-              const SizedBox(height: 12),
-            ],
             if (items.isEmpty)
               NxEmptyState(
                 icon: Icons.video_library_outlined,
@@ -278,128 +300,6 @@ class _SelectionBar extends StatelessWidget {
   }
 }
 
-/// How much space the saved files take, in total and per type.
-class _StorageCard extends StatelessWidget {
-  const _StorageCard({required this.stats, required this.onRemoveMissing});
-
-  final LibraryStats stats;
-  final VoidCallback onRemoveMissing;
-
-  static Color _color(MediaKind k) => switch (k) {
-        MediaKind.video => AppColors.lime,
-        MediaKind.audio => AppColors.warn,
-        MediaKind.image => AppColors.muted,
-      };
-
-  static String _label(MediaKind k) => switch (k) {
-        MediaKind.video => 'Video',
-        MediaKind.audio => 'Audio',
-        MediaKind.image => 'Image',
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final total = stats.totalBytes;
-    return NxCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.storage_rounded, color: AppColors.muted, size: 18),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Storage used', style: AppText.meta)),
-              Text(formatBytes(total), style: AppText.bodyStrong),
-            ],
-          ),
-          if (total > 0) ...[
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(
-                height: 8,
-                child: ColoredBox(
-                  color: AppColors.limeTrack,
-                  child: Row(
-                    children: [
-                      for (final k in MediaKind.values)
-                        if ((stats.bytes[k] ?? 0) > 0)
-                          Expanded(
-                            flex: ((stats.bytes[k]! * 1000) ~/ total).clamp(1, 1000).toInt(),
-                            child: ColoredBox(color: _color(k)),
-                          ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final k in MediaKind.values)
-                Expanded(
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(color: _color(k), shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_label(k), style: AppText.metaSmall),
-                            Text(
-                              '${formatBytes(stats.bytes[k] ?? 0)} · ${stats.counts[k] ?? 0}',
-                              style: AppText.meta,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          if (stats.unknownSize > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              stats.unknownSize == 1 ? '1 file has no size recorded' : '${stats.unknownSize} files have no size recorded',
-              style: AppText.metaSmall,
-            ),
-          ],
-          if (stats.missing > 0) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 16),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    stats.missing == 1 ? '1 file is missing' : '${stats.missing} files are missing',
-                    style: AppText.metaSmall.copyWith(color: AppColors.error),
-                  ),
-                ),
-                TextButton(
-                  onPressed: onRemoveMissing,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-                  child: const Text('Remove from list'),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _LibraryRow extends ConsumerWidget {
   const _LibraryRow({
     required this.item,
@@ -414,7 +314,8 @@ class _LibraryRow extends ConsumerWidget {
   final VoidCallback onToggle;
 
   Future<void> _open(WidgetRef ref) async {
-    if (item.missing) {
+    // The list is checked when the tab opens, so a file deleted since then is caught here.
+    if (item.missing || !await ref.read(libraryProvider.notifier).ensureExists(item)) {
       showToast('File not found. It may have been deleted.');
       return;
     }
@@ -426,7 +327,7 @@ class _LibraryRow extends ConsumerWidget {
   }
 
   Future<void> _share(WidgetRef ref) async {
-    if (item.missing) {
+    if (item.missing || !await ref.read(libraryProvider.notifier).ensureExists(item)) {
       showToast('File not found. It may have been deleted.');
       return;
     }
