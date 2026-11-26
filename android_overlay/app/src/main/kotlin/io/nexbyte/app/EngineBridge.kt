@@ -308,7 +308,7 @@ object EngineBridge {
         }
     }
 
-    /** One type for the whole share: the exact type if all agree, else "video/*" style, else any. */
+    /** One type for the whole share: the exact type if all agree, else only the main type (video, audio, image), else any type. */
     private fun commonMime(mimes: List<String>): String {
         val distinct = mimes.filter { it.isNotEmpty() }.distinct()
         if (distinct.size == 1) return distinct[0]
