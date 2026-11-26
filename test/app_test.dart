@@ -185,8 +185,12 @@ void main() {
     expect(find.text('No downloads yet'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
 
-    // Undo: back in the list and resumed from the partial files
-    await tester.tap(find.text('Undo'));
+    // Undo: back in the list and resumed from the partial files.
+    // In the tall test view the SnackBar action can be off-screen, so a tap on
+    // its center misses hit testing; call the action's callback directly.
+    tester.widget<SnackBarAction>(
+      find.ancestor(of: find.text('Undo'), matching: find.byType(SnackBarAction)),
+    ).onPressed();
     await tester.pump(const Duration(seconds: 1));
     expect(container.read(downloadsProvider).single.status, DownloadStatus.downloading);
     expect(engine.started.length, 3);

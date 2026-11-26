@@ -89,6 +89,10 @@ Future<Harness> harness({
 }
 
 void main() {
+  // Plain test() cases exercise code that calls showToast() -> rootMessengerKey.currentState,
+  // which needs a binding. testWidgets() initialises it; plain tests do not.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('queue and maxDownloads', () {
     test('never runs more than maxDownloads at once; a free slot starts a waiting task', () async {
       final h = await harness(prefs: {'max_downloads': 2});
@@ -201,6 +205,10 @@ void main() {
       expect(h.task(a).status, DownloadStatus.failed);
 
       expect(h.notifier.add(request('a')), isTrue);
+      // add() starts the new download asynchronously: let it finish before the
+      // container is disposed, or _persist() will read a disposed provider.
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await settle();
       expect(h.tasks.length, 2);
     });
   });
