@@ -6,6 +6,12 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.99](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.99) - 2026-11-26
+
+- Improved: The download queue (pause, resume, undo, Wi-Fi only) and app updates are now covered by automated tests, so future updates are safer
+
+---
+
 ## [1.1.98](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.98) - 2026-11-26
 
 - Fixed: A file deleted from your phone now shows "File missing" in the Library right away (when you open the tab, return to the app, or tap it)

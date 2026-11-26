@@ -1,7 +1,7 @@
 name: nexbyte
 description: Download videos, audio, images and thumbnails from share links.
 publish_to: 'none'
-version: 1.1.2+4
+version: 1.1.99+99
 
 environment:
   sdk: ^3.4.0
@@ -17,6 +17,8 @@ dependencies:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: ^4.0.0
 

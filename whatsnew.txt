@@ -1,5 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: A file deleted from your phone now shows "File missing" in the Library right away (when you open the tab, return to the app, or tap it)
-- Removed: The "Storage used" card in the Library
+- Improved: The download queue (pause, resume, undo, Wi-Fi only) and app updates are now covered by automated tests, so future updates are safer

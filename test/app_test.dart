@@ -2,11 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexbyte/app.dart';
+import 'package:nexbyte/core/router.dart';
+import 'package:nexbyte/data/engine/engine_channel.dart';
+import 'package:nexbyte/data/models/media_models.dart';
 import 'package:nexbyte/data/repositories/prefs.dart';
+import 'package:nexbyte/features/downloads/downloads_provider.dart';
 import 'package:nexbyte/features/home/home_screen.dart';
 import 'package:nexbyte/features/onboarding/welcome_screen.dart';
+import 'package:nexbyte/features/settings/update_provider.dart';
 import 'package:nexbyte/shared/widgets/app_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fakes.dart';
 
 void main() {
   testWidgets('Welcome -> Home link validation -> tabs', (tester) async {
@@ -107,5 +114,86 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Download folder'), findsOneWidget);
+  });
+
+  // The whole app on a fake engine: screen -> DownloadsNotifier -> (fake) native side.
+  testWidgets('Downloads tab: pause, resume, cancel and undo reach the engine', (tester) async {
+    kSupportedAutoScroll = false; // keep pumpAndSettle finite
+    SharedPreferences.setMockInitialValues({'auto_update_engine': false}); // no 8 s yt-dlp update timer
+    final prefs = await SharedPreferences.getInstance();
+    firstRunAccepted.value = true; // skip the welcome notice
+
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final engine = FakeEngine();
+    final container = ProviderContainer(overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      engineProvider.overrideWithValue(engine),
+      updateRepositoryProvider.overrideWithValue(FakeUpdateRepository()), // no call to GitHub
+    ]);
+    addTearDown(() async {
+      container.dispose();
+      await engine.close();
+    });
+
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const NexbyteApp()));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    final notifier = container.read(downloadsProvider.notifier);
+    expect(
+      notifier.add(const DownloadRequest(
+        url: 'https://www.youtube.com/watch?v=abc',
+        title: 'Widget test clip',
+        platformId: 'youtube',
+        platformName: 'YouTube',
+        kind: MediaKind.video,
+        optionLabel: '720p · MP4',
+      )),
+      isTrue,
+    );
+    // The router is a global that earlier tests in this file left on another tab.
+    appRouter.go('/downloads');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // It started: the engine got the download and the row shows it.
+    expect(engine.started.length, 1);
+    expect(find.text('IN PROGRESS · 1'), findsOneWidget);
+    expect(find.text('Widget test clip'), findsOneWidget);
+
+    // Pause
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(downloadsProvider).single.status, DownloadStatus.paused);
+    expect(engine.cancels.last.deleteTemp, isFalse); // partial files stay
+    expect(find.textContaining('Paused'), findsOneWidget);
+
+    // Resume: a second start for the same task
+    await tester.tap(find.byTooltip('Resume'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(downloadsProvider).single.status, DownloadStatus.downloading);
+    expect(engine.started.length, 2);
+
+    // Cancel: the row goes at once, the snackbar offers Undo
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(downloadsProvider), isEmpty);
+    expect(find.text('No downloads yet'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+
+    // Undo: back in the list and resumed from the partial files
+    await tester.tap(find.text('Undo'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(downloadsProvider).single.status, DownloadStatus.downloading);
+    expect(engine.started.length, 3);
+    expect(engine.cancels.where((c) => c.deleteTemp), isEmpty);
+
+    // Leave nothing running: take the app down before the test ends.
+    appRouter.go('/');
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

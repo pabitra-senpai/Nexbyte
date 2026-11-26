@@ -50,8 +50,11 @@ class UpdateState {
       );
 }
 
+/// The GitHub Releases client. A provider only so that tests can replace it with a fake.
+final updateRepositoryProvider = Provider<UpdateRepository>((ref) => UpdateRepository());
+
 class UpdateNotifier extends Notifier<UpdateState> {
-  final _repo = UpdateRepository();
+  UpdateRepository get _repo => ref.read(updateRepositoryProvider);
   String? _apkPath;
 
   @override
