@@ -19,6 +19,30 @@ class NetworkState {
   final bool wifi;
 }
 
+/// What is known about the imported cookies.txt (Settings > Advanced). The file itself never
+/// leaves the native side; only these facts are shown.
+class CookiesInfo {
+  const CookiesInfo({this.imported = false, this.count = 0, this.domains = const [], this.domainCount = 0, this.savedAt});
+
+  factory CookiesInfo.fromMap(Map? m) {
+    if (m == null || m['imported'] != true) return const CookiesInfo();
+    final saved = (m['savedAt'] as num?)?.toInt();
+    return CookiesInfo(
+      imported: true,
+      count: (m['count'] as num?)?.toInt() ?? 0,
+      domains: [for (final d in (m['domains'] as List?) ?? const []) d.toString()],
+      domainCount: (m['domainCount'] as num?)?.toInt() ?? 0,
+      savedAt: saved == null || saved <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(saved),
+    );
+  }
+
+  final bool imported;
+  final int count;
+  final List<String> domains;
+  final int domainCount;
+  final DateTime? savedAt;
+}
+
 /// Dart side of the native bridge (Kotlin: EngineBridge.kt).
 class EngineChannel {
   static const _method = MethodChannel('nexbyte/engine');
@@ -139,6 +163,22 @@ class EngineChannel {
 
   /// Gives up the access to a folder that is no longer used.
   Future<void> releaseFolder(String uri) => _call<void>('releaseFolder', {'uri': uri});
+
+  /// Optional login cookies. The file is kept in app-private storage by the native side and is
+  /// handed to yt-dlp (`--cookies`) only while "Use login cookies" is on.
+  Future<CookiesInfo> cookiesStatus() async => CookiesInfo.fromMap(await _call<Map>('cookiesStatus'));
+
+  /// Opens the system file picker for a cookies.txt and imports it. null = cancelled.
+  /// Throws an [EngineException] with code `COOKIES` (readable message) when the file is not usable.
+  Future<CookiesInfo?> pickCookies() async {
+    final r = await _call<Map>('pickCookies');
+    return r == null ? null : CookiesInfo.fromMap(r);
+  }
+
+  Future<void> setCookiesEnabled(bool enabled) => _call<void>('setCookiesEnabled', {'enabled': enabled});
+
+  /// Deletes the imported cookies.txt from the phone.
+  Future<void> removeCookies() => _call<void>('removeCookies');
 
   Future<void> openFile(String uri, String mime) => _call<void>('openFile', {'uri': uri, 'mime': mime});
   Future<void> shareFile(String uri, String mime) => _call<void>('shareFile', {'uri': uri, 'mime': mime});

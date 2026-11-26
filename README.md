@@ -64,6 +64,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Video (pick the quality), audio (M4A or MP3), images and thumbnails
 - YouTube **playlists and channels**: pick the videos you want and download them together
 - Optional **English and Bengali subtitles** saved inside the video file
+- Optional **login cookies** (Settings > Advanced) for age-restricted or login-only links, from your own account
 - Size estimate before you start, speed and time left while downloading
 
 **Queue and library**
@@ -80,7 +81,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 ## Limits
 
 - Playlists and channels are cut at the **first 200 videos** to stay fast.
-- Private, age-restricted or region-blocked videos cannot be downloaded.
+- Private, age-restricted or region-blocked videos cannot be downloaded, unless you turn on **login cookies** from your own account (see Help). Region blocks and DRM are never bypassed.
 - Subtitles are available in English and Bengali where the site provides them.
 
 ## Supported sites
@@ -179,11 +180,29 @@ Nexbyte cannot sign in for you. It will show a short message, and for some cases
 
 </details>
 
+<details>
+<summary>How do I use login cookies (optional)?</summary>
+
+Only for links your own account can already watch (for example age-restricted videos).
+
+1. In your desktop browser, log in to the site and export your cookies as a Netscape-format
+   `cookies.txt` (a "cookies.txt" browser extension does this). Copy the file to your phone.
+2. In Nexbyte open **Settings → Advanced → Import cookies.txt** and choose the file.
+3. Retry the link. Turn **Use login cookies** off, or **Remove cookies**, at any time.
+
+Notes: it is off by default; the file is stored privately on your phone, never uploaded or shared,
+and is sent only to the site you download from. Use only your own account. It does not bypass DRM
+or region blocks, and heavy downloading from one account may get that account limited by the site.
+Cookies expire, so import a fresh file if links stop working.
+
+</details>
+
 ## Privacy
 
 - No account, no ads, no analytics, no tracking.
 - Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
 - Your history and settings stay on your phone. Clear history in **Settings** at any time.
+- If you import login cookies (optional), the file stays in app-private storage on your phone and you can remove it at any time.
 
 ## Build from source
 

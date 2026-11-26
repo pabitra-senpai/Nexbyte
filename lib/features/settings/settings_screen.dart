@@ -13,6 +13,7 @@ import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
 import 'app_info_provider.dart';
+import 'cookies_provider.dart';
 import 'engine_update_provider.dart';
 import 'settings_provider.dart';
 import 'update_provider.dart';
@@ -95,6 +96,37 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _importCookies(BuildContext context, WidgetRef ref) async {
+    final ok = await showNxConfirm(
+      context,
+      title: 'Use your login cookies?',
+      message: 'Optional. Pick a cookies.txt exported from your own account in your browser, so '
+          'age-restricted or login-only links can work.\n\n'
+          '• Use only your own account. No sharing, no DRM bypass.\n'
+          '• The file stays on this phone, is sent only to the site you download from, and you can '
+          'remove it anytime.\n'
+          '• Many downloads from one account may get it limited by the site.',
+      confirmLabel: 'Choose file',
+    );
+    if (!ok) return;
+    final error = await ref.read(cookiesProvider.notifier).importFile();
+    if (error == null) return; // cancelled
+    showToast(error.isEmpty ? 'Cookies imported. They are used for new downloads' : error);
+  }
+
+  Future<void> _removeCookies(BuildContext context, WidgetRef ref) async {
+    final ok = await showNxConfirm(
+      context,
+      title: 'Remove cookies?',
+      message: 'The cookies.txt saved in Nexbyte is deleted from this phone.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    );
+    if (!ok) return;
+    await ref.read(cookiesProvider.notifier).remove();
+    showToast('Cookies removed');
+  }
+
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {
     final ok = await showNxConfirm(
       context,
@@ -114,6 +146,7 @@ class SettingsScreen extends ConsumerWidget {
     final n = ref.read(settingsProvider.notifier);
     final update = ref.watch(updateProvider);
     final engineUpdate = ref.watch(engineUpdateProvider);
+    final cookies = ref.watch(cookiesProvider);
     final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
     final engineVersion = ref.watch(engineVersionProvider).when(
           data: (v) => v,
@@ -218,6 +251,45 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const _SectionLabel('ADVANCED'),
+        NxCard(
+          child: Column(
+            children: [
+              _Row(
+                icon: Icons.vpn_key_rounded,
+                title: 'Use login cookies',
+                subtitle: _cookiesSubtitle(cookies),
+                trailing: NxToggle(
+                  label: 'Use login cookies',
+                  value: cookies.active,
+                  onChanged: (v) {
+                    if (v && !cookies.info.imported) {
+                      _importCookies(context, ref);
+                    } else {
+                      ref.read(cookiesProvider.notifier).setEnabled(v);
+                    }
+                  },
+                ),
+              ),
+              _Row(
+                icon: Icons.upload_file_rounded,
+                title: cookies.info.imported ? 'Replace cookies.txt' : 'Import cookies.txt',
+                subtitle: 'From your own account. Kept only on this phone',
+                divider: cookies.info.imported,
+                onTap: cookies.busy ? null : () => _importCookies(context, ref),
+              ),
+              if (cookies.info.imported)
+                _Row(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Remove cookies',
+                  subtitle: 'Deletes the saved cookies.txt',
+                  danger: true,
+                  divider: false,
+                  onTap: () => _removeCookies(context, ref),
+                ),
+            ],
+          ),
+        ),
         const _SectionLabel('APP'),
         NxCard(
           child: Column(
@@ -297,6 +369,17 @@ String _themeLabel(String mode) => switch (mode) {
       'light' => 'Light',
       _ => 'Dark',
     };
+
+/// Second line of the cookies row: off, nothing imported yet, or what is imported.
+String _cookiesSubtitle(CookiesState c) {
+  if (!c.info.imported) return 'Optional. For age-restricted or login-only links';
+  final at = c.info.savedAt;
+  final when = at == null ? '' : ' · ${formatAgo(at)}';
+  final sites = c.info.domains.take(2).join(', ');
+  final more = c.info.domainCount > 2 ? ' +${c.info.domainCount - 2}' : '';
+  final used = c.enabled ? 'In use' : 'Off';
+  return '$used · ${c.info.count} cookies · $sites$more$when';
+}
 
 /// Second line of the engine row: result of the last check and when it happened.
 String _engineStatus(EngineUpdateState e) {

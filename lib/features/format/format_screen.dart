@@ -14,6 +14,7 @@ import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
+import '../settings/cookies_provider.dart';
 import '../settings/settings_provider.dart';
 import 'media_info_provider.dart';
 
@@ -665,6 +666,10 @@ class _ErrorView extends StatelessWidget {
           message.contains('login required') ||
           message.contains('private or removed'));
 
+  /// Login / age errors: cookies from the person's own account can fix them (Settings > Advanced).
+  bool get _cookieHint =>
+      message.contains('Age-restricted') || message.contains('login required') || message.contains('needs a login');
+
   @override
   Widget build(BuildContext context) {
     final engineHint = message.startsWith('Something went wrong');
@@ -692,6 +697,18 @@ class _ErrorView extends StatelessWidget {
                   child: const Text('Open Settings'),
                 ),
               ],
+              if (_cookieHint)
+                Consumer(builder: (context, ref, _) {
+                  if (ref.watch(cookiesProvider.select((c) => c.active))) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: TextButton(
+                      onPressed: () => context.go('/settings'),
+                      style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
+                      child: const Text('Use login cookies (Settings)'),
+                    ),
+                  );
+                }),
               if (showOpen) ...[
                 const SizedBox(height: 8),
                 TextButton(

@@ -1,6 +1,6 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Removed: The "Cancel download?" question - the cross cancels at once, and Undo brings it back
-- Improved: Each playlist card shows total progress, Completed / Downloading / Waiting counts, and Pause all / Resume all / Cancel all (finished songs are kept)
-- Improved: Max downloads can now be 1 to 5
+- New: Optional login cookies (Settings > Advanced) - import a cookies.txt from your own account so age-restricted and login-only links can work
+- Improved: Login errors now offer a shortcut to the cookies setting
+- Private by design: the file stays on your phone, is off by default and can be removed anytime

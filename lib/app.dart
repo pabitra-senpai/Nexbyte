@@ -8,6 +8,7 @@ import 'core/router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/app_info_provider.dart';
+import 'features/settings/cookies_provider.dart';
 import 'features/settings/engine_boot_provider.dart';
 import 'features/settings/settings_provider.dart';
 import 'features/settings/update_provider.dart';
@@ -64,6 +65,7 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     ref.listen(engineBootProvider, (_, __) {}); // warm up + auto-update yt-dlp
+    ref.listen(cookiesProvider, (_, __) {}); // optional login cookies: sync the switch with the native side
     final update = ref.watch(updateProvider);
     final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
     final brightness = _brightnessFor(ref.watch(settingsProvider.select((s) => s.themeMode)));

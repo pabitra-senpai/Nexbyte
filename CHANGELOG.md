@@ -6,6 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.95](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.95) - 2026-11-26
+
+- New: Optional login cookies (Settings > Advanced) - import a cookies.txt from your own account so age-restricted and login-only links can work
+- Improved: Login errors now offer a shortcut to the cookies setting
+- Private by design: the file stays on your phone, is off by default and can be removed anytime
+
+---
+
 ## [1.1.94](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.94) - 2026-11-26
 
 - Removed: The "Cancel download?" question - the cross cancels at once, and Undo brings it back
