@@ -28,7 +28,6 @@ const List<UpcomingHandler> upcomingHandlers = [
   UpcomingHandler(id: 'tiktok', displayName: 'TikTok', hosts: ['tiktok.com']),
   UpcomingHandler(id: 'x', displayName: 'X (Twitter)', hosts: ['x.com', 'twitter.com', 't.co']),
   UpcomingHandler(id: 'reddit', displayName: 'Reddit', hosts: ['reddit.com', 'redd.it']),
-  UpcomingHandler(id: 'pinterest', displayName: 'Pinterest', hosts: ['pinterest.com', 'pin.it']),
   UpcomingHandler(id: 'vimeo', displayName: 'Vimeo', hosts: ['vimeo.com']),
   UpcomingHandler(id: 'dailymotion', displayName: 'Dailymotion', hosts: ['dailymotion.com', 'dai.ly']),
   UpcomingHandler(id: 'twitch', displayName: 'Twitch', hosts: ['twitch.tv']),

@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.105](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.105) - 2026-11-26
+
+- New: Pinterest is now supported - save public video pins and image pins (pin.it short links and country sites like pinterest.co.uk too)
+- Improved: Pinterest links are cleaned up automatically, and image pins are saved in their original size
+
+---
+
 ## [1.1.104](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.104) - 2026-11-26
 
 - New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'nx_badge_icon.dart';
 
 /// Brand icons for the supported sites, drawn in code (no extra package or asset needed).
-/// Known ids: 'youtube', 'instagram', 'facebook'. Any other id falls back to the first letter.
+/// Known ids: 'youtube', 'instagram', 'facebook', 'pinterest'. Any other id falls back to the first letter.
 class NxPlatformIcon extends StatelessWidget {
   const NxPlatformIcon({
     super.key,
@@ -23,6 +23,7 @@ class NxPlatformIcon extends StatelessWidget {
       'youtube' => const _YoutubePainter(),
       'instagram' => const _InstagramPainter(),
       'facebook' => const _FacebookPainter(),
+      'pinterest' => const _PinterestPainter(),
       _ => null,
     };
 
@@ -156,6 +157,30 @@ class _FacebookPainter extends CustomPainter {
       ..close();
     canvas.drawPath(f, Paint()..color = const Color(0xFFFFFFFF));
     canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _PinterestPainter extends CustomPainter {
+  const _PinterestPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    const red = Color(0xFFE60023);
+    canvas.drawCircle(Offset(s / 2, s / 2), s / 2, Paint()..color = red);
+
+    final white = Paint()
+      ..color = const Color(0xFFFFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    // The round part of the "P".
+    canvas.drawCircle(Offset(s * 0.545, s * 0.40), s * 0.135, white..strokeWidth = s * 0.105);
+    // The stem.
+    canvas.drawLine(Offset(s * 0.455, s * 0.50), Offset(s * 0.405, s * 0.84), white..strokeWidth = s * 0.10);
   }
 
   @override
