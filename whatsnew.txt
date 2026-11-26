@@ -3,3 +3,4 @@
 # Update this file every time you upload a new version, then commit it together with your code.
 - New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)
 - Improved: Facebook videos that need a login now show a clear message
+- Fixed: Public Facebook videos that showed "needs a login" now try the share link's real address and other forms of the link before giving up
