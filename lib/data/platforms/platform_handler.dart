@@ -42,7 +42,7 @@ abstract class PlatformHandler {
       list ? playlistInfoArgs : infoArgs,
       timeout: Duration(seconds: list ? 90 : 45),
     );
-    return parseMediaInfo(
+    final info = parseMediaInfo(
       json,
       sourceUrl: uri.toString(),
       platformId: id,
@@ -50,6 +50,32 @@ abstract class PlatformHandler {
       entryUrl: entryUrl,
       entryThumb: entryThumb,
     );
+    if (!list || !info.isPlaylist || !supportsPaging) return info;
+    // A full first page means the list may go on: "Load more" reads the next page.
+    final raw = (json['entries'] as List?)?.length ?? 0;
+    final count = json['playlist_count'];
+    final total = count is int && count > 0 ? count : null;
+    return info.withPaging(hasMore: raw >= kPlaylistLimit && (total == null || raw < total), total: total);
+  }
+
+  /// Reads one more page of a list, starting at the 1-based position [start]
+  /// ("Load more"). Only sites with [supportsPaging] can do this.
+  Future<PlaylistPage> fetchPlaylistPage(Uri uri, EngineChannel engine, {required int start}) async {
+    final json = await engine.getInfo(
+      uri.toString(),
+      playlistPageArgs(start, start + kPlaylistLimit - 1),
+      timeout: const Duration(seconds: 90),
+    );
+    final info = parseMediaInfo(
+      json,
+      sourceUrl: uri.toString(),
+      platformId: id,
+      platformName: displayName,
+      entryUrl: entryUrl,
+      entryThumb: entryThumb,
+    );
+    final raw = (json['entries'] as List?)?.length ?? 0;
+    return PlaylistPage(info.playlist, hasMore: raw >= kPlaylistLimit);
   }
 
   /// True when this link points at a list of videos (playlist, channel, search).
@@ -57,6 +83,12 @@ abstract class PlatformHandler {
 
   /// Extra yt-dlp arguments used when reading the metadata of a list.
   List<String> get playlistInfoArgs => infoArgs;
+
+  /// true = a list can be read page by page ([playlistPageArgs]), so "Load more" works.
+  bool get supportsPaging => false;
+
+  /// yt-dlp arguments that read videos [start] to [end] (1-based, inclusive) of a list.
+  List<String> playlistPageArgs(int start, int end) => playlistInfoArgs;
 
   /// Watch URL for one entry of a list. A flat list often only carries an id.
   String? entryUrl(Map<String, dynamic> e) {

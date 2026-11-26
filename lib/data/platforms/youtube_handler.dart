@@ -41,10 +41,18 @@ class YoutubeHandler extends PlatformHandler {
     return u.queryParameters.containsKey('list');
   }
 
-  /// Flat listing: only ids and titles, and only the first [kPlaylistLimit] videos.
-  /// A channel with thousands of videos used to run until the time limit.
+  /// Flat listing: only ids and titles, and only one page ([kPlaylistLimit] videos) at a time.
+  /// A channel with thousands of videos used to run until the time limit;
+  /// "Load more" reads the next page with [playlistPageArgs].
   @override
-  List<String> get playlistInfoArgs => const ['--flat-playlist', '--playlist-end', '$kPlaylistLimit'];
+  List<String> get playlistInfoArgs => playlistPageArgs(1, kPlaylistLimit);
+
+  @override
+  bool get supportsPaging => true;
+
+  @override
+  List<String> playlistPageArgs(int start, int end) =>
+      ['--flat-playlist', '--playlist-start', '$start', '--playlist-end', '$end'];
 
   @override
   String? entryUrl(Map<String, dynamic> e) {

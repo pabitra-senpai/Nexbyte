@@ -27,6 +27,7 @@ class DownloadsScreen extends ConsumerWidget {
     ];
     final failed = [for (final t in tasks) if (t.status == DownloadStatus.failed) t];
     final done = [for (final t in tasks) if (t.status == DownloadStatus.completed) t];
+    final batches = BatchSummary.from(tasks);
 
     return SafeArea(
       child: ListView(
@@ -50,6 +51,13 @@ class DownloadsScreen extends ConsumerWidget {
               title: 'No downloads yet',
               subtitle: 'Paste a link on Home to start.',
             ),
+          if (batches.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
+              child: Text('PLAYLISTS · ${batches.length}', style: AppText.sectionLabel),
+            ),
+            for (final b in batches) _BatchCard(batch: b),
+          ],
           _Section(label: 'IN PROGRESS', tasks: active),
           _Section(
             label: 'NEEDS ATTENTION',
@@ -70,6 +78,63 @@ class DownloadsScreen extends ConsumerWidget {
           ),
           _Section(label: 'COMPLETED', tasks: done),
         ],
+      ),
+    );
+  }
+}
+
+/// One progress summary for all videos added together from a playlist or channel.
+class _BatchCard extends ConsumerWidget {
+  const _BatchCard({required this.batch});
+
+  final BatchSummary batch;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = batch;
+    final parts = <String>[
+      '${b.completed} of ${b.total} done',
+      if (b.downloading > 0) '${b.downloading} downloading',
+      if (b.queued > 0) '${b.queued} waiting',
+      if (b.paused > 0) '${b.paused} paused',
+      if (b.failed > 0) '${b.failed} failed',
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: NxCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(b.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 3),
+                  Text(
+                    parts.join(' · '),
+                    style: AppText.metaSmall.copyWith(color: b.failed > 0 ? AppColors.error : AppColors.muted),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  NxProgressBar(value: b.isFinished ? 1 : b.progress),
+                ],
+              ),
+            ),
+            if (b.failed > 0)
+              TextButton(
+                onPressed: () {
+                  final notifier = ref.read(downloadsProvider.notifier);
+                  for (final id in b.failedIds) {
+                    notifier.retry(id);
+                  }
+                },
+                style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+                child: const Text('Retry failed'),
+              ),
+          ],
+        ),
       ),
     );
   }

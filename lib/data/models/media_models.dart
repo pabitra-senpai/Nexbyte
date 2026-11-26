@@ -2,7 +2,8 @@ enum MediaKind { video, audio, image }
 
 enum DownloadStatus { queued, downloading, paused, completed, failed }
 
-/// Most videos read from one playlist, channel or search link.
+/// Videos read per request from one playlist, channel or search link (one "page").
+/// The Format screen's "Load more" reads the next page of this size.
 const int kPlaylistLimit = 200;
 
 enum ImageQuality { original, hd, standard }
@@ -38,6 +39,26 @@ class PlaylistEntry {
   final String url;
   final String? thumbnailUrl;
   final Duration? duration;
+}
+
+/// One extra page of a playlist, channel or search list ("Load more").
+class PlaylistPage {
+  const PlaylistPage(this.entries, {required this.hasMore});
+
+  final List<PlaylistEntry> entries;
+
+  /// True when the site probably has more videos after this page.
+  final bool hasMore;
+}
+
+/// The videos of [page] that are not in [existing] yet (same link = same video).
+List<PlaylistEntry> newPlaylistEntries(List<PlaylistEntry> existing, List<PlaylistEntry> page) {
+  final seen = {for (final e in existing) e.url};
+  final out = <PlaylistEntry>[];
+  for (final e in page) {
+    if (seen.add(e.url)) out.add(e);
+  }
+  return out;
 }
 
 class ImageAsset {
@@ -91,6 +112,8 @@ class MediaInfo {
     this.videoSizes = const {},
     this.hasSubtitles = false,
     this.subtitleLangs = const [],
+    this.hasMore = false,
+    this.playlistTotal,
   });
 
   final String id;
@@ -115,6 +138,32 @@ class MediaInfo {
 
   /// The languages to choose from (written subtitles first, then machine captions).
   final List<SubtitleLang> subtitleLangs;
+
+  /// Playlist, channel or search list: more videos can be read after the first page.
+  final bool hasMore;
+
+  /// How many videos the whole list has, when the site says so.
+  final int? playlistTotal;
+
+  /// The same details, with the paging facts of a list filled in.
+  MediaInfo withPaging({required bool hasMore, int? total}) => MediaInfo(
+        id: id,
+        sourceUrl: sourceUrl,
+        platformId: platformId,
+        platformName: platformName,
+        title: title,
+        author: author,
+        duration: duration,
+        thumbnailUrl: thumbnailUrl,
+        videoHeights: videoHeights,
+        images: images,
+        playlist: playlist,
+        videoSizes: videoSizes,
+        hasSubtitles: hasSubtitles,
+        subtitleLangs: subtitleLangs,
+        hasMore: hasMore,
+        playlistTotal: total,
+      );
 
   bool get hasVideo => videoHeights.isNotEmpty || duration != null;
 
@@ -177,6 +226,8 @@ class DownloadRequest {
     this.subtitlesOnly = false,
     this.httpHeaders = const {},
     this.userAgent,
+    this.batchId,
+    this.batchTitle,
   });
 
   final String url;
@@ -206,6 +257,11 @@ class DownloadRequest {
   final Map<String, String> httpHeaders;
   final String? userAgent;
 
+  /// Videos added together from one playlist / channel share a [batchId]
+  /// (the Downloads screen shows one progress summary for them). null = a single download.
+  final String? batchId;
+  final String? batchTitle;
+
   Map<String, dynamic> toJson() => {
         'url': url,
         'title': title,
@@ -225,6 +281,8 @@ class DownloadRequest {
         'subtitlesOnly': subtitlesOnly,
         'httpHeaders': httpHeaders,
         'userAgent': userAgent,
+        'batchId': batchId,
+        'batchTitle': batchTitle,
       };
 
   factory DownloadRequest.fromJson(Map<String, dynamic> j) => DownloadRequest(
@@ -248,6 +306,8 @@ class DownloadRequest {
           for (final e in ((j['httpHeaders'] as Map?) ?? const {}).entries) e.key.toString(): e.value.toString(),
         },
         userAgent: j['userAgent'] as String?,
+        batchId: j['batchId'] as String?,
+        batchTitle: j['batchTitle'] as String?,
       );
 }
 
@@ -333,6 +393,90 @@ class DownloadTask {
         outputUri: j['outputUri'] as String?,
         outputMime: j['outputMime'] as String?,
       );
+}
+
+/// Progress of one playlist / channel download (all videos added together).
+class BatchSummary {
+  const BatchSummary({
+    required this.id,
+    required this.title,
+    required this.total,
+    required this.completed,
+    required this.failed,
+    required this.downloading,
+    required this.paused,
+    required this.queued,
+    required this.progress,
+    required this.failedIds,
+  });
+
+  final String id;
+  final String title;
+  final int total;
+  final int completed;
+  final int failed;
+  final int downloading;
+  final int paused;
+  final int queued;
+
+  /// 0.0 - 1.0 over all videos of the batch (a finished video counts as 1).
+  final double progress;
+
+  /// Ids of the failed tasks, so "Retry failed" can re-queue exactly these.
+  final List<String> failedIds;
+
+  bool get isFinished => completed == total;
+
+  /// One entry per batch that still has two or more videos in [tasks], newest first.
+  static List<BatchSummary> from(List<DownloadTask> tasks) {
+    final groups = <String, List<DownloadTask>>{};
+    for (final t in tasks) {
+      final id = t.request.batchId;
+      if (id == null || id.isEmpty) continue;
+      (groups[id] ??= <DownloadTask>[]).add(t);
+    }
+    final out = <BatchSummary>[];
+    for (final e in groups.entries) {
+      final list = e.value;
+      if (list.length < 2) continue;
+      var completed = 0, failed = 0, downloading = 0, paused = 0, queued = 0;
+      var sum = 0.0;
+      final failedIds = <String>[];
+      for (final t in list) {
+        switch (t.status) {
+          case DownloadStatus.completed:
+            completed++;
+            sum += 1;
+          case DownloadStatus.failed:
+            failed++;
+            failedIds.add(t.id);
+            sum += t.progress.clamp(0.0, 1.0);
+          case DownloadStatus.downloading:
+            downloading++;
+            sum += t.progress.clamp(0.0, 1.0);
+          case DownloadStatus.paused:
+            paused++;
+            sum += t.progress.clamp(0.0, 1.0);
+          case DownloadStatus.queued:
+            queued++;
+        }
+      }
+      final title = list.first.request.batchTitle;
+      out.add(BatchSummary(
+        id: e.key,
+        title: (title == null || title.trim().isEmpty) ? 'Playlist' : title.trim(),
+        total: list.length,
+        completed: completed,
+        failed: failed,
+        downloading: downloading,
+        paused: paused,
+        queued: queued,
+        progress: sum / list.length,
+        failedIds: failedIds,
+      ));
+    }
+    return out;
+  }
 }
 
 class LibraryItem {

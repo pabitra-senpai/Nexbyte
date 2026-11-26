@@ -6,6 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.91](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.91) - 2026-11-26
+
+- New: Big playlists and channels - "Load next 200 videos", search inside the list, and select a range by video number
+- New: Choose the quality of a single playlist video (formats are read when you ask)
+- New: Downloads shows one progress summary per playlist, with "Retry failed"
+
+---
+
 ## [1.1.90](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.90) - 2026-11-25
 
 - Improved: Wi-Fi only downloads continue as soon as Wi-Fi returns, and wait if the Wi-Fi has no internet
