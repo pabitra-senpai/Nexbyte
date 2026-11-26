@@ -210,7 +210,7 @@ class SettingsScreen extends ConsumerWidget {
                     context,
                     title: 'Max simultaneous downloads',
                     selected: s.maxDownloads,
-                    options: const [('1', 1), ('2', 2), ('3', 3)],
+                    options: const [('1', 1), ('2', 2), ('3', 3), ('4', 4), ('5', 5)],
                   );
                   if (v != null) n.setMaxDownloads(v);
                 },

@@ -6,6 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.94](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.94) - 2026-11-26
+
+- Removed: The "Cancel download?" question - the cross cancels at once, and Undo brings it back
+- Improved: Each playlist card shows total progress, Completed / Downloading / Waiting counts, and Pause all / Resume all / Cancel all (finished songs are kept)
+- Improved: Max downloads can now be 1 to 5
+
+---
+
 ## [1.1.93](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.93) - 2026-11-26
 
 - Improved: Finished downloads now make one notification that updates ("5 downloads complete") instead of one per file

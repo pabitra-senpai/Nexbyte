@@ -201,12 +201,14 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   void retry(String id) => togglePause(id);
 
-  /// Pauses everything that is running or waiting. Partial files are kept, so "Resume" continues.
-  void pauseAll() {
+  /// Pauses everything that is running or waiting (only the tasks in [only], when given).
+  /// Partial files are kept, so "Resume" continues.
+  void pauseAll({Set<String>? only}) {
     final list = [...state];
     var changed = false;
     for (var i = 0; i < list.length; i++) {
       final t = list[i];
+      if (only != null && !only.contains(t.id)) continue;
       if (t.status == DownloadStatus.downloading) {
         _quiet(_engine.cancelDownload(t.id, deleteTemp: false));
       } else if (t.status != DownloadStatus.queued) {
@@ -221,22 +223,52 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     _syncService();
   }
 
+  /// Continues every paused download (only the tasks in [only], when given).
+  void resumeAll({Set<String>? only}) {
+    for (final t in [...state]) {
+      if (t.status != DownloadStatus.paused) continue;
+      if (only != null && !only.contains(t.id)) continue;
+      togglePause(t.id);
+    }
+  }
+
   /// Cancels everything that is running or waiting (and the downloads in [alsoIds]).
+  /// With [only], just the tasks in that set; [includePaused] also takes paused ones.
+  /// Finished and failed downloads are never touched, and files already saved stay.
   /// Same as canceling each one: the partial files stay for [undoWindow], so Undo can bring them back.
   /// Returns the ids that were canceled.
-  List<String> cancelAll({Iterable<String> alsoIds = const []}) {
+  List<String> cancelAll({Iterable<String> alsoIds = const [], Set<String>? only, bool includePaused = false}) {
     final extra = alsoIds.toSet();
     final ids = [
       for (final t in state)
-        if (t.status != DownloadStatus.completed &&
-            t.status != DownloadStatus.failed &&
-            (t.status == DownloadStatus.downloading || t.status == DownloadStatus.queued || extra.contains(t.id)))
+        if ((only == null || only.contains(t.id)) &&
+            (t.status == DownloadStatus.downloading ||
+                t.status == DownloadStatus.queued ||
+                (includePaused && t.status == DownloadStatus.paused) ||
+                (t.status != DownloadStatus.completed && t.status != DownloadStatus.failed && extra.contains(t.id))))
           t.id,
     ];
     if (ids.isEmpty) return const [];
     // Pause first, so canceling one does not let the queue start the next one.
-    pauseAll();
+    pauseAll(only: ids.toSet());
     return [for (final id in ids) if (cancel(id)) id];
+  }
+
+  /// "Cancel all" of one playlist card: its unfinished downloads go, with one Undo.
+  void cancelBatch(Iterable<String> ids) {
+    final canceled = cancelAll(only: ids.toSet(), includePaused: true);
+    _announceCanceled(canceled);
+  }
+
+  void _announceCanceled(List<String> ids) {
+    if (ids.isEmpty) return;
+    showUndoToast('Canceled ${ids.length} download${ids.length == 1 ? '' : 's'}', () {
+      var back = 0;
+      for (final id in ids) {
+        if (undoCancel(id)) back++;
+      }
+      if (back == 0) showToast('Too late to undo');
+    });
   }
 
   /// A button of the progress notification was tapped ("pauseAll" or "cancelAll").
@@ -247,15 +279,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         if (announce) showToast('Downloads paused');
       case 'cancelAll':
         final ids = cancelAll(alsoIds: alsoIds);
-        if (announce && ids.isNotEmpty) {
-          showUndoToast('Canceled ${ids.length} download${ids.length == 1 ? '' : 's'}', () {
-            var back = 0;
-            for (final id in ids) {
-              if (undoCancel(id)) back++;
-            }
-            if (back == 0) showToast('Too late to undo');
-          });
-        }
+        if (announce) _announceCanceled(ids);
     }
   }
 

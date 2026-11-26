@@ -408,6 +408,9 @@ class BatchSummary {
     required this.queued,
     required this.progress,
     required this.failedIds,
+    required this.downloadingIds,
+    required this.queuedIds,
+    required this.pausedIds,
   });
 
   final String id;
@@ -425,7 +428,19 @@ class BatchSummary {
   /// Ids of the failed tasks, so "Retry failed" can re-queue exactly these.
   final List<String> failedIds;
 
+  /// Ids per state, so Pause all / Resume all / Cancel all act on this playlist only.
+  final List<String> downloadingIds;
+  final List<String> queuedIds;
+  final List<String> pausedIds;
+
   bool get isFinished => completed == total;
+
+  /// Running or waiting: what "Pause all" stops.
+  bool get hasActive => downloading + queued > 0;
+
+  /// What "Cancel all" removes: running, waiting and paused downloads. Finished
+  /// downloads (and their files) and failed ones are never touched.
+  List<String> get cancelableIds => [...downloadingIds, ...queuedIds, ...pausedIds];
 
   /// One entry per batch that still has two or more videos in [tasks], newest first.
   static List<BatchSummary> from(List<DownloadTask> tasks) {
@@ -442,6 +457,7 @@ class BatchSummary {
       var completed = 0, failed = 0, downloading = 0, paused = 0, queued = 0;
       var sum = 0.0;
       final failedIds = <String>[];
+      final downloadingIds = <String>[], queuedIds = <String>[], pausedIds = <String>[];
       for (final t in list) {
         switch (t.status) {
           case DownloadStatus.completed:
@@ -453,12 +469,15 @@ class BatchSummary {
             sum += t.progress.clamp(0.0, 1.0);
           case DownloadStatus.downloading:
             downloading++;
+            downloadingIds.add(t.id);
             sum += t.progress.clamp(0.0, 1.0);
           case DownloadStatus.paused:
             paused++;
+            pausedIds.add(t.id);
             sum += t.progress.clamp(0.0, 1.0);
           case DownloadStatus.queued:
             queued++;
+            queuedIds.add(t.id);
         }
       }
       final title = list.first.request.batchTitle;
@@ -473,6 +492,9 @@ class BatchSummary {
         queued: queued,
         progress: sum / list.length,
         failedIds: failedIds,
+        downloadingIds: downloadingIds,
+        queuedIds: queuedIds,
+        pausedIds: pausedIds,
       ));
     }
     return out;

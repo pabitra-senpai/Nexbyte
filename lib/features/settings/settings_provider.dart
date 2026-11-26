@@ -72,7 +72,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
     return SettingsState(
       quality: p.getString('quality') ?? 'Best',
       wifiOnly: p.getBool('wifi_only') ?? false,
-      maxDownloads: p.getInt('max_downloads') ?? 2,
+      maxDownloads: (p.getInt('max_downloads') ?? 2).clamp(1, 5).toInt(),
       autoUpdateCheck: p.getBool('auto_update') ?? true,
       autoUpdateEngine: p.getBool('auto_update_engine') ?? true,
       themeMode: _validTheme(p.getString('theme_mode')),

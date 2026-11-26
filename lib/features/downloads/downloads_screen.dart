@@ -83,7 +83,7 @@ class DownloadsScreen extends ConsumerWidget {
   }
 }
 
-/// One progress summary for all videos added together from a playlist or channel.
+/// One card per playlist / channel download: total progress, counts and controls for the whole list.
 class _BatchCard extends ConsumerWidget {
   const _BatchCard({required this.batch});
 
@@ -92,47 +92,89 @@ class _BatchCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = batch;
-    final parts = <String>[
-      '${b.completed} of ${b.total} done',
-      if (b.downloading > 0) '${b.downloading} downloading',
-      if (b.queued > 0) '${b.queued} waiting',
-      if (b.paused > 0) '${b.paused} paused',
-      if (b.failed > 0) '${b.failed} failed',
-    ];
+    final notifier = ref.read(downloadsProvider.notifier);
+    final pct = ((b.isFinished ? 1.0 : b.progress) * 100).round();
+    final stat = AppText.metaSmall;
+    final buttonStyle = TextButton.styleFrom(
+      foregroundColor: AppColors.lime,
+      minimumSize: const Size(44, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: NxCard(
-        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Row(
                 children: [
-                  Text(b.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 3),
-                  Text(
-                    parts.join(' · '),
-                    style: AppText.metaSmall.copyWith(color: b.failed > 0 ? AppColors.error : AppColors.muted),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-                  NxProgressBar(value: b.isFinished ? 1 : b.progress),
+                  Expanded(child: Text(b.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 8),
+                  Text('$pct%', style: stat),
                 ],
               ),
             ),
-            if (b.failed > 0)
-              TextButton(
-                onPressed: () {
-                  final notifier = ref.read(downloadsProvider.notifier);
-                  for (final id in b.failedIds) {
-                    notifier.retry(id);
-                  }
-                },
-                style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-                child: const Text('Retry failed'),
+            const SizedBox(height: 3),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: 'Completed ${b.completed}/${b.total}'),
+                    TextSpan(text: ' · Downloading ${b.downloading}'),
+                    TextSpan(text: ' · Waiting ${b.queued}'),
+                    if (b.paused > 0) TextSpan(text: ' · Paused ${b.paused}'),
+                    if (b.failed > 0)
+                      TextSpan(text: ' · Failed ${b.failed}', style: TextStyle(color: AppColors.error)),
+                  ],
+                ),
+                style: stat,
               ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: NxProgressBar(value: b.isFinished ? 1 : b.progress),
+            ),
+            Wrap(
+              children: [
+                if (b.hasActive)
+                  TextButton(
+                    onPressed: () => notifier.pauseAll(only: {...b.downloadingIds, ...b.queuedIds}),
+                    style: buttonStyle,
+                    child: const Text('Pause all'),
+                  )
+                else if (b.paused > 0)
+                  TextButton(
+                    onPressed: () => notifier.resumeAll(only: b.pausedIds.toSet()),
+                    style: buttonStyle,
+                    child: const Text('Resume all'),
+                  ),
+                if (b.cancelableIds.isNotEmpty)
+                  TextButton(
+                    onPressed: () => notifier.cancelBatch(b.cancelableIds),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      minimumSize: const Size(44, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    child: const Text('Cancel all'),
+                  ),
+                if (b.failed > 0)
+                  TextButton(
+                    onPressed: () {
+                      for (final id in b.failedIds) {
+                        notifier.retry(id);
+                      }
+                    },
+                    style: buttonStyle,
+                    child: const Text('Retry failed'),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -216,20 +258,9 @@ class _TaskRow extends ConsumerWidget {
     }
   }
 
-  Future<void> _cancel(BuildContext context, DownloadsNotifier notifier) async {
+  /// No confirmation: the cross is one tap, and "Undo" in the snackbar brings the download back.
+  void _cancel(DownloadsNotifier notifier) {
     final id = task.id;
-    // A download already in progress asks first; one still waiting in the queue does not.
-    if (task.status != DownloadStatus.queued) {
-      final ok = await showNxConfirm(
-        context,
-        title: 'Cancel download?',
-        message: 'The download will stop and be removed from the list.',
-        confirmLabel: 'Cancel download',
-        cancelLabel: 'Keep',
-        destructive: true,
-      );
-      if (!ok) return;
-    }
     if (!notifier.cancel(id)) return;
     showUndoToast('Download canceled', () {
       if (!notifier.undoCancel(id)) showToast('Too late to undo');
@@ -252,7 +283,7 @@ class _TaskRow extends ConsumerWidget {
     final cancelAction = _IconAction(
       icon: Icons.close_rounded,
       tooltip: 'Cancel',
-      onPressed: () => _cancel(context, notifier),
+      onPressed: () => _cancel(notifier),
     );
 
     switch (task.status) {
