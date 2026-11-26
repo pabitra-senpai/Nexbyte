@@ -6,7 +6,7 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.102](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.102) - 2026-11-26
+## [1.1.103](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.103) - 2026-11-26
 
 - New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)
 - Improved: Facebook videos that need a login now show a clear message
