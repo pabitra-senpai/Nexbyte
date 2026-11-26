@@ -49,7 +49,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final active = TickerMode.of(context);
+    final active = TickerMode.valuesOf(context).enabled;
     if (active && !_tabActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(libraryProvider.notifier).refreshExistence();
