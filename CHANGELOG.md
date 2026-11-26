@@ -6,6 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.104](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.104) - 2026-11-26
+
+- New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)
+- Improved: Facebook videos that need a login now show a clear message
+- Fixed: Public Facebook videos that showed "needs a login" now try the share link's real address and other forms of the link before giving up
+
+---
+
 ## [1.1.103](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.103) - 2026-11-26
 
 - New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)
@@ -19,14 +27,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.98](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.98) - 2026-11-26
+## [1.1.99](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.99) - 2026-11-26
 
 - Fixed: A file deleted from your phone now shows "File missing" in the Library right away (when you open the tab, return to the app, or tap it)
 - Removed: The "Storage used" card in the Library
 
 ---
 
-## [1.1.96](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.96) - 2026-11-26
+## [1.1.97](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.97) - 2026-11-26
 
 - New: Sort the Library by newest, oldest, title, size or type
 - New: Long-press a file to select several, then share or delete them together (with Undo)
