@@ -81,30 +81,35 @@ class AppPalette {
     glow: [Color(0x4AC6FF3D), Color(0x422DD4BF), Color(0x14C6FF3D), Color(0x308B5CF6)],
   );
 
+  /// Light mirrors [dark] token by token: same roles, same lime hue, same lime / teal / violet
+  /// glows, same frosted-glass recipe (a white tint, a bright rim on the top-left and
+  /// bottom-right corners). Only the base flips: a cool off-white instead of near-black,
+  /// near-black ink instead of off-white text, and a deeper lime (the bright lime is
+  /// unreadable on a light surface; every contrast is checked in test/theme_test.dart).
   static const light = AppPalette(
     brightness: Brightness.light,
-    bg: Color(0xFFF4F6F8),
+    bg: Color(0xFFEDF1F5),
     surface: Color(0xFFFFFFFF),
-    surfaceNav: Color(0xFFFFFFFF),
-    border: Color(0xFFDDE3EA),
-    lime: Color(0xFF447600),
+    surfaceNav: Color(0xFFF8FAFC),
+    border: Color(0xFFD5DDE6),
+    lime: Color(0xFF3F7000),
     onLime: Color(0xFFFFFFFF),
-    text: Color(0xFF0F1722),
-    muted: Color(0xFF5E6B7A),
-    radioOff: Color(0xFFB7C0CA),
+    text: Color(0xFF0C1015),
+    muted: Color(0xFF566371),
+    radioOff: Color(0xFFB4BEC9),
     error: Color(0xFFC9271B),
-    limeSoft: Color(0x1F447600),
-    limeBorder: Color(0x33447600),
-    limeTrack: Color(0x4D447600),
-    scrim: Color(0x73000000),
+    limeSoft: Color(0x1F3F7000),
+    limeBorder: Color(0x333F7000),
+    limeTrack: Color(0x4D3F7000),
+    scrim: Color(0x8F0C1015),
     warn: Color(0xFF9A5B00),
     warnSoft: Color(0x149A5B00),
     warnBorder: Color(0x339A5B00),
-    skeleton: Color(0xFFE6EBF0),
-    glassTop: Color(0xB3FFFFFF),
-    glassBottom: Color(0x80FFFFFF),
-    glassEdge: [Color(0x26000000), Color(0x0F000000), Color(0x0F000000), Color(0x1A000000)],
-    glow: [Color(0x40A3E635), Color(0x382DD4BF), Color(0x14A3E635), Color(0x268B5CF6)],
+    skeleton: Color(0xFFE2E8EE),
+    glassTop: Color(0xCCFFFFFF),
+    glassBottom: Color(0x73FFFFFF),
+    glassEdge: [Color(0xFFFFFFFF), Color(0x1F566371), Color(0x1F566371), Color(0xE6FFFFFF)],
+    glow: [Color(0x52C6FF3D), Color(0x362DD4BF), Color(0x24C6FF3D), Color(0x248B5CF6)],
   );
 }
 
