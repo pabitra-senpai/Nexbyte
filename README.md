@@ -100,7 +100,10 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 | Reddit (video posts, share links, redd.it links - public posts) | Supported |
 | Twitch (past broadcasts, clips, collections - live streams not yet) | Supported |
 | Bilibili (videos, b23.tv links, series parts, lists - lower qualities without a login) | Supported |
-| X (Twitter), Threads, Snapchat, LinkedIn | Coming soon |
+| X (Twitter) (videos and GIFs, t.co links - public posts) | Supported |
+| Threads (public video posts) | Supported |
+| Snapchat (Spotlight, public stories, snapchat.com/t links) | Supported |
+| LinkedIn (public video posts, lnkd.in links) | Supported |
 
 New sites are added one at a time. See [Project layout](#project-layout) if you want to add one.
 

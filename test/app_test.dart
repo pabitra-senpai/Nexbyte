@@ -94,9 +94,9 @@ void main() {
     expect(find.text("That doesn't look like a link"), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
 
-    await tester.enterText(find.byType(TextField), 'https://x.com/a/status/1');
+    await tester.enterText(find.byType(TextField), 'https://example.com/a/b');
     await tester.pump();
-    expect(find.text('X (Twitter) support is coming soon'), findsOneWidget);
+    expect(find.text('Site not supported yet'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'https://www.facebook.com/watch/?v=1');
     await tester.pump();

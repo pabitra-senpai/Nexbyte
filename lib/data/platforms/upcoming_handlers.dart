@@ -24,9 +24,5 @@ class UpcomingHandler extends PlatformHandler {
   }
 }
 
-const List<UpcomingHandler> upcomingHandlers = [
-  UpcomingHandler(id: 'x', displayName: 'X (Twitter)', hosts: ['x.com', 'twitter.com', 't.co']),
-  UpcomingHandler(id: 'threads', displayName: 'Threads', hosts: ['threads.net', 'threads.com']),
-  UpcomingHandler(id: 'snapchat', displayName: 'Snapchat', hosts: ['snapchat.com']),
-  UpcomingHandler(id: 'linkedin', displayName: 'LinkedIn', hosts: ['linkedin.com', 'lnkd.in']),
-];
+/// Empty: every site is live now. Add an entry here to show a new site as "Soon".
+const List<UpcomingHandler> upcomingHandlers = [];

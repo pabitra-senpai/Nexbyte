@@ -6,6 +6,16 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.111](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.111) - 2026-11-27
+
+- New: X (Twitter) is now supported - videos and GIFs from public posts, including t.co links
+- New: Threads is now supported - public video posts
+- New: Snapchat is now supported - Spotlight videos, public stories and short links
+- New: LinkedIn is now supported - public video posts and lnkd.in links
+- Improved: tracking parts are removed from these links automatically
+
+---
+
 ## [1.1.110](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.110) - 2026-11-27
 
 - New: TikTok is now supported - public videos, vm.tiktok.com short links and a person's videos

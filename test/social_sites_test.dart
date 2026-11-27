@@ -229,10 +229,8 @@ void main() {
       });
     });
 
-    test('only four sites are still "Soon"', () {
-      expect(upcomingHandlers.map((e) => e.id).toList(), ['x', 'threads', 'snapchat', 'linkedin']);
-      expect(resolveLink('https://x.com/a/status/1').status, LinkStatus.soon);
-      expect(resolveLink('https://www.linkedin.com/posts/a').status, LinkStatus.soon);
+    test('no site is "Soon" any more', () {
+      expect(upcomingHandlers, isEmpty);
     });
 
     test('every handler has a unique id', () {
