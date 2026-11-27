@@ -6,6 +6,12 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.107](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.107) - 2026-11-27
+
+- Fixed: Nexbyte no longer opens as several separate windows in the recent apps list - sharing a link or tapping a download notification now brings the one open Nexbyte forward
+
+---
+
 ## [1.1.106](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.106) - 2026-11-27
 
 - Improved: the supported sites on Home now show their real logos - YouTube, Instagram, Facebook, Pinterest, TikTok, X, Reddit, Vimeo, Dailymotion, Twitch, SoundCloud, Threads, Snapchat, LinkedIn and Bilibili

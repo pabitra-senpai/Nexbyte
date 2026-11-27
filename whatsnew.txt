@@ -1,5 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Improved: the supported sites on Home now show their real logos - YouTube, Instagram, Facebook, Pinterest, TikTok, X, Reddit, Vimeo, Dailymotion, Twitch, SoundCloud, Threads, Snapchat, LinkedIn and Bilibili
-- Improved: logos are a little bigger and clearer, also for the sites that are coming soon
+- Fixed: Nexbyte no longer opens as several separate windows in the recent apps list - sharing a link or tapping a download notification now brings the one open Nexbyte forward
