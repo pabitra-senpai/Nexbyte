@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.106](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.106) - 2026-11-27
+
+- Improved: the supported sites on Home now show their real logos - YouTube, Instagram, Facebook, Pinterest, TikTok, X, Reddit, Vimeo, Dailymotion, Twitch, SoundCloud, Threads, Snapchat, LinkedIn and Bilibili
+- Improved: logos are a little bigger and clearer, also for the sites that are coming soon
+
+---
+
 ## [1.1.105](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.105) - 2026-11-26
 
 - New: Pinterest is now supported - save public video pins and image pins (pin.it short links and country sites like pinterest.co.uk too)

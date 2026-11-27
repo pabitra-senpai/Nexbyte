@@ -496,11 +496,11 @@ class _SiteCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Opacity(
-              opacity: on ? 1.0 : 0.55,
+              opacity: on ? 1.0 : 0.85,
               child: NxPlatformIcon(
                 platformId: handler.id,
                 fallbackLabel: handler.displayName,
-                size: 20,
+                size: 28,
                 fallbackColor: on ? AppColors.lime : AppColors.muted,
               ),
             ),
