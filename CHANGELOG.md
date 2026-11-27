@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.112](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.112) - 2026-11-27
+
+- Improved: the Light theme now matches the Dark theme - same lime accent, same colored glows and the same frosted-glass cards and navigation bar
+- Improved: softer, cleaner Light colors for text, borders and backgrounds
+
+---
+
 ## [1.1.111](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.111) - 2026-11-27
 
 - New: X (Twitter) is now supported - videos and GIFs from public posts, including t.co links
