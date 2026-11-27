@@ -1,8 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="120" alt="Nexbyte icon"></p>
-
-<h1 align="center">Nexbyte</h1>
-
-<p align="center"><b>Paste a link. Get the file.</b></p>
+<p align="center"><img src="docs/banner.png" alt="Nexbyte: Paste a link. Get the file." width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/pabitra-senpai/Nexbyte/releases/latest/download/nexbyte-arm64-v8a.apk">
