@@ -4,9 +4,9 @@ import 'package:nexbyte/data/platforms/upcoming_handlers.dart';
 
 void main() {
   test('upcoming sites are recognised but marked as soon', () {
-    expect(resolveLink('https://www.tiktok.com/@a/video/1').status, LinkStatus.soon);
     expect(resolveLink('https://x.com/a/status/1').status, LinkStatus.soon);
-    expect(resolveLink('https://www.reddit.com/r/a/comments/1/x/').status, LinkStatus.soon);
+    expect(resolveLink('https://www.threads.net/@a/post/1').status, LinkStatus.soon);
+    expect(resolveLink('https://www.linkedin.com/posts/a').status, LinkStatus.soon);
   });
 
   test('every handler has a unique id', () {

@@ -25,12 +25,8 @@ class UpcomingHandler extends PlatformHandler {
 }
 
 const List<UpcomingHandler> upcomingHandlers = [
-  UpcomingHandler(id: 'tiktok', displayName: 'TikTok', hosts: ['tiktok.com']),
   UpcomingHandler(id: 'x', displayName: 'X (Twitter)', hosts: ['x.com', 'twitter.com', 't.co']),
-  UpcomingHandler(id: 'reddit', displayName: 'Reddit', hosts: ['reddit.com', 'redd.it']),
-  UpcomingHandler(id: 'twitch', displayName: 'Twitch', hosts: ['twitch.tv']),
   UpcomingHandler(id: 'threads', displayName: 'Threads', hosts: ['threads.net', 'threads.com']),
   UpcomingHandler(id: 'snapchat', displayName: 'Snapchat', hosts: ['snapchat.com']),
   UpcomingHandler(id: 'linkedin', displayName: 'LinkedIn', hosts: ['linkedin.com', 'lnkd.in']),
-  UpcomingHandler(id: 'bilibili', displayName: 'Bilibili', hosts: ['bilibili.com', 'b23.tv']),
 ];

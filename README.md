@@ -96,7 +96,11 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 | Vimeo (videos, unlisted links, showcases and channels - public videos) | Supported |
 | Dailymotion (videos, dai.ly links, playlists) | Supported |
 | SoundCloud (tracks, sets, on.soundcloud.com links - audio only, public tracks) | Supported |
-| TikTok, X (Twitter), Reddit, Twitch, Threads, Snapchat, LinkedIn, Bilibili | Coming soon |
+| TikTok (videos, vm.tiktok.com short links, a person's videos - public videos) | Supported |
+| Reddit (video posts, share links, redd.it links - public posts) | Supported |
+| Twitch (past broadcasts, clips, collections - live streams not yet) | Supported |
+| Bilibili (videos, b23.tv links, series parts, lists - lower qualities without a login) | Supported |
+| X (Twitter), Threads, Snapchat, LinkedIn | Coming soon |
 
 New sites are added one at a time. See [Project layout](#project-layout) if you want to add one.
 

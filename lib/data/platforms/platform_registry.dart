@@ -1,10 +1,14 @@
 import '../../core/utils/url_utils.dart';
+import 'bilibili_handler.dart';
 import 'facebook_handler.dart';
 import 'dailymotion_handler.dart';
 import 'instagram_handler.dart';
 import 'pinterest_handler.dart';
 import 'platform_handler.dart';
+import 'reddit_handler.dart';
 import 'soundcloud_handler.dart';
+import 'tiktok_handler.dart';
+import 'twitch_handler.dart';
 import 'upcoming_handlers.dart';
 import 'vimeo_handler.dart';
 import 'youtube_handler.dart';
@@ -31,6 +35,10 @@ const platformRegistry = PlatformRegistry([
   VimeoHandler(),
   DailymotionHandler(),
   SoundcloudHandler(),
+  TiktokHandler(),
+  RedditHandler(),
+  TwitchHandler(),
+  BilibiliHandler(),
   ...upcomingHandlers,
 ]);
 
