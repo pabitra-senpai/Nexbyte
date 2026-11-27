@@ -114,6 +114,7 @@ class MediaInfo {
     this.subtitleLangs = const [],
     this.hasMore = false,
     this.playlistTotal,
+    this.audioOnly = false,
   });
 
   final String id;
@@ -145,6 +146,9 @@ class MediaInfo {
   /// How many videos the whole list has, when the site says so.
   final int? playlistTotal;
 
+  /// The site only has audio (SoundCloud): the Format screen shows Audio (and the cover), no Video.
+  final bool audioOnly;
+
   /// The same details, with the paging facts of a list filled in.
   MediaInfo withPaging({required bool hasMore, int? total}) => MediaInfo(
         id: id,
@@ -163,6 +167,28 @@ class MediaInfo {
         subtitleLangs: subtitleLangs,
         hasMore: hasMore,
         playlistTotal: total,
+        audioOnly: audioOnly,
+      );
+
+  /// The same details for a site that only has audio: no Video tab.
+  MediaInfo withAudioOnly() => MediaInfo(
+        id: id,
+        sourceUrl: sourceUrl,
+        platformId: platformId,
+        platformName: platformName,
+        title: title,
+        author: author,
+        duration: duration,
+        thumbnailUrl: thumbnailUrl,
+        videoHeights: videoHeights,
+        images: images,
+        playlist: playlist,
+        videoSizes: videoSizes,
+        hasSubtitles: hasSubtitles,
+        subtitleLangs: subtitleLangs,
+        hasMore: hasMore,
+        playlistTotal: playlistTotal,
+        audioOnly: true,
       );
 
   bool get hasVideo => videoHeights.isNotEmpty || duration != null;
@@ -173,7 +199,7 @@ class MediaInfo {
   List<MediaKind> get kinds => isPlaylist
       ? const <MediaKind>[]
       : [
-          if (hasVideo) MediaKind.video,
+          if (hasVideo && !audioOnly) MediaKind.video,
           if (hasVideo) MediaKind.audio,
           if (images.isNotEmpty) MediaKind.image,
         ];

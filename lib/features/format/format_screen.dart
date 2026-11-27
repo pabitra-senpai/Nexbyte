@@ -778,8 +778,8 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   /// Formats read on demand for one video, by index.
   final Map<int, MediaInfo> _probed = {};
 
-  /// Video or Audio, for every selected item.
-  MediaKind _kind = MediaKind.video;
+  /// Video or Audio, for every selected item. A site with audio only (SoundCloud) starts on Audio.
+  late MediaKind _kind = info.audioOnly ? MediaKind.audio : MediaKind.video;
   late int _videoQuality = _initialQuality();
   int _audioChoice = 0;
 
@@ -1013,12 +1013,14 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                NxSegmented(
-                  labels: const ['Video', 'Audio'],
-                  index: _isAudio ? 1 : 0,
-                  onChanged: (i) => setState(() => _kind = i == 1 ? MediaKind.audio : MediaKind.video),
-                ),
-                const SizedBox(height: 16),
+                if (!info.audioOnly) ...[
+                  NxSegmented(
+                    labels: const ['Video', 'Audio'],
+                    index: _isAudio ? 1 : 0,
+                    onChanged: (i) => setState(() => _kind = i == 1 ? MediaKind.audio : MediaKind.video),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Text(_isAudio ? 'AUDIO FORMAT FOR EVERY VIDEO' : 'QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
                 const SizedBox(height: 10),
                 NxCard(

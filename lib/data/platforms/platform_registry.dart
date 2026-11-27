@@ -1,9 +1,12 @@
 import '../../core/utils/url_utils.dart';
 import 'facebook_handler.dart';
+import 'dailymotion_handler.dart';
 import 'instagram_handler.dart';
 import 'pinterest_handler.dart';
 import 'platform_handler.dart';
+import 'soundcloud_handler.dart';
 import 'upcoming_handlers.dart';
+import 'vimeo_handler.dart';
 import 'youtube_handler.dart';
 
 class PlatformRegistry {
@@ -25,6 +28,9 @@ const platformRegistry = PlatformRegistry([
   InstagramHandler(),
   FacebookHandler(),
   PinterestHandler(),
+  VimeoHandler(),
+  DailymotionHandler(),
+  SoundcloudHandler(),
   ...upcomingHandlers,
 ]);
 

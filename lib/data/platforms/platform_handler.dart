@@ -16,6 +16,9 @@ abstract class PlatformHandler {
   /// false = shown as "Soon" on the Home screen.
   bool get enabled;
 
+  /// true = the site only has audio (SoundCloud): the Format screen shows no Video tab.
+  bool get audioOnly => false;
+
   /// Does this link belong to the site?
   bool matches(Uri uri);
 
@@ -42,7 +45,7 @@ abstract class PlatformHandler {
       list ? playlistInfoArgs : infoArgs,
       timeout: Duration(seconds: list ? 90 : 45),
     );
-    final info = parseMediaInfo(
+    final parsed = parseMediaInfo(
       json,
       sourceUrl: uri.toString(),
       platformId: id,
@@ -50,6 +53,7 @@ abstract class PlatformHandler {
       entryUrl: entryUrl,
       entryThumb: entryThumb,
     );
+    final info = audioOnly ? parsed.withAudioOnly() : parsed;
     if (!list || !info.isPlaylist || !supportsPaging) return info;
     // A full first page means the list may go on: "Load more" reads the next page.
     final raw = (json['entries'] as List?)?.length ?? 0;

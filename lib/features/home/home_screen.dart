@@ -246,7 +246,7 @@ class _HowItWorks extends StatelessWidget {
   const _HowItWorks({super.key});
 
   static const _steps = [
-    (Icons.content_paste_rounded, 'Copy a link', 'Or share it to Nexbyte from YouTube, Instagram, Facebook or Pinterest.'),
+    (Icons.content_paste_rounded, 'Copy a link', 'Or share it to Nexbyte from YouTube, Instagram, Facebook, Pinterest and more.'),
     (Icons.tune_rounded, 'Pick a format', 'Video, audio or image, in the quality you want.'),
     (Icons.download_rounded, 'Follow the download', 'Progress and pause live in the Downloads tab.'),
     (Icons.play_circle_outline_rounded, 'Open it from Library', 'Every finished file is saved there.'),

@@ -1,4 +1,7 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: Nexbyte no longer opens as several separate windows in the recent apps list - sharing a link or tapping a download notification now brings the one open Nexbyte forward
+- New: Vimeo is now supported - public videos, unlisted links, showcases and channels
+- New: Dailymotion is now supported - videos, dai.ly short links and playlists
+- New: SoundCloud is now supported - save tracks and sets as M4A or MP3 (on.soundcloud.com links too)
+- Improved: a password-protected Vimeo video now says so, instead of a general error

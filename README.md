@@ -93,7 +93,10 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 | Instagram (reels, videos, photos, carousels - public posts) | Supported |
 | Facebook (videos, Reels, Watch, fb.watch links - public videos) | Supported |
 | Pinterest (video pins, image pins, pin.it links - public pins) | Supported |
-| TikTok, X (Twitter), Reddit, Vimeo, Dailymotion, Twitch, SoundCloud, Threads, Snapchat, LinkedIn, Bilibili | Coming soon |
+| Vimeo (videos, unlisted links, showcases and channels - public videos) | Supported |
+| Dailymotion (videos, dai.ly links, playlists) | Supported |
+| SoundCloud (tracks, sets, on.soundcloud.com links - audio only, public tracks) | Supported |
+| TikTok, X (Twitter), Reddit, Twitch, Threads, Snapchat, LinkedIn, Bilibili | Coming soon |
 
 New sites are added one at a time. See [Project layout](#project-layout) if you want to add one.
 

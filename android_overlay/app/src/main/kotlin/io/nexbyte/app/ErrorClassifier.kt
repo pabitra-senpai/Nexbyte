@@ -11,7 +11,7 @@ import java.net.UnknownHostException
  * Turns a failure into a short, stable code that the Dart side maps to a message
  * (lib/data/engine/engine_errors.dart). The codes are the contract:
  *
- *   ig_private, ig_login, fb_login, private, login_required, geo_blocked, unsupported,
+ *   ig_private, ig_login, fb_login, private, login_required, password, geo_blocked, unsupported,
  *   no_space, network, live, no_subtitles, unknown
  *
  * Java exception types and OS error numbers are used first (they never change).
@@ -42,6 +42,9 @@ object ErrorClassifier {
                 "login required", "use --cookies", "use cookies",
             )
         ) return "fb_login"
+
+        // Vimeo: "This video is protected by a password, use the --video-password option".
+        if (has("protected by a password", "video-password", "requires a password", "password-protected")) return "password"
 
         if (has(
                 "private video", "video is private", "video unavailable", "has been removed",

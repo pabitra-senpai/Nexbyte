@@ -6,6 +6,15 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.108](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.108) - 2026-11-27
+
+- New: Vimeo is now supported - public videos, unlisted links, showcases and channels
+- New: Dailymotion is now supported - videos, dai.ly short links and playlists
+- New: SoundCloud is now supported - save tracks and sets as M4A or MP3 (on.soundcloud.com links too)
+- Improved: a password-protected Vimeo video now says so, instead of a general error
+
+---
+
 ## [1.1.107](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.107) - 2026-11-27
 
 - Fixed: Nexbyte no longer opens as several separate windows in the recent apps list - sharing a link or tapping a download notification now brings the one open Nexbyte forward

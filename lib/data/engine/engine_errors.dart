@@ -20,6 +20,7 @@ abstract final class ErrorCode {
   static const fbLogin = 'fb_login';
   static const private = 'private';
   static const loginRequired = 'login_required';
+  static const password = 'password';
   static const geoBlocked = 'geo_blocked';
   static const unsupported = 'unsupported';
   static const noSpace = 'no_space';
@@ -41,6 +42,7 @@ const Map<String, String> errorMessages = {
   ErrorCode.fbLogin: 'Facebook needs a login for this video. Use a public video, or turn on login cookies in Settings',
   ErrorCode.private: 'Video is private or removed',
   ErrorCode.loginRequired: 'Age-restricted or login required',
+  ErrorCode.password: 'This video is protected by a password. Password-protected videos are not supported yet',
   ErrorCode.geoBlocked: 'Not available in your country',
   ErrorCode.unsupported: 'Site not supported yet',
   ErrorCode.noSpace: 'Not enough storage',
