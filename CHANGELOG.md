@@ -6,7 +6,7 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.108](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.108) - 2026-11-27
+## [1.1.109](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.109) - 2026-11-27
 
 - New: Vimeo is now supported - public videos, unlisted links, showcases and channels
 - New: Dailymotion is now supported - videos, dai.ly short links and playlists
