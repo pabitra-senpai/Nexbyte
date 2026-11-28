@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.117](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.117) - 2026-11-28
+
+- Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download appears in Recent
+- New: the four steps (copy a link, pick a format, follow the download, open it from Library) now appear on the "Before you start" screen as a numbered timeline, with a tip about YouTube playlists and channels
+
+---
+
 ## [1.1.116](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.116) - 2026-11-28
 
 - New: the size is now shown for video, audio and image options on every site, also for sites that do not report it (worked out from the bitrate and length)
