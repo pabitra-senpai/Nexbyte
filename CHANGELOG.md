@@ -6,12 +6,16 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [Unreleased]
+## [1.1.122](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.122) - 2026-11-28
 
-- Improved: Home no longer redraws on every step of a running download
-- Improved: thumbnails in Library and Downloads, and image carousels, are decoded at the size they are shown, so they load faster and use less memory
-- Improved: the animated background repaints 30 times a second instead of 60 (looks the same, uses less power)
-- Improved: smaller APK (unused code and resources are removed from release builds)
+- Improved: smaller app size
+
+---
+
+## [1.1.121](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.121) - 2026-11-28
+
+- Improved: smoother app and less battery use while downloads are running
+- Improved: thumbnails and image carousels load faster and use less memory
 
 ---
 
