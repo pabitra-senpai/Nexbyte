@@ -6,6 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [Unreleased]
+
+- Improved: Home no longer redraws on every step of a running download
+- Improved: thumbnails in Library and Downloads, and image carousels, are decoded at the size they are shown, so they load faster and use less memory
+- Improved: the animated background repaints 30 times a second instead of 60 (looks the same, uses less power)
+
+---
+
 ## [1.1.120](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.120) - 2026-11-28
 
 - New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt), so they no longer mix with your videos

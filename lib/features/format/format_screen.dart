@@ -465,6 +465,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                           index: i,
                           url: info.images[i].preview,
                           selected: _selectedImages.contains(i),
+                          downscale: true,
                           onTap: () => setState(() {
                             _selectedImages.contains(i) ? _selectedImages.remove(i) : _selectedImages.add(i);
                           }),
@@ -622,6 +623,7 @@ class _ImageTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.fit = BoxFit.cover,
+    this.downscale = false,
   });
 
   final int index;
@@ -629,6 +631,10 @@ class _ImageTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final BoxFit fit;
+
+  /// Small grid tile: decode the picture near the tile size instead of its full size
+  /// (a carousel of large photos used to be decoded at full resolution).
+  final bool downscale;
 
   @override
   Widget build(BuildContext context) {
@@ -649,11 +655,18 @@ class _ImageTile extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.network(
-                url,
-                fit: fit,
-                gaplessPlayback: true,
-                errorBuilder: (_, __, ___) => Center(child: Icon(Icons.image_outlined, color: AppColors.muted)),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+                  final w = box.maxWidth;
+                  return Image.network(
+                    url,
+                    fit: fit,
+                    gaplessPlayback: true,
+                    cacheWidth: downscale && w.isFinite && w > 0 ? (w * dpr * 1.5).ceil() : null,
+                    errorBuilder: (_, __, ___) => Center(child: Icon(Icons.image_outlined, color: AppColors.muted)),
+                  );
+                },
               ),
               if (selected)
                 Positioned(

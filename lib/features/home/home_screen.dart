@@ -76,10 +76,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hint = hasText ? result.message : null;
     final soon = result.status == LinkStatus.soon;
 
-    final activeCount = ref
-        .watch(downloadsProvider)
+    // Only the count is watched: progress ticks do not change it, so Home is not rebuilt
+    // on every percent of a running download (it stays alive behind the other tabs).
+    final activeCount = ref.watch(downloadsProvider.select((tasks) => tasks
         .where((t) => t.status == DownloadStatus.downloading || t.status == DownloadStatus.queued)
-        .length;
+        .length));
     final recent = ref.watch(libraryProvider).where((i) => !i.missing).take(2).toList();
 
     return SafeArea(

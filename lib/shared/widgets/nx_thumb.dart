@@ -90,10 +90,17 @@ class _NxThumbState extends State<NxThumb> {
     );
   }
 
-  Widget _image(dynamic file, Widget placeholder) => Image.file(
-        file,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => placeholder,
-      );
+  /// Decodes the picture at about the size it is shown (with some room to spare), not at its
+  /// full size: a 1280 px thumbnail in a 56 dp tile used to be decoded whole.
+  Widget _image(dynamic file, Widget placeholder) {
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+    final longSide = widget.width > widget.height ? widget.width : widget.height;
+    return Image.file(
+      file,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      cacheWidth: longSide.isFinite && longSide > 0 ? (longSide * dpr * 1.5).ceil() : null,
+      errorBuilder: (_, __, ___) => placeholder,
+    );
+  }
 }

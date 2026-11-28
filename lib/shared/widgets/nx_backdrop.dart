@@ -52,11 +52,20 @@ class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateM
 
   double _now() => (_clock.elapsedMicroseconds / 1e6 / _periodSeconds) % 1.0;
 
+  /// The glow drifts once in 28 seconds, so 30 frames a second look the same as 60 but
+  /// repaint the background (and every frosted card on top of it) half as often.
+  int _lastPaintMs = -1000;
+
   @override
   void initState() {
     super.initState();
     _phase.value = _now();
-    _ticker = createTicker((_) => _phase.value = _now());
+    _ticker = createTicker((_) {
+      final ms = _clock.elapsedMilliseconds;
+      if (ms - _lastPaintMs < 30) return;
+      _lastPaintMs = ms;
+      _phase.value = _now();
+    });
   }
 
   @override
