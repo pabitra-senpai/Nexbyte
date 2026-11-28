@@ -35,8 +35,8 @@ class NxSegmented extends StatelessWidget {
                   child: InkWell(
                     onTap: () => onChanged(i),
                     borderRadius: BorderRadius.circular(10),
-                    child: SizedBox(
-                      height: 44,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
                       child: Center(
                         child: Text(
                           labels[i],

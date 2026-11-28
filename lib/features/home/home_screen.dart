@@ -10,13 +10,14 @@ import '../../core/app_config.dart';
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
-import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_handler.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
+import '../player/open_media.dart';
+import '../settings/settings_provider.dart';
 
 /// Turn the Supported row's auto-scroll off (tests set this to false so pumpAndSettle can finish).
 bool kSupportedAutoScroll = true;
@@ -28,15 +29,82 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
   final _controller = TextEditingController();
 
   LinkResult get _result => resolveLink(_controller.text);
 
+  /// A supported link found on the clipboard, offered above the input field.
+  String? _clipLink;
+
+  /// The last clipboard text that was offered or dismissed, so it is not offered again.
+  String? _clipSeen;
+
+  Timer? _clipTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleClipCheck();
+  }
+
   @override
   void dispose() {
+    _clipTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _scheduleClipCheck();
+  }
+
+  /// Android only lets an app read the clipboard once its window has focus, which happens a
+  /// moment after the app opens, so the check waits a little.
+  void _scheduleClipCheck() {
+    _clipTimer?.cancel();
+    _clipTimer = Timer(const Duration(milliseconds: 400), _checkClipboard);
+  }
+
+  /// Looks at the clipboard when the app opens or comes back. Only a link of a supported
+  /// site is offered, and only while the field is empty. The text is kept in memory only.
+  Future<void> _checkClipboard() async {
+    if (!mounted || !ref.read(settingsProvider).clipboardSuggest) {
+      if (mounted && _clipLink != null) setState(() => _clipLink = null);
+      return;
+    }
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    } catch (_) {
+      return; // the system did not allow reading it right now
+    }
+    if (!mounted) return;
+    if (text == null || text.isEmpty || text == _clipSeen || _controller.text.trim().isNotEmpty) return;
+    if (resolveLink(text).isOk) {
+      setState(() => _clipLink = text);
+    }
+  }
+
+  void _dismissClip() {
+    setState(() {
+      _clipSeen = _clipLink;
+      _clipLink = null;
+    });
+  }
+
+  void _useClip() {
+    final link = _clipLink;
+    if (link == null) return;
+    setState(() {
+      _clipSeen = link;
+      _clipLink = null;
+      _controller.text = link;
+    });
+    _fetch();
   }
 
   /// Empty field: paste from the clipboard and fetch right away if it is a supported link.
@@ -62,11 +130,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _openRecent(LibraryItem item) async {
-    try {
-      await ref.read(engineProvider).openFile(item.uri, item.mime);
-    } catch (_) {
-      showToast('No app can open this file');
-    }
+    await openSavedFile(
+      context,
+      ref,
+      uri: item.uri,
+      mime: item.mime,
+      title: item.title,
+      kind: item.kind,
+      thumbnailUrl: item.thumbnailUrl,
+    );
   }
 
   @override
@@ -104,6 +176,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             style: AppText.title,
           ),
           const SizedBox(height: 20),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: (_clipLink == null || hasText)
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _ClipboardCard(link: _clipLink!, onUse: _useClip, onDismiss: _dismissClip),
+                  ),
+          ),
           NxCard(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -235,6 +318,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ],
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "You copied a link" card with a one-tap button. The close button hides it for this link.
+class _ClipboardCard extends StatelessWidget {
+  const _ClipboardCard({required this.link, required this.onUse, required this.onDismiss});
+
+  final String link;
+  final VoidCallback onUse;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+      decoration: BoxDecoration(
+        color: AppColors.limeSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.limeBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.content_paste_rounded, size: 18, color: AppColors.lime),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Link copied', style: AppText.bodyStrong.copyWith(color: AppColors.lime))),
+              IconButton(
+                tooltip: 'Dismiss',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                onPressed: onDismiss,
+                icon: Icon(Icons.close_rounded, size: 20, color: AppColors.muted),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Text(link, style: AppText.metaSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: NxButton(label: 'Paste & Download', onPressed: onUse),
           ),
         ],
       ),

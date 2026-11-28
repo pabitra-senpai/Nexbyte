@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/layout.dart';
 import '../../features/downloads/downloads_provider.dart';
 import '../../features/settings/update_provider.dart';
 import 'nx_bottom_nav.dart';
@@ -43,13 +44,27 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     }
   }
 
+  void _goTab(int i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
+
   @override
   Widget build(BuildContext context) {
+    final index = widget.shell.currentIndex;
+    // Wide screen (tablet, or a phone held sideways): tabs on the left and the content
+    // in a column of readable width. Narrow screen: exactly as before.
+    final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
+    final content = NxContentFrame(child: _TabTransition(index: index, child: widget.shell));
+    if (!wide) {
+      return Scaffold(
+        body: content,
+        bottomNavigationBar: NxBottomNav(currentIndex: index, onTap: _goTab),
+      );
+    }
     return Scaffold(
-      body: _TabTransition(index: widget.shell.currentIndex, child: widget.shell),
-      bottomNavigationBar: NxBottomNav(
-        currentIndex: widget.shell.currentIndex,
-        onTap: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
+      body: Row(
+        children: [
+          NxSideNav(currentIndex: index, onTap: _goTab),
+          Expanded(child: content),
+        ],
       ),
     );
   }

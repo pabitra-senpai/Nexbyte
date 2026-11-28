@@ -9,6 +9,8 @@ import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/widgets.dart';
+import '../player/open_media.dart';
+import 'download_details.dart';
 import 'downloads_provider.dart';
 
 /// Downloads, grouped: In progress / Needs attention / Completed.
@@ -232,17 +234,22 @@ class _TaskRow extends ConsumerWidget {
   final DownloadTask task;
   final bool isLast;
 
-  Future<void> _open(WidgetRef ref) async {
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
     final uri = task.outputUri;
     if (uri == null || uri.isEmpty) {
       showToast('File not found');
       return;
     }
-    try {
-      await ref.read(engineProvider).openFile(uri, task.outputMime ?? '*/*');
-    } catch (_) {
-      showToast('No app can open this file');
-    }
+    // Video and audio play in the app's own player, other files open in another app.
+    await openSavedFile(
+      context,
+      ref,
+      uri: uri,
+      mime: task.outputMime ?? '*/*',
+      title: task.title,
+      kind: task.kind,
+      thumbnailUrl: task.request.thumbnailUrl,
+    );
   }
 
   Future<void> _share(WidgetRef ref) async {
@@ -304,6 +311,7 @@ class _TaskRow extends ConsumerWidget {
         if (eta != null) parts.add(eta);
         sub = parts.join(' · ');
         showBar = true;
+        onTap = () => showDownloadDetails(context, task.id);
         actions = [
           _IconAction(icon: Icons.pause_rounded, tooltip: 'Pause', onPressed: () => notifier.togglePause(task.id)),
           cancelAction,
@@ -311,6 +319,7 @@ class _TaskRow extends ConsumerWidget {
       case DownloadStatus.paused:
         sub = '${task.formatLabel} · $pct% · Paused';
         showBar = true;
+        onTap = () => showDownloadDetails(context, task.id);
         actions = [
           _IconAction(
             icon: Icons.play_arrow_rounded,
@@ -322,6 +331,7 @@ class _TaskRow extends ConsumerWidget {
         ];
       case DownloadStatus.queued:
         sub = (task.message?.isNotEmpty ?? false) ? task.message! : 'Waiting in queue';
+        onTap = () => showDownloadDetails(context, task.id);
         actions = [cancelAction];
       case DownloadStatus.completed:
         leading = Container(
@@ -337,7 +347,7 @@ class _TaskRow extends ConsumerWidget {
           ),
         );
         sub = 'Saved · Tap to open';
-        onTap = () => _open(ref);
+        onTap = () => _open(context, ref);
         actions = [
           _IconAction(
             icon: Icons.share_rounded,

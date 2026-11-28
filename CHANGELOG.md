@@ -6,6 +6,16 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.123](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.123) - 2026-11-28
+
+- New: videos and audio play in a built-in player (seek bar, 10-second skip, the screen stays on). Open them from the Library, Downloads or Home. Other files still open in another app
+- New: tap a running, paused or waiting download to see a large preview with live progress, speed and time left, with pause, resume and cancel
+- New: Home offers a supported link from the clipboard with a Paste & Download button. Turn it off in Settings → Clipboard suggestion
+- Improved: on tablets and in landscape the tabs move to a side bar and the content keeps a readable width
+- Improved: tab names, filter chips and the Video / Audio / Image switch no longer get cut off with large system fonts
+
+---
+
 ## [1.1.122](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.122) - 2026-11-28
 
 - Improved: smaller app size

@@ -67,6 +67,10 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Pause, resume, cancel (with Undo) and retry, or retry all failed at once
 - Downloads continue in the background with a notification, even after you leave the app
 - Built-in library with search, filters, sorting, open, share and delete
+- Videos and audio play in a built-in player (skip 10 seconds, seek bar, screen stays on)
+- Tap a running download to see a large preview with live progress, speed and time left
+- Home offers a link you just copied with one tap (can be turned off in Settings)
+- Works on tablets and in landscape, with screen reader labels and large-font support
 - Select several files to share or delete together; files deleted outside the app are marked "File missing"
 - Settings for default quality, number of simultaneous downloads and Wi-Fi only
 
@@ -208,6 +212,7 @@ Cookies expire, so import a fresh file if links stop working.
 ## Privacy
 
 - No account, no ads, no analytics, no tracking.
+- Home can look at your clipboard for a supported link when the app opens. The text stays in memory only and is never stored or sent. Turn it off in **Settings → Clipboard suggestion**.
 - Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
 - Your history and settings stay on your phone. Clear history in **Settings** at any time.
 - If you import login cookies (optional), the file stays in app-private storage on your phone and you can remove it at any time.

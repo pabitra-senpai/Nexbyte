@@ -1,4 +1,8 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Improved: smaller app size
+- New: videos and audio now play inside the app, from the Library, Downloads and Home
+- New: tap a running download to see a large preview with live progress, speed and time left
+- New: Home offers a link you just copied with a Paste & Download button (can be turned off in Settings)
+- Improved: tablets and landscape get a side menu and a readable content width
+- Improved: better screen reader labels and larger system fonts no longer cut off tabs and filters

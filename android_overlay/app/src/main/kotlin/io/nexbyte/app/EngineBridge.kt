@@ -791,6 +791,18 @@ object EngineBridge {
                 }
             }
 
+            "setKeepScreenOn" -> {
+                val on = call.argument<Boolean>("on") == true
+                activity.runOnUiThread {
+                    if (on) {
+                        activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+                result.success(null)
+            }
+
             "ensureStoragePermission" -> ensureStoragePermission(activity, result)
 
             "requestNotificationPermission" -> {

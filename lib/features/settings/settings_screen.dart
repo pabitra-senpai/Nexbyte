@@ -310,6 +310,16 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
               _Row(
+                icon: Icons.content_paste_rounded,
+                title: 'Clipboard suggestion',
+                subtitle: 'Offer a copied link on Home. Never stored or sent',
+                trailing: NxToggle(
+                  label: 'Clipboard suggestion',
+                  value: s.clipboardSuggest,
+                  onChanged: n.setClipboardSuggest,
+                ),
+              ),
+              _Row(
                 icon: Icons.memory_rounded,
                 title: 'Check engine version',
                 subtitle: _engineStatus(engineUpdate),

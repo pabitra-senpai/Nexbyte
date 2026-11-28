@@ -15,8 +15,9 @@ class NxChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = active ? AppColors.onLime : (muted ? AppColors.muted : AppColors.text);
+    // minHeight, not height: with a large system font the label grows and the pill grows with it.
     final pill = Container(
-      height: 36,
+      constraints: const BoxConstraints(minHeight: 36),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: active ? AppColors.lime : AppColors.surface,

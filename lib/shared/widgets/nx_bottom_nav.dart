@@ -75,6 +75,62 @@ class NxBottomNav extends StatelessWidget {
   }
 }
 
+/// The same four tabs as a vertical bar on the left, for tablets and phones held sideways
+/// (see [kRailBreakpoint]). Looks and sounds the same as [NxBottomNav] for a screen reader.
+class NxSideNav extends StatelessWidget {
+  const NxSideNav({super.key, required this.currentIndex, required this.onTap});
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  static const width = 88.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      right: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
+        child: SizedBox(
+          width: width,
+          child: NxGlass(
+            radius: 26,
+            blur: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < NxBottomNav._items.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        decoration: BoxDecoration(
+                          color: i == currentIndex ? AppColors.limeBorder : const Color(0x00000000),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: _NavItem(
+                          icon: NxBottomNav._items[i].$1,
+                          label: NxBottomNav._items[i].$2,
+                          selected: i == currentIndex,
+                          onTap: () {
+                            if (i != currentIndex) HapticFeedback.selectionClick();
+                            onTap(i);
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
 
@@ -114,7 +170,15 @@ class _NavItem extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(label, style: AppText.nav.copyWith(color: color)),
+                // The tab names are short single words in a fixed-width slot: with a very large
+                // system font they would run into the next tab, so only these labels are capped.
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                  style: AppText.nav.copyWith(color: color),
+                ),
               ],
             ),
           ),

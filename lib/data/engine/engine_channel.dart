@@ -235,6 +235,9 @@ class EngineChannel {
 
   Future<void> openUrl(String url) => _call<void>('openUrl', {'url': url});
 
+  /// Keeps the screen from turning off (used by the built-in player while a file plays).
+  Future<void> setKeepScreenOn(bool on) => _call<void>('setKeepScreenOn', {'on': on});
+
   /// Android 7-9 only: asks for storage access (with a short explanation) before files are saved.
   /// true = allowed. On Android 10+ no permission is needed, so it is always true.
   Future<bool> ensureStoragePermission() async => (await _call<bool>('ensureStoragePermission')) ?? true;

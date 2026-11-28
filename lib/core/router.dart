@@ -6,6 +6,8 @@ import '../features/format/format_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/welcome_screen.dart';
+import '../features/player/open_media.dart';
+import '../features/player/player_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../shared/widgets/app_shell.dart';
 import '../shared/widgets/nx_backdrop.dart';
@@ -55,6 +57,19 @@ final appRouter = GoRouter(
       path: '/format',
       parentNavigatorKey: _rootKey,
       pageBuilder: (c, s) => _slideUpPage(s, FormatScreen(url: (s.extra as String?) ?? '')),
+    ),
+    GoRoute(
+      path: '/player',
+      parentNavigatorKey: _rootKey,
+      // Opened with a PlayerArgs. Without one (the app was restored on this route) go back to the Library.
+      redirect: (c, s) => s.extra is PlayerArgs ? null : '/library',
+      pageBuilder: (c, s) => CustomTransitionPage<void>(
+        key: s.pageKey,
+        child: PlayerScreen(args: s.extra! as PlayerArgs),
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 180),
+        transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
+      ),
     ),
     GoRoute(
       path: '/welcome',

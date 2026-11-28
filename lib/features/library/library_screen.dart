@@ -9,6 +9,7 @@ import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/widgets.dart';
+import '../player/open_media.dart';
 import 'library_provider.dart';
 
 /// Most files one "Share" sends at once (some apps struggle with very long lists).
@@ -332,17 +333,23 @@ class _LibraryRow extends ConsumerWidget {
   final bool selected;
   final VoidCallback onToggle;
 
-  Future<void> _open(WidgetRef ref) async {
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
     // The list is checked when the tab opens, so a file deleted since then is caught here.
     if (item.missing || !await ref.read(libraryProvider.notifier).ensureExists(item)) {
       showToast('File not found. It may have been deleted.');
       return;
     }
-    try {
-      await ref.read(engineProvider).openFile(item.uri, item.mime);
-    } catch (_) {
-      showToast('No app can open this file');
-    }
+    if (!context.mounted) return;
+    // Video and audio play in the app's own player, other files open in another app.
+    await openSavedFile(
+      context,
+      ref,
+      uri: item.uri,
+      mime: item.mime,
+      title: item.title,
+      kind: item.kind,
+      thumbnailUrl: item.thumbnailUrl,
+    );
   }
 
   Future<void> _share(WidgetRef ref) async {
@@ -425,7 +432,7 @@ class _LibraryRow extends ConsumerWidget {
     final meta = item.sizeBytes != null ? '${item.meta} · ${formatBytes(item.sizeBytes!)}' : item.meta;
     final card = NxCard(
       child: InkWell(
-        onTap: selecting ? onToggle : () => _open(ref),
+        onTap: selecting ? onToggle : () => _open(context, ref),
         onLongPress: selecting ? null : onToggle,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),

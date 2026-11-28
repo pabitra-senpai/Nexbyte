@@ -15,7 +15,12 @@ class SettingsState {
     this.saveFolderName,
     this.fileNameTemplate = kDefaultNameTemplate,
     this.subLangs = const ['en', 'bn'],
+    this.clipboardSuggest = true,
   });
+
+  /// Home looks at the clipboard when the app opens and offers a link it finds there.
+  /// Nothing is stored or sent anywhere.
+  final bool clipboardSuggest;
 
   final String quality;
   final bool wifiOnly;
@@ -50,8 +55,10 @@ class SettingsState {
     bool clearSaveFolder = false,
     String? fileNameTemplate,
     List<String>? subLangs,
+    bool? clipboardSuggest,
   }) =>
       SettingsState(
+        clipboardSuggest: clipboardSuggest ?? this.clipboardSuggest,
         quality: quality ?? this.quality,
         wifiOnly: wifiOnly ?? this.wifiOnly,
         maxDownloads: maxDownloads ?? this.maxDownloads,
@@ -80,7 +87,13 @@ class SettingsNotifier extends Notifier<SettingsState> {
       saveFolderName: p.getString('save_folder_name'),
       fileNameTemplate: p.getString('name_template') ?? kDefaultNameTemplate,
       subLangs: p.getStringList('sub_langs') ?? const ['en', 'bn'],
+      clipboardSuggest: p.getBool('clipboard_suggest') ?? true,
     );
+  }
+
+  void setClipboardSuggest(bool v) {
+    state = state.copyWith(clipboardSuggest: v);
+    ref.read(sharedPrefsProvider).setBool('clipboard_suggest', v);
   }
 
   void setQuality(String v) {
