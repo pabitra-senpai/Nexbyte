@@ -6,7 +6,7 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.113](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.113) - 2026-11-28
+## [1.1.114](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.114) - 2026-11-28
 
 - Fixed: SoundCloud playlists and sets now show the real track names and the cover instead of "Untitled" and an empty picture
 
