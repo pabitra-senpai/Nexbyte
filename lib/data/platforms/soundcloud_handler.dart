@@ -1,5 +1,6 @@
 import '../engine/engine_channel.dart';
 import '../engine/engine_errors.dart';
+import '../engine/info_parser.dart';
 import '../models/media_models.dart';
 import 'platform_handler.dart';
 import 'redirect_resolver.dart';
@@ -98,12 +99,74 @@ class SoundcloudHandler extends PlatformHandler {
         target = uri; // fall back to the short link itself
       }
     }
+    MediaInfo info;
     try {
-      return await super.fetchInfo(target, engine);
+      info = await super.fetchInfo(target, engine);
     } on EngineException catch (e) {
       // The resolved link failed: the short link is the last resort.
       if (target == uri || e.code == ErrorCode.network || e.code == ErrorCode.timeout) rethrow;
-      return await super.fetchInfo(uri, engine);
+      info = await super.fetchInfo(uri, engine);
     }
+    if (!info.isPlaylist) return info;
+    // The flat list of a set only has track ids: fill in the titles and covers.
+    return info.withPlaylist(await _fillDetails(info.playlist, engine));
+  }
+
+  @override
+  Future<PlaylistPage> fetchPlaylistPage(Uri uri, EngineChannel engine, {required int start}) async {
+    final page = await super.fetchPlaylistPage(uri, engine, start: start);
+    return PlaylistPage(await _fillDetails(page.entries, engine), hasMore: page.hasMore);
+  }
+
+  // ------------------------------------------------------------------ track details
+
+  /// How many tracks are read at the same time.
+  static const _detailWorkers = 4;
+
+  /// After this long no new track is started; the rest keep the title "Untitled".
+  /// A static field so tests can shorten it.
+  static Duration detailBudget = const Duration(seconds: 70);
+
+  /// Reads one track without its audio streams (only the title, cover and length are needed).
+  static const _detailArgs = [
+    '--no-playlist',
+    '--ignore-no-formats-error',
+    '--extractor-args',
+    'soundcloud:formats=http_mp3',
+  ];
+
+  /// yt-dlp's flat list of a SoundCloud set carries no title or cover for most tracks.
+  /// Reads those tracks one by one (a few at a time) and fills them in. A track that cannot
+  /// be read keeps its entry as it was.
+  static Future<List<PlaylistEntry>> _fillDetails(List<PlaylistEntry> list, EngineChannel engine) async {
+    final todo = [
+      for (var i = 0; i < list.length; i++)
+        if (list[i].title == 'Untitled') i,
+    ];
+    if (todo.isEmpty) return list;
+    final out = [...list];
+    final clock = Stopwatch()..start();
+    var next = 0;
+    Future<void> worker() async {
+      while (next < todo.length && clock.elapsed < detailBudget) {
+        final i = todo[next++];
+        try {
+          final j = await engine.getInfo(out[i].url, _detailArgs, timeout: const Duration(seconds: 25));
+          final title = (j['title'] as String?)?.trim();
+          final length = j['duration'];
+          out[i] = PlaylistEntry(
+            title: (title == null || title.isEmpty) ? out[i].title : title,
+            url: out[i].url,
+            thumbnailUrl: thumbnailAsset(j)?.original ?? out[i].thumbnailUrl,
+            duration: length is num ? Duration(seconds: length.toInt()) : out[i].duration,
+          );
+        } catch (_) {
+          // Keep the track as it is.
+        }
+      }
+    }
+
+    await Future.wait([for (var k = 0; k < _detailWorkers; k++) worker()]);
+    return out;
   }
 }

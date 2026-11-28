@@ -170,6 +170,29 @@ class MediaInfo {
         audioOnly: audioOnly,
       );
 
+  /// The same details with a new list of videos (e.g. after missing titles were filled in).
+  /// A list without a cover of its own takes the cover of its first video that has one.
+  MediaInfo withPlaylist(List<PlaylistEntry> entries) => MediaInfo(
+        id: id,
+        sourceUrl: sourceUrl,
+        platformId: platformId,
+        platformName: platformName,
+        title: title,
+        author: author,
+        duration: duration,
+        thumbnailUrl: thumbnailUrl ??
+            [for (final e in entries) if (e.thumbnailUrl != null) e.thumbnailUrl].firstOrNull,
+        videoHeights: videoHeights,
+        images: images,
+        playlist: entries,
+        videoSizes: videoSizes,
+        hasSubtitles: hasSubtitles,
+        subtitleLangs: subtitleLangs,
+        hasMore: hasMore,
+        playlistTotal: playlistTotal,
+        audioOnly: audioOnly,
+      );
+
   /// The same details for a site that only has audio: no Video tab.
   MediaInfo withAudioOnly() => MediaInfo(
         id: id,

@@ -10,6 +10,7 @@ import 'package:nexbyte/data/platforms/vimeo_handler.dart';
 Uri u(String s) => Uri.parse(s);
 
 void main() {
+  soundcloudSetTests();
   group('Vimeo', () {
     const h = VimeoHandler();
 
@@ -175,6 +176,20 @@ void main() {
   });
 }
 
+void soundcloudSetTests() {
+  group('SoundCloud set details', () {
+    test('missing titles and covers are filled in; failures stay as they were', () async {
+      final engine = _SetEngine();
+      final info = await const SoundcloudHandler().fetchInfo(u('https://soundcloud.com/artist/sets/songs'), engine);
+      expect(info.playlist.map((e) => e.title), ['Track 11', 'Untitled', 'Already named']);
+      expect(info.playlist.first.thumbnailUrl, 'https://i1.sndcdn.com/11.jpg');
+      expect(info.thumbnailUrl, 'https://i1.sndcdn.com/11.jpg');
+      // The track that already had a title is not read again.
+      expect(engine.calls.where((c) => c.endsWith('/13')), isEmpty);
+    });
+  });
+}
+
 /// An engine that answers every read with the same yt-dlp JSON.
 class _JsonEngine extends EngineChannel {
   _JsonEngine(this.json);
@@ -200,5 +215,35 @@ class _ScriptedEngine extends EngineChannel {
       {Duration timeout = const Duration(seconds: 45)}) async {
     urls.add(url);
     throw EngineException(code, 'scripted');
+  }
+}
+
+/// A SoundCloud set whose list has only track links; each track answers with its own details.
+class _SetEngine extends EngineChannel {
+  final calls = <String>[];
+
+  @override
+  Future<Map<String, dynamic>> getInfo(String url, List<String> args,
+      {Duration timeout = const Duration(seconds: 45)}) async {
+    calls.add(url);
+    if (args.contains('--flat-playlist')) {
+      return {
+        '_type': 'playlist',
+        'id': '1',
+        'title': 'Talwinder Songs',
+        'entries': [
+          {'url': 'https://api-v2.soundcloud.com/tracks/11'},
+          {'url': 'https://api-v2.soundcloud.com/tracks/12'},
+          {'url': 'https://api-v2.soundcloud.com/tracks/13', 'title': 'Already named'},
+        ],
+      };
+    }
+    if (url.endsWith('/12')) throw EngineException('network', 'scripted');
+    return {
+      'id': url.split('/').last,
+      'title': 'Track ${url.split('/').last}',
+      'thumbnail': 'https://i1.sndcdn.com/${url.split('/').last}.jpg',
+      'duration': 180,
+    };
   }
 }
