@@ -190,8 +190,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
           _SupportedRow(handlers: platformRegistry.handlers),
-          // Until there is something in Recent, show a short guide instead.
-          // The first download replaces it with Recent.
+          // Recent appears after the first download. The step-by-step guide now lives
+          // on the first-run "Before you start" screen, so Home stays empty until then.
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.easeOut,
@@ -203,7 +203,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [...previous, if (current != null) current],
             ),
             child: recent.isEmpty
-                ? const _HowItWorks(key: ValueKey('how-it-works'))
+                ? const SizedBox(key: ValueKey('empty'), width: double.infinity)
                 : Column(
                     key: const ValueKey('recent'),
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,72 +237,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Short guide shown on Home while Recent is empty.
-class _HowItWorks extends StatelessWidget {
-  const _HowItWorks({super.key});
-
-  static const _steps = [
-    (Icons.content_paste_rounded, 'Copy a link', 'Or share it to Nexbyte from YouTube, Instagram, Facebook, Pinterest and more.'),
-    (Icons.tune_rounded, 'Pick a format', 'Video, audio or image, in the quality you want.'),
-    (Icons.download_rounded, 'Follow the download', 'Progress and pause live in the Downloads tab.'),
-    (Icons.play_circle_outline_rounded, 'Open it from Library', 'Every finished file is saved there.'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 22),
-        Text('HOW IT WORKS', style: AppText.sectionLabel),
-        const SizedBox(height: 12),
-        NxCard(
-          child: Column(
-            children: [
-              for (var i = 0; i < _steps.length; i++)
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  decoration: BoxDecoration(
-                    border: i == _steps.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.border)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(10)),
-                        child: Icon(_steps[i].$1, size: 20, color: AppColors.lime),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_steps[i].$2, style: AppText.bodyStrong.copyWith(fontSize: 14.5)),
-                            const SizedBox(height: 2),
-                            Text(_steps[i].$3, style: AppText.metaSmall),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            'Tip: YouTube playlists and channels work too. Choose Video or Audio once and pick the videos you want.',
-            style: AppText.metaSmall,
-          ),
-        ),
-      ],
     );
   }
 }
