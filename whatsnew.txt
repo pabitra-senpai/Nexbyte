@@ -1,4 +1,5 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: SoundCloud playlists and sets now show the real track names and the cover instead of "Untitled" and an empty picture
+- Improved: the loading screen while a link is read now shows a preview of the coming screen, a moving progress bar and a status line that changes while you wait
+- Improved: if a link takes long, a message says Nexbyte is still working, and a Cancel button lets you go back

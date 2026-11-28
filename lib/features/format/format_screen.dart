@@ -548,19 +548,82 @@ class _Skeleton extends StatefulWidget {
   State<_Skeleton> createState() => _SkeletonState();
 }
 
+/// What the person sees while the link is read: a preview of the screen that is coming,
+/// a moving bar, and a status line that changes with the waiting time, so a slow link
+/// still feels alive.
 class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
-  // Moving highlight on the placeholder.
+  // Moving highlight on the placeholders and the bar.
   late final AnimationController _shimmer =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
-  // Moves the steps along while we wait (the last step stays active until data arrives).
-  late final AnimationController _steps =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 3000))..forward();
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
+  // Counts the seconds of waiting (stops counting after 90 s; the last message stays).
+  late final AnimationController _clock =
+      AnimationController(vsync: this, duration: const Duration(seconds: 90))..forward();
 
   @override
   void dispose() {
     _shimmer.dispose();
-    _steps.dispose();
+    _clock.dispose();
     super.dispose();
+  }
+
+  String _message(int seconds) {
+    if (seconds < 3) return 'Reading details…';
+    if (seconds < 6) return 'Finding formats…';
+    if (seconds < 10) return 'Preparing your options…';
+    if (seconds < 30) return 'Still working. Big playlists can take a minute.';
+    return 'This is taking longer than usual. You can keep waiting or cancel.';
+  }
+
+  /// A placeholder block with the moving highlight.
+  Widget _box({required double height, double? width, double radius = 10, Widget? child}) {
+    return AnimatedBuilder(
+      animation: _shimmer,
+      builder: (context, child) {
+        final t = _shimmer.value;
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment(-2 + 4 * t, 0),
+              end: Alignment(-1 + 4 * t, 0),
+              colors: [AppColors.bg, AppColors.skeleton, AppColors.bg],
+            ),
+          ),
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+
+  /// Thin bar at the top: a lime piece slides from left to right again and again.
+  Widget _bar() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: SizedBox(
+        height: 4,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: AppColors.border)),
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _shimmer,
+                builder: (context, _) => FractionalTranslation(
+                  translation: Offset(-1 + 3.5 * _shimmer.value, 0),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.4,
+                    child: ColoredBox(color: AppColors.lime),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -571,81 +634,77 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         children: [
+          _bar(),
+          const SizedBox(height: 16),
+          AnimatedBuilder(
+            animation: _clock,
+            builder: (context, _) {
+              final text = _message((_clock.value * 90).floor());
+              return ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: Align(
+                    key: ValueKey(text),
+                    alignment: Alignment.centerLeft,
+                    child: Text(text, style: AppText.bodyStrong.copyWith(color: AppColors.lime)),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
           NxCard(
             padding: const EdgeInsets.all(14),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: AnimatedBuilder(
-                    animation: _shimmer,
-                    builder: (context, child) {
-                      final t = _shimmer.value;
-                      return Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          gradient: LinearGradient(
-                            begin: Alignment(-2 + 4 * t, 0),
-                            end: Alignment(-1 + 4 * t, 0),
-                            colors: [AppColors.bg, AppColors.skeleton, AppColors.bg],
-                          ),
+                  child: _box(
+                    height: double.infinity,
+                    radius: 12,
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3),
                         ),
-                        child: child,
-                      );
-                    },
-                    child: Center(child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3)),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text('Getting your file info', style: AppText.bodyStrong),
+                _box(height: 18, width: 240),
+                const SizedBox(height: 10),
+                _box(height: 14, width: 130),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          AnimatedBuilder(
-            animation: _steps,
-            builder: (context, _) {
-              final second = _steps.value >= 0.5; // "Reading details" done, "Finding formats" active
-              return Column(
-                children: [
-                  const _Step(label: 'Link checked', state: _StepState.done),
-                  _Step(label: 'Reading details', state: second ? _StepState.done : _StepState.active),
-                  _Step(label: 'Finding formats', state: second ? _StepState.active : _StepState.pending),
-                ],
-              );
-            },
+          Text('FORMATS', style: AppText.sectionLabel),
+          const SizedBox(height: 12),
+          for (var i = 0; i < 3; i++) ...[
+            _box(height: 54, radius: 16),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 6),
+          Center(
+            child: TextButton(
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/');
+                }
+              },
+              style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
+              child: const Text('Cancel'),
+            ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _StepState { done, active, pending }
-
-class _Step extends StatelessWidget {
-  const _Step({required this.label, required this.state});
-
-  final String label;
-  final _StepState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget icon = switch (state) {
-      _StepState.done => Icon(Icons.check_rounded, color: AppColors.lime, size: 20),
-      _StepState.active => Padding(
-          padding: const EdgeInsets.all(3),
-          child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 2),
-        ),
-      _StepState.pending => Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 20),
-    };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        children: [
-          SizedBox(width: 20, height: 20, child: icon),
-          const SizedBox(width: 12),
-          Text(label, style: state == _StepState.pending ? AppText.meta : AppText.body),
         ],
       ),
     );

@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.115](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.115) - 2026-11-28
+
+- Improved: the loading screen while a link is read now shows a preview of the coming screen, a moving progress bar and a status line that changes while you wait
+- Improved: if a link takes long, a message says Nexbyte is still working, and a Cancel button lets you go back
+
+---
+
 ## [1.1.114](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.114) - 2026-11-28
 
 - Fixed: SoundCloud playlists and sets now show the real track names and the cover instead of "Untitled" and an empty picture
