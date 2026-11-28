@@ -115,6 +115,7 @@ class MediaInfo {
     this.hasMore = false,
     this.playlistTotal,
     this.audioOnly = false,
+    this.audioBytes,
   });
 
   final String id;
@@ -149,6 +150,9 @@ class MediaInfo {
   /// The site only has audio (SoundCloud): the Format screen shows Audio (and the cover), no Video.
   final bool audioOnly;
 
+  /// Size of the best audio stream, when the site reports it (or it can be worked out).
+  final int? audioBytes;
+
   /// The same details, with the paging facts of a list filled in.
   MediaInfo withPaging({required bool hasMore, int? total}) => MediaInfo(
         id: id,
@@ -168,6 +172,7 @@ class MediaInfo {
         hasMore: hasMore,
         playlistTotal: total,
         audioOnly: audioOnly,
+        audioBytes: audioBytes,
       );
 
   /// The same details with a new list of videos (e.g. after missing titles were filled in).
@@ -191,6 +196,7 @@ class MediaInfo {
         hasMore: hasMore,
         playlistTotal: playlistTotal,
         audioOnly: audioOnly,
+        audioBytes: audioBytes,
       );
 
   /// The same details for a site that only has audio: no Video tab.
@@ -212,6 +218,7 @@ class MediaInfo {
         hasMore: hasMore,
         playlistTotal: playlistTotal,
         audioOnly: true,
+        audioBytes: audioBytes,
       );
 
   bool get hasVideo => videoHeights.isNotEmpty || duration != null;
@@ -227,6 +234,11 @@ class MediaInfo {
           if (images.isNotEmpty) MediaKind.image,
         ];
 
+  int? _mp3Bytes(int kbps) {
+    final seconds = duration?.inSeconds ?? 0;
+    return seconds <= 0 ? null : seconds * kbps * 1000 ~/ 8;
+  }
+
   List<FormatOption> optionsFor(MediaKind kind) => switch (kind) {
         MediaKind.video => videoHeights.isEmpty
             ? const [FormatOption('Best available · MP4', tag: 'Best')]
@@ -239,10 +251,11 @@ class MediaInfo {
                     sizeBytes: videoSizes[videoHeights[i]],
                   ),
               ],
-        MediaKind.audio => const [
-            FormatOption('M4A', tag: 'Best', audioFormat: 'm4a'),
-            FormatOption('MP3 · 192 kbps', audioFormat: 'mp3', audioQuality: '192K'),
-            FormatOption('MP3 · 128 kbps', audioFormat: 'mp3', audioQuality: '128K'),
+        MediaKind.audio => [
+            // M4A keeps the site's own audio; MP3 has a fixed bitrate, so its size is bitrate x length.
+            FormatOption('M4A', tag: 'Best', audioFormat: 'm4a', sizeBytes: audioBytes ?? _mp3Bytes(128)),
+            FormatOption('MP3 · 192 kbps', audioFormat: 'mp3', audioQuality: '192K', sizeBytes: _mp3Bytes(192)),
+            FormatOption('MP3 · 128 kbps', audioFormat: 'mp3', audioQuality: '128K', sizeBytes: _mp3Bytes(128)),
           ],
         MediaKind.image => images.length > 1
             ? const [FormatOption('Original · JPG', tag: 'Best', imageQuality: ImageQuality.original)]

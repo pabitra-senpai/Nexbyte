@@ -114,4 +114,64 @@ void main() {
     expect(friendlyError(const SocketException('x')), 'No internet connection');
     expect(friendlyError(TimeoutException('x')), errorMessages[ErrorCode.timeout]);
   });
+
+  group('sizes', () {
+    test('a stream without a reported size is worked out from its bitrate and length', () {
+      // Like Twitch: the sound is inside the video, the sizes come from the bitrate only.
+      final info = parseMediaInfo({
+        'id': '1',
+        'title': 'VOD',
+        'duration': 100,
+        'formats': [
+          {'height': 1080, 'vcodec': 'avc1', 'acodec': 'mp4a', 'tbr': 8000},
+          {'height': 720, 'vcodec': 'avc1', 'acodec': 'mp4a', 'tbr': 4000},
+          {'height': null, 'vcodec': 'none', 'acodec': 'mp4a', 'abr': 160, 'tbr': 160},
+        ],
+      }, sourceUrl: 'u', platformId: 'twitch', platformName: 'Twitch');
+      expect(info.videoSizes[1080], 100000000); // 8000 kbps x 100 s, sound already included
+      expect(info.videoSizes[720], 50000000);
+      expect(info.audioBytes, 2000000);
+    });
+
+    test('a reported size wins, and separate audio is added to the video', () {
+      final info = parseMediaInfo({
+        'id': '1',
+        'title': 'v',
+        'duration': 100,
+        'formats': [
+          {'height': 720, 'vcodec': 'avc1', 'acodec': 'none', 'filesize': 10000000, 'tbr': 9999},
+          {'height': null, 'vcodec': 'none', 'acodec': 'mp4a', 'filesize': 1000000},
+        ],
+      }, sourceUrl: 'u', platformId: 'youtube', platformName: 'YouTube');
+      expect(info.videoSizes[720], 11000000);
+    });
+
+    test('audio options carry a size: MP3 from the bitrate, M4A from the stream or 128 kbps', () {
+      final info = parseMediaInfo({
+        'id': '1',
+        'title': 'v',
+        'duration': 200,
+        'formats': [
+          {'height': 360, 'vcodec': 'avc1'},
+        ],
+      }, sourceUrl: 'u', platformId: 'x', platformName: 'X');
+      final audio = info.optionsFor(MediaKind.audio);
+      expect(audio[1].sizeBytes, 4800000); // 192 kbps x 200 s
+      expect(audio[2].sizeBytes, 3200000); // 128 kbps x 200 s
+      expect(audio[0].sizeBytes, 3200000); // no stream size: 128 kbps assumed
+    });
+
+    test('no length, no size', () {
+      final info = parseMediaInfo({
+        'id': '1',
+        'title': 'v',
+        'formats': [
+          {'height': 360, 'vcodec': 'avc1', 'tbr': 500},
+        ],
+        'thumbnail': 'https://i/a.jpg',
+      }, sourceUrl: 'u', platformId: 'x', platformName: 'X');
+      expect(info.videoSizes, isEmpty);
+      expect(info.audioBytes, isNull);
+    });
+  });
 }

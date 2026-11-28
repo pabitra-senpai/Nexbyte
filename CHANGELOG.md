@@ -6,6 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.116](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.116) - 2026-11-28
+
+- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it (worked out from the bitrate and length)
+- New: the Download button shows the size, for example "Download · ≈ 1.8 GB"
+- New: a warning appears when the phone has little free space, and a question before a big download over mobile data
+
+---
+
 ## [1.1.115](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.115) - 2026-11-28
 
 - Improved: the loading screen while a link is read now shows a preview of the coming screen, a moving progress bar and a status line that changes while you wait

@@ -1,5 +1,6 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Improved: the loading screen while a link is read now shows a preview of the coming screen, a moving progress bar and a status line that changes while you wait
-- Improved: if a link takes long, a message says Nexbyte is still working, and a Cancel button lets you go back
+- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it
+- New: the Download button shows the size, for example "Download · ≈ 1.8 GB"
+- New: a warning when the phone has little free space, and a question before a big download over mobile data

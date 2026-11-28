@@ -100,26 +100,48 @@ String? _fallbackEntryUrl(Map<String, dynamic> m) {
   return null;
 }
 
-/// Approximate bytes per height: the video stream plus the audio stream it will be merged with.
-Map<int, int> _videoSizes(List<dynamic> formats) {
+/// Bytes of one stream: the size the site reports, else bitrate x length (streams cut into
+/// pieces, like Twitch, TikTok or Reddit, report no size at all).
+int? _streamBytes(Map f, num? duration) {
+  final size = (f['filesize'] as num?) ?? (f['filesize_approx'] as num?);
+  if (size != null && size > 0) return size.toInt();
+  final kbps = (f['tbr'] as num?) ?? (f['abr'] as num?);
+  if (kbps == null || kbps <= 0 || duration == null || duration <= 0) return null;
+  return (kbps * 1000 / 8 * duration).round();
+}
+
+/// Approximate bytes per height (the video stream plus the audio stream it will be merged with,
+/// unless the video already carries its sound) and of the best audio-only stream.
+({Map<int, int> video, int? audio}) _streamSizes(List<dynamic> formats, num? duration) {
   final video = <int, int>{};
+  final muxed = <int>{}; // heights whose biggest stream has its own sound
   var audio = 0;
   for (final f in formats) {
     if (f is! Map) continue;
-    final size = (f['filesize'] as num?) ?? (f['filesize_approx'] as num?);
-    if (size == null) continue;
-    final bytes = size.toInt();
+    final bytes = _streamBytes(f, duration);
+    if (bytes == null) continue;
     final vcodec = f['vcodec'];
     final h = f['height'];
-    if (h is int && h >= 144 && vcodec != null && vcodec != 'none') {
+    final hasVideo = vcodec != null && vcodec != 'none';
+    if (h is int && h >= 144 && hasVideo) {
       final prev = video[h];
-      if (prev == null || bytes > prev) video[h] = bytes;
-    } else if (vcodec == null || vcodec == 'none') {
+      if (prev == null || bytes > prev) {
+        video[h] = bytes;
+        final acodec = f['acodec'];
+        if (acodec is String && acodec.isNotEmpty && acodec != 'none') {
+          muxed.add(h);
+        } else {
+          muxed.remove(h);
+        }
+      }
+    } else if (!hasVideo) {
       if (bytes > audio) audio = bytes;
     }
   }
-  if (audio <= 0 || video.isEmpty) return video;
-  return {for (final e in video.entries) e.key: e.value + audio};
+  final withAudio = audio <= 0
+      ? video
+      : {for (final e in video.entries) e.key: muxed.contains(e.key) ? e.value : e.value + audio};
+  return (video: withAudio, audio: audio > 0 ? audio : null);
 }
 
 bool _hasCaptions(Map<String, dynamic> j) {
@@ -227,6 +249,7 @@ MediaInfo parseMediaInfo(
   }
 
   final durationSec = j['duration'];
+  final sizes = _streamSizes(formats, durationSec is num ? durationSec : null);
   final hasVideo = sortedHeights.isNotEmpty || durationSec is num;
   final thumb = (j['thumbnail'] as String?) ??
       (playlist.isNotEmpty ? playlist.first.thumbnailUrl : null) ??
@@ -244,7 +267,8 @@ MediaInfo parseMediaInfo(
     videoHeights: sortedHeights,
     images: images,
     playlist: playlist,
-    videoSizes: _videoSizes(formats),
+    videoSizes: sizes.video,
+    audioBytes: sizes.audio,
     hasSubtitles: _hasCaptions(j),
     subtitleLangs: parseSubtitleLangs(j),
   );

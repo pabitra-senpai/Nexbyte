@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/messenger.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
+import '../../core/utils/remote_size.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/models/media_models.dart';
@@ -101,6 +102,64 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   };
   final Set<int> _selectedImages = {0};
 
+  /// File sizes of the pictures, read from the server a few at a time (url -> bytes).
+  final Map<String, int> _imageBytes = {};
+
+  /// Free space on the phone and the connection, for the warnings before a big download.
+  int? _freeBytes;
+  bool _onWifi = true;
+
+  /// A download over mobile data asks first from this size on.
+  static const _bigOnMobile = 500 * 1024 * 1024;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDevice();
+    if (info.images.isNotEmpty) _loadImageSizes();
+  }
+
+  Future<void> _loadDevice() async {
+    final engine = ref.read(engineProvider);
+    try {
+      final free = await engine.freeBytes();
+      final net = await engine.networkState();
+      if (!mounted) return;
+      setState(() {
+        _freeBytes = free;
+        _onWifi = net.wifi;
+      });
+    } catch (_) {
+      // Unknown: no warnings, never blocks a download.
+    }
+  }
+
+  /// The picture files this screen can download: the three versions of a single picture,
+  /// or the originals of a set of pictures.
+  List<String> get _imageUrls => info.images.length == 1
+      ? {for (final q in ImageQuality.values) info.images[0].urlFor(q)}.toList()
+      : [for (final img in info.images.take(40)) img.urlFor(ImageQuality.original)];
+
+  Future<void> _loadImageSizes() async {
+    final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
+    final urls = _imageUrls;
+    var next = 0;
+    Future<void> worker() async {
+      while (next < urls.length) {
+        final u = urls[next++];
+        final size = await fetchRemoteSize(
+          u,
+          headers: handler?.requestHeaders ?? const {},
+          userAgent: handler?.userAgent,
+        );
+        if (!mounted) return;
+        if (size != null) setState(() => _imageBytes[u] = size);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  }
+
   /// Also fetch the captions and embed them in the video file.
   bool _subs = false;
 
@@ -177,34 +236,79 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
 
   bool get _canDownload => kind != MediaKind.image || _selectedImages.isNotEmpty;
 
-  /// e.g. "1080p · MP4 · ≈ 45.2 MB" (the size is only shown when the site reported one).
+  /// Size of one option: from the link details (video, audio) or from the picture files.
+  int? _sizeOf(FormatOption o) {
+    if (kind != MediaKind.image) return o.sizeBytes;
+    final q = o.imageQuality ?? ImageQuality.original;
+    if (info.images.length == 1) return _imageBytes[info.images[0].urlFor(q)];
+    // Several pictures: the total of the selected ones, only when every one is known.
+    if (_selectedImages.isEmpty) return null;
+    var total = 0;
+    for (final i in _selectedImages) {
+      final b = i < info.images.length ? _imageBytes[info.images[i].urlFor(q)] : null;
+      if (b == null) return null;
+      total += b;
+    }
+    return total;
+  }
+
+  /// Size of what the button will download (null = unknown, or only captions).
+  int? get _totalBytes {
+    if (_subsOnlyOn) return null;
+    final size = _sizeOf(_options[_choice[kind]!]);
+    return size != null && size > 0 ? size : null;
+  }
+
+  /// The file needs room twice while it is made (a temporary copy, then the saved file).
+  bool get _lowSpace {
+    final b = _totalBytes;
+    final f = _freeBytes;
+    return b != null && f != null && b * 2 > f;
+  }
+
+  bool get _bigOnMobileData {
+    final b = _totalBytes;
+    return b != null && !_onWifi && b >= _bigOnMobile;
+  }
+
+  /// A short warning above the button, or null.
+  String? get _deviceNote {
+    final b = _totalBytes;
+    if (b == null) return null;
+    if (_lowSpace) return 'Low storage: ${formatBytes(_freeBytes!)} free, this download is about ${formatBytes(b)}.';
+    if (_bigOnMobileData) return 'You are on mobile data. This is a large download (about ${formatBytes(b)}).';
+    return null;
+  }
+
+  /// e.g. "1080p · MP4 · ≈ 45.2 MB" (the size is shown when it is known or can be worked out).
   String _optionLabel(FormatOption o) {
-    final size = o.sizeBytes;
+    final size = _sizeOf(o);
     return size == null || size <= 0 ? o.label : '${o.label} · ≈ ${formatBytes(size)}';
   }
 
-  /// e.g. "Video · 1080p · MP4 · ≈ 45.2 MB"
+  /// e.g. "Video · 1080p · MP4 · Best"
   String get _summary {
     const names = {MediaKind.video: 'Video', MediaKind.audio: 'Audio', MediaKind.image: 'Image'};
     final opt = _options[_choice[kind]!];
     final tag = opt.tag;
-    final size = opt.sizeBytes;
     return [
       names[kind]!,
       opt.label,
       if (tag != null && tag.isNotEmpty) tag,
-      if (size != null && size > 0) '≈ ${formatBytes(size)}',
     ].join(' · ');
   }
 
+  /// e.g. "Download · ≈ 1.8 GB" (no size when it is not known).
   String get _buttonLabel {
     if (_subsOnlyOn) return 'Download subtitles';
-    if (kind != MediaKind.image) return 'Download';
+    final size = _totalBytes;
+    final tail = size == null ? '' : ' · ≈ ${formatBytes(size)}';
+    if (kind != MediaKind.image) return 'Download$tail';
     final n = _selectedImages.length;
-    return 'Download $n image${n == 1 ? '' : 's'}';
+    return 'Download $n image${n == 1 ? '' : 's'}$tail';
   }
 
-  void _download() {
+  Future<void> _download() async {
     final opt = _options[_choice[kind]!];
     final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
     final indexes = _selectedImages.toList()..sort();
@@ -219,6 +323,27 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     if (_subsOnlyOn && langs.isEmpty) {
       showToast('Choose a subtitle language first');
       return;
+    }
+
+    // Big downloads: ask first when the phone is nearly full or the connection is mobile data.
+    final size = _totalBytes;
+    if (size != null && _lowSpace) {
+      final go = await showNxConfirm(
+        context,
+        title: 'Low storage',
+        message: 'Your phone has ${formatBytes(_freeBytes!)} free. This download is about ${formatBytes(size)} '
+            'and needs room for a temporary copy while it is saved. It may fail.',
+        confirmLabel: 'Download anyway',
+      );
+      if (!go || !mounted) return;
+    } else if (size != null && _bigOnMobileData) {
+      final go = await showNxConfirm(
+        context,
+        title: 'Use mobile data?',
+        message: 'This download is about ${formatBytes(size)} and you are not on Wi-Fi.',
+        confirmLabel: 'Download',
+      );
+      if (!go || !mounted) return;
     }
 
     DownloadRequest request({String? label, List<String> subLangs = const [], bool only = false}) => DownloadRequest(
@@ -424,6 +549,14 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_deviceNote != null) ...[
+                Text(
+                  _deviceNote!,
+                  style: AppText.metaSmall.copyWith(color: _lowSpace ? AppColors.error : AppColors.muted),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+              ],
               Text(_summary, style: AppText.metaSmall, textAlign: TextAlign.center),
               const SizedBox(height: 8),
               NxButton(label: _buttonLabel, onPressed: _canDownload ? _download : null),
