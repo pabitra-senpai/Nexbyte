@@ -273,7 +273,13 @@ class _TaskRow extends ConsumerWidget {
     final thumbUrl = task.request.thumbnailUrl;
     final pct = (task.progress * 100).round();
 
-    Widget leading = NxThumb(width: 48, height: 48, kind: task.kind, url: thumbUrl);
+    Widget leading = NxThumb(
+      width: 48,
+      height: 48,
+      kind: task.kind,
+      url: thumbUrl,
+      icon: task.request.subtitlesOnly ? Icons.subtitles_rounded : null,
+    );
     String sub = '';
     Color subColor = AppColors.muted;
     var showBar = false;

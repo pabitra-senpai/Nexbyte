@@ -24,6 +24,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
 class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindingObserver {
   String _query = '';
   MediaKind? _filter; // null = All
+  bool _subtitleFilter = false; // true = only caption files (.srt / .vtt)
 
   /// Ids of the selected files. Selection mode is on while this is not empty.
   final Set<String> _selected = {};
@@ -148,7 +149,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
 
     final items = sortLibrary(
       all
-          .where((i) => _filter == null || i.kind == _filter)
+          .where((i) => _subtitleFilter
+              ? i.isSubtitle
+              : (_filter == null || (i.kind == _filter && !i.isSubtitle)))
           .where((i) => i.title.toLowerCase().contains(_query.toLowerCase()))
           .toList(),
       sort,
@@ -189,10 +192,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
             Wrap(
               spacing: 8,
               children: [
-                NxChip(label: 'All', active: _filter == null, onTap: () => setState(() => _filter = null)),
-                NxChip(label: 'Video', active: _filter == MediaKind.video, onTap: () => setState(() => _filter = MediaKind.video)),
-                NxChip(label: 'Audio', active: _filter == MediaKind.audio, onTap: () => setState(() => _filter = MediaKind.audio)),
-                NxChip(label: 'Image', active: _filter == MediaKind.image, onTap: () => setState(() => _filter = MediaKind.image)),
+                NxChip(label: 'All', active: _filter == null && !_subtitleFilter, onTap: () => setState(() {
+                      _filter = null;
+                      _subtitleFilter = false;
+                    })),
+                NxChip(label: 'Video', active: _filter == MediaKind.video && !_subtitleFilter, onTap: () => setState(() {
+                      _filter = MediaKind.video;
+                      _subtitleFilter = false;
+                    })),
+                NxChip(label: 'Audio', active: _filter == MediaKind.audio && !_subtitleFilter, onTap: () => setState(() {
+                      _filter = MediaKind.audio;
+                      _subtitleFilter = false;
+                    })),
+                NxChip(label: 'Image', active: _filter == MediaKind.image && !_subtitleFilter, onTap: () => setState(() {
+                      _filter = MediaKind.image;
+                      _subtitleFilter = false;
+                    })),
+                NxChip(label: 'Subtitle', active: _subtitleFilter, onTap: () => setState(() {
+                      _filter = null;
+                      _subtitleFilter = true;
+                    })),
                 NxChip(label: 'Sort: ${librarySortLabel(sort)}', muted: true, onTap: _chooseSort),
               ],
             ),
@@ -412,7 +431,14 @@ class _LibraryRow extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
           child: Row(
             children: [
-              NxThumb(width: 72, height: 54, kind: item.kind, radius: 10, url: item.thumbnailUrl),
+              NxThumb(
+                width: 72,
+                height: 54,
+                kind: item.kind,
+                radius: 10,
+                url: item.thumbnailUrl,
+                icon: item.isSubtitle ? Icons.subtitles_rounded : null,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

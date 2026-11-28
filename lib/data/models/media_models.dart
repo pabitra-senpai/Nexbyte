@@ -592,6 +592,15 @@ class LibraryItem {
   final int? sizeBytes;
   final bool missing;
 
+  /// A caption file (.srt / .vtt) saved with "Subtitles only". It is listed under the
+  /// Library's Subtitle filter, also when it was saved before that filter existed.
+  bool get isSubtitle {
+    final m = mime.toLowerCase();
+    if (m == 'application/x-subrip' || m == 'text/vtt') return true;
+    final up = meta.toUpperCase();
+    return up.startsWith('SRT') || up.startsWith('VTT');
+  }
+
   LibraryItem copyWith({bool? missing}) => LibraryItem(
         id: id,
         title: title,

@@ -20,6 +20,7 @@ class NxThumb extends StatefulWidget {
     required this.kind,
     this.radius = 12,
     this.url,
+    this.icon,
   });
 
   final double width;
@@ -27,6 +28,9 @@ class NxThumb extends StatefulWidget {
   final double radius;
   final MediaKind kind;
   final String? url;
+
+  /// Shown instead of the icon of [kind] (for example the subtitles icon).
+  final IconData? icon;
 
   @override
   State<NxThumb> createState() => _NxThumbState();
@@ -58,7 +62,7 @@ class _NxThumbState extends State<NxThumb> {
     final placeholder = Container(
       color: AppColors.bg,
       alignment: Alignment.center,
-      child: Icon(kindIcon(widget.kind), size: 22, color: AppColors.muted),
+      child: Icon(widget.icon ?? kindIcon(widget.kind), size: 22, color: AppColors.muted),
     );
 
     final u = widget.url;
