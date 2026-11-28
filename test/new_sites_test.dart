@@ -232,9 +232,9 @@ class _SetEngine extends EngineChannel {
         'id': '1',
         'title': 'Talwinder Songs',
         'entries': [
-          {'url': 'https://api-v2.soundcloud.com/tracks/11'},
-          {'url': 'https://api-v2.soundcloud.com/tracks/12'},
-          {'url': 'https://api-v2.soundcloud.com/tracks/13', 'title': 'Already named'},
+          {'_type': 'url', 'ie_key': 'Soundcloud', 'url': 'https://api-v2.soundcloud.com/tracks/11'},
+          {'_type': 'url', 'ie_key': 'Soundcloud', 'url': 'https://api-v2.soundcloud.com/tracks/12'},
+          {'_type': 'url', 'ie_key': 'Soundcloud', 'url': 'https://api-v2.soundcloud.com/tracks/13', 'title': 'Already named'},
         ],
       };
     }
