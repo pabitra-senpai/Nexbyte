@@ -57,8 +57,12 @@ android {
             } else {
                 signingConfigs.getByName("debug") // local builds only
             }
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 removes unused Java/Kotlin code and unused resources, so the APK is smaller.
+            // Keep rules for the yt-dlp engine are in proguard-rules.pro.
+            // If a release build ever misbehaves, set both back to false.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

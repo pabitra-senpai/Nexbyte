@@ -11,6 +11,7 @@ Each entry matches the notes published on the corresponding
 - Improved: Home no longer redraws on every step of a running download
 - Improved: thumbnails in Library and Downloads, and image carousels, are decoded at the size they are shown, so they load faster and use less memory
 - Improved: the animated background repaints 30 times a second instead of 60 (looks the same, uses less power)
+- Improved: smaller APK (unused code and resources are removed from release builds)
 
 ---
 
