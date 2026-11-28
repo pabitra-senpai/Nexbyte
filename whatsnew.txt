@@ -1,5 +1,5 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download
-- New: the four steps now appear on the "Before you start" screen as a numbered timeline, with a tip about playlists and channels
+- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
+- Improved: caption files show a subtitles icon in the Library and in Downloads
