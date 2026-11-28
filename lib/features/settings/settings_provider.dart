@@ -16,7 +16,12 @@ class SettingsState {
     this.fileNameTemplate = kDefaultNameTemplate,
     this.subLangs = const ['en', 'bn'],
     this.clipboardSuggest = true,
+    this.autoRetry = true,
   });
+
+  /// A download that stopped because the connection dropped is tried again by itself,
+  /// a few times, waiting longer each time.
+  final bool autoRetry;
 
   /// Home looks at the clipboard when the app opens and offers a link it finds there.
   /// Nothing is stored or sent anywhere.
@@ -56,9 +61,11 @@ class SettingsState {
     String? fileNameTemplate,
     List<String>? subLangs,
     bool? clipboardSuggest,
+    bool? autoRetry,
   }) =>
       SettingsState(
         clipboardSuggest: clipboardSuggest ?? this.clipboardSuggest,
+        autoRetry: autoRetry ?? this.autoRetry,
         quality: quality ?? this.quality,
         wifiOnly: wifiOnly ?? this.wifiOnly,
         maxDownloads: maxDownloads ?? this.maxDownloads,
@@ -88,7 +95,13 @@ class SettingsNotifier extends Notifier<SettingsState> {
       fileNameTemplate: p.getString('name_template') ?? kDefaultNameTemplate,
       subLangs: p.getStringList('sub_langs') ?? const ['en', 'bn'],
       clipboardSuggest: p.getBool('clipboard_suggest') ?? true,
+      autoRetry: p.getBool('auto_retry') ?? true,
     );
+  }
+
+  void setAutoRetry(bool v) {
+    state = state.copyWith(autoRetry: v);
+    ref.read(sharedPrefsProvider).setBool('auto_retry', v);
   }
 
   void setClipboardSuggest(bool v) {

@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_config.dart';
+import '../../core/app_log.dart';
+import '../../core/backup.dart';
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -9,12 +14,15 @@ import '../../core/utils/file_names.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
 import '../../data/engine/engine_channel.dart';
+import '../../data/engine/engine_errors.dart';
+import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
 import 'app_info_provider.dart';
 import 'cookies_provider.dart';
 import 'engine_update_provider.dart';
+import 'error_log_dialog.dart';
 import 'settings_provider.dart';
 import 'update_provider.dart';
 
@@ -140,6 +148,77 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  /// Saves the settings and the Library list as a JSON file in the download folder.
+  Future<void> _backup(WidgetRef ref, String version) async {
+    final prefs = ref.read(sharedPrefsProvider);
+    final text = Backup.build(
+      readPref: prefs.get,
+      library: ref.read(libraryProvider),
+      appVersion: version,
+    );
+    File? temp;
+    try {
+      temp = File('${Directory.systemTemp.path}/nexbyte_backup_${DateTime.now().microsecondsSinceEpoch}.json');
+      await temp.writeAsString(text);
+      final saved = await ref.read(engineProvider).saveToPublic(
+            temp.path,
+            Backup.fileName(),
+            'application/json',
+            treeUri: ref.read(settingsProvider).saveTreeUri,
+          );
+      showToast('Backup saved: ${saved['name'] ?? Backup.fileName()}');
+    } catch (_) {
+      AppLog.add('backup failed', 'could not save the backup file');
+      showToast('Could not save the backup');
+    } finally {
+      try {
+        await temp?.delete();
+      } catch (_) {}
+    }
+  }
+
+  /// Reads a backup file and brings back the settings and the Library list.
+  /// Settings in the file replace the current ones; Library items are added to the list.
+  Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    final ok = await showNxConfirm(
+      context,
+      title: 'Restore a backup?',
+      message: 'Pick a backup file made by Nexbyte.\n\n'
+          '• Settings in the file replace your current settings.\n'
+          '• Downloads from the file are added to your Library. Nothing is removed.\n'
+          '• Login cookies and the download folder are not part of a backup.',
+      confirmLabel: 'Choose file',
+    );
+    if (!ok) return;
+    try {
+      final text = await ref.read(engineProvider).pickTextFile();
+      if (text == null) return; // cancelled
+      final backup = Backup.parse(text);
+      final prefs = ref.read(sharedPrefsProvider);
+      for (final e in backup.settings.entries) {
+        final v = e.value;
+        if (v is bool) {
+          await prefs.setBool(e.key, v);
+        } else if (v is int) {
+          await prefs.setInt(e.key, v);
+        } else if (v is String) {
+          await prefs.setString(e.key, v);
+        } else if (v is List<String>) {
+          await prefs.setStringList(e.key, v);
+        }
+      }
+      ref.invalidate(settingsProvider);
+      final added = ref.read(libraryProvider.notifier).merge(backup.library);
+      unawaited(ref.read(libraryProvider.notifier).refreshExistence());
+      showToast('Restored ${backup.settings.length} settings and $added download${added == 1 ? '' : 's'}');
+    } on FormatException catch (e) {
+      showToast(e.message);
+    } catch (e) {
+      AppLog.add('restore failed', '${errorCodeOf(e)}');
+      showToast(e is EngineException ? e.message : 'Could not read this file');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
@@ -233,6 +312,12 @@ class SettingsScreen extends ConsumerWidget {
                 trailing: NxToggle(label: 'Wi-Fi only', value: s.wifiOnly, onChanged: n.setWifiOnly),
               ),
               _Row(
+                icon: Icons.replay_rounded,
+                title: 'Retry automatically',
+                subtitle: 'Up to 3 times when the connection drops',
+                trailing: NxToggle(label: 'Retry automatically', value: s.autoRetry, onChanged: n.setAutoRetry),
+              ),
+              _Row(
                 icon: Icons.layers_rounded,
                 title: 'Max downloads',
                 subtitle: 'At the same time',
@@ -287,6 +372,42 @@ class SettingsScreen extends ConsumerWidget {
                   divider: false,
                   onTap: () => _removeCookies(context, ref),
                 ),
+            ],
+          ),
+        ),
+        const _SectionLabel('BACKUP & LOGS'),
+        NxCard(
+          child: Column(
+            children: [
+              _Row(
+                icon: Icons.backup_rounded,
+                title: 'Back up',
+                subtitle: 'Save your settings and Library list as a file',
+                onTap: () => _backup(ref, version),
+              ),
+              _Row(
+                icon: Icons.restore_rounded,
+                title: 'Restore',
+                subtitle: 'Bring them back from a backup file',
+                onTap: () => _restore(context, ref),
+              ),
+              _Row(
+                icon: Icons.bug_report_rounded,
+                title: 'Error log',
+                subtitle: 'Stays on this phone. Copy it only if you want to report a problem',
+                value: AppLog.isEmpty ? 'Empty' : '${AppLog.length}',
+                divider: false,
+                onTap: () async {
+                  await showErrorLogDialog(
+                    context,
+                    appVersion: version,
+                    engineVersion: engineVersion,
+                    openUrl: ref.read(engineProvider).openUrl,
+                  );
+                  // The count on the row changes after "Clear".
+                  if (context.mounted) (context as Element).markNeedsBuild();
+                },
+              ),
             ],
           ),
         ),

@@ -87,6 +87,21 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
     _save();
   }
 
+  /// Adds the items of a backup. A file that is already listed (same uri) is skipped.
+  /// Returns how many were added. The list stays newest first.
+  int merge(Iterable<LibraryItem> items) {
+    final known = {for (final i in state) i.uri, for (final p in _pending.values) p.item.uri};
+    final added = <LibraryItem>[];
+    for (final i in items) {
+      if (known.add(i.uri)) added.add(i);
+    }
+    if (added.isEmpty) return 0;
+    final all = [...state, ...added]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    state = all;
+    _save();
+    return added.length;
+  }
+
   /// Hides the item now and deletes the file after [undoWindow],
   /// unless [undoDelete] is called first.
   void delete(LibraryItem item) {

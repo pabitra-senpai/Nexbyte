@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_log.dart';
 import '../../core/messenger.dart';
 import '../../core/utils/file_names.dart';
 import '../../core/utils/image_type.dart';
@@ -35,6 +36,18 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   static const undoWindow = Duration(seconds: 6);
   final Map<String, _PendingCancel> _pendingCancels = {};
 
+  /// How long a download waits before each automatic retry (see "Retry automatically").
+  /// The wait grows each time; after the last one the download is marked failed.
+  /// A plain field so tests can use short waits.
+  static List<Duration> retryDelays = const [Duration(seconds: 10), Duration(seconds: 30), Duration(seconds: 90)];
+
+  /// Only errors that a new try can fix. A private video or a full disk would fail again.
+  static const _retryCodes = {ErrorCode.network, ErrorCode.timeout};
+
+  final Map<String, int> _attempts = {}; // automatic retries used so far, per download
+  final Map<String, DateTime> _notBefore = {}; // a queued download waits until this moment
+  Timer? _backoffTimer;
+
   EngineChannel get _engine => ref.read(engineProvider);
 
   @override
@@ -47,15 +60,18 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       if (!busy) _pump();
     });
     // The moment the connection changes (Wi-Fi back, internet verified), waiting downloads go on.
-    _netSub = _engine.networkEvents.listen((_) {
+    _netSub = _engine.networkEvents.listen((net) {
       _retryTimer?.cancel();
       _retryTimer = null;
+      // The connection is back: downloads waiting to retry do not need to wait any longer.
+      if (net.online) _notBefore.clear();
       _pump();
     }, onError: (_) {});
     ref.onDispose(() {
       _sub?.cancel();
       _netSub?.cancel();
       _retryTimer?.cancel();
+      _backoffTimer?.cancel();
       for (final p in _pendingCancels.values) {
         p.timer.cancel();
         _quiet(_engine.cancelDownload(p.task.id, deleteTemp: true));
@@ -190,10 +206,12 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     if (t.status == DownloadStatus.downloading) {
       // yt-dlp cannot truly pause: stop the process, keep partial files,
       // and let "Resume" continue from them.
+      _forgetRetry(id);
       _update(id, (x) => x.copyWith(status: DownloadStatus.paused, clearInfo: true));
       _quiet(_engine.cancelDownload(id, deleteTemp: false));
       _pump();
     } else if (t.status == DownloadStatus.paused || t.status == DownloadStatus.failed) {
+      _forgetRetry(id); // a hand-made retry starts with a fresh set of automatic retries
       _update(id, (x) => x.requeued());
       _pump();
     }
@@ -214,6 +232,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       } else if (t.status != DownloadStatus.queued) {
         continue;
       }
+      _forgetRetry(t.id);
       list[i] = t.copyWith(status: DownloadStatus.paused, clearInfo: true);
       changed = true;
     }
@@ -289,6 +308,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     final index = state.indexWhere((x) => x.id == id);
     if (index < 0) return false;
     final task = state[index];
+    _forgetRetry(id);
     state = [...state]..removeAt(index);
     // Stop the process but keep partial files until the undo window closes.
     _quiet(_engine.cancelDownload(id, deleteTemp: false));
@@ -352,9 +372,13 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     if (ref.read(engineBusyProvider)) return; // yt-dlp is being updated
     final max = ref.read(settingsProvider).maxDownloads;
     var running = state.where((t) => t.status == DownloadStatus.downloading).length;
+    final now = DateTime.now();
     for (final t in state.where((t) => t.status == DownloadStatus.queued).toList()) {
       if (running >= max) break;
       if (_find(t.id)?.status != DownloadStatus.queued) continue;
+      final due = _notBefore[t.id];
+      if (due != null && due.isAfter(now)) continue; // waiting to retry
+      _notBefore.remove(t.id);
       running++;
       _start(t);
     }
@@ -564,6 +588,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   }
 
   void _markCompleted(String id, String? uri, String? mime) {
+    _forgetRetry(id);
     _update(
       id,
       (x) => x.copyWith(
@@ -579,8 +604,56 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   void _fail(String id, Object error) {
     if (!_isActive(id)) return;
+    final task = _find(id);
+    final code = errorCodeOf(error);
+    final raw = error is EngineException ? error.message : '$error';
+    AppLog.add('download failed', '${task?.request.platformName ?? 'unknown site'} · $code · $raw');
+
+    final used = _attempts[id] ?? 0;
+    if (ref.read(settingsProvider).autoRetry && _retryCodes.contains(code) && used < retryDelays.length) {
+      final delay = retryDelays[used];
+      _attempts[id] = used + 1;
+      _notBefore[id] = DateTime.now().add(delay);
+      _update(
+        id,
+        (x) => x.copyWith(
+          status: DownloadStatus.queued,
+          message: 'Connection lost. Trying again in ${_wait(delay)} (${used + 1} of ${retryDelays.length})',
+        ),
+      );
+      _armBackoffTimer();
+      _pump();
+      return;
+    }
+    _attempts.remove(id);
+    _notBefore.remove(id);
     _update(id, (x) => x.copyWith(status: DownloadStatus.failed, clearInfo: true, error: friendlyError(error)));
     _pump();
+  }
+
+  static String _wait(Duration d) => d.inSeconds >= 60 && d.inSeconds % 60 == 0 ? '${d.inMinutes} min' : '${d.inSeconds} s';
+
+  /// Wakes the queue when the earliest waiting retry is due.
+  void _armBackoffTimer() {
+    _backoffTimer?.cancel();
+    _backoffTimer = null;
+    final now = DateTime.now();
+    DateTime? next;
+    for (final at in _notBefore.values) {
+      if (at.isAfter(now) && (next == null || at.isBefore(next))) next = at;
+    }
+    if (next == null) return;
+    _backoffTimer = Timer(next.difference(now) + const Duration(milliseconds: 50), () {
+      _backoffTimer = null;
+      _pump();
+      _armBackoffTimer();
+    });
+  }
+
+  /// Forget the retry state of a download (done, canceled or restarted by hand).
+  void _forgetRetry(String id) {
+    _attempts.remove(id);
+    _notBefore.remove(id);
   }
 
   LibraryItem _libraryItem(DownloadTask t, Map<String, dynamic> saved) {

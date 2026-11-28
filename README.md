@@ -73,6 +73,8 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Works on tablets and in landscape, with screen reader labels and large-font support
 - Select several files to share or delete together; files deleted outside the app are marked "File missing"
 - Settings for default quality, number of simultaneous downloads and Wi-Fi only
+- A download that stops because the connection dropped is retried by itself (up to 3 times, waiting longer each time; can be turned off in Settings)
+- **Back up** and **Restore** your settings and Library list as a file you keep yourself (Settings > Backup & logs)
 
 **Updates**
 - Updates itself from GitHub Releases, verified with SHA-256
@@ -215,6 +217,8 @@ Cookies expire, so import a fresh file if links stop working.
 - Home can look at your clipboard for a supported link when the app opens. The text stays in memory only and is never stored or sent. Turn it off in **Settings → Clipboard suggestion**.
 - Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
 - Your history and settings stay on your phone. Clear history in **Settings** at any time.
+- Android's cloud backup is off on purpose. **Settings → Backup & logs → Back up** saves a file only when you ask, and you decide where it goes (it never includes cookies).
+- The **Error log** (Settings → Backup & logs) is kept on your phone only. Web links are hidden in it. Copy it and send it only if you want to report a problem; the app never sends it.
 - If you import login cookies (optional), the file stays in app-private storage on your phone and you can remove it at any time.
 
 ## Build from source

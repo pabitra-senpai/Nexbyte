@@ -85,6 +85,9 @@ object EngineBridge {
     private const val REQ_PICK_COOKIES = 1004
     private var pickWaiting: MethodChannel.Result? = null
     private var cookiesWaiting: MethodChannel.Result? = null
+    private const val REQ_PICK_TEXT = 1005
+    private const val TEXT_MAX_BYTES = 5 * 1024 * 1024
+    private var textWaiting: MethodChannel.Result? = null
     private val storageWaiters = mutableListOf<MethodChannel.Result>()
     private var storageAsking = false
 
@@ -631,6 +634,24 @@ object EngineBridge {
                 }
             }
 
+            // Opens the file picker and returns the text of the chosen file (a Nexbyte backup).
+            "pickTextFile" -> {
+                if (textWaiting != null) {
+                    result.error("BUSY", "The file picker is already open", null)
+                } else {
+                    textWaiting = result
+                    try {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*")
+                        activity.startActivityForResult(intent, REQ_PICK_TEXT)
+                    } catch (e: Exception) {
+                        textWaiting = null
+                        result.error("NO_APP", "No file manager can pick a file", null)
+                    }
+                }
+            }
+
             "releaseFolder" -> {
                 val uri = call.argument<String>("uri")
                 try {
@@ -940,6 +961,27 @@ object EngineBridge {
 
     /** Called from MainActivity.onActivityResult: the answer of the system folder picker. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQ_PICK_TEXT) {
+            val waiting = textWaiting ?: return
+            textWaiting = null
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) {
+                waiting.success(null) // cancelled
+                return
+            }
+            pool.execute {
+                try {
+                    val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("Could not read the file")
+                    if (bytes.size > TEXT_MAX_BYTES) throw IllegalArgumentException("This file is too large to be a Nexbyte backup")
+                    val text = String(bytes, Charsets.UTF_8)
+                    main.post { waiting.success(text) }
+                } catch (e: Throwable) {
+                    main.post { waiting.error("FILE", e.message ?: "This file cannot be read", null) }
+                }
+            }
+            return
+        }
         if (requestCode == REQ_PICK_COOKIES) {
             val waiting = cookiesWaiting ?: return
             cookiesWaiting = null

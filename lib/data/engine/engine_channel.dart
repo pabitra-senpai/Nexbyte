@@ -175,6 +175,10 @@ class EngineChannel {
     return r == null ? null : CookiesInfo.fromMap(r);
   }
 
+  /// Opens the system file picker and returns the text of the chosen file (a backup file).
+  /// null = cancelled. Throws an [EngineException] with a readable message when it cannot be read.
+  Future<String?> pickTextFile() => _call<String>('pickTextFile');
+
   Future<void> setCookiesEnabled(bool enabled) => _call<void>('setCookiesEnabled', {'enabled': enabled});
 
   /// Deletes the imported cookies.txt from the phone.

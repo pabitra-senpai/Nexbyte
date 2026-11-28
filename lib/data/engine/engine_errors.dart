@@ -70,5 +70,17 @@ String errorCodeOf(Object error) {
   return ErrorCode.unknown;
 }
 
+/// Message for a failed yt-dlp update. It says what went wrong and that downloads keep working
+/// with the version that is already installed (the fallback), so a failed update is not alarming.
+String friendlyEngineUpdateError(Object error) {
+  const keepsWorking = 'Downloads still work with the version you have.';
+  return switch (errorCodeOf(error)) {
+    ErrorCode.network => 'Could not reach the update server. Check your internet connection and try again. $keepsWorking',
+    ErrorCode.timeout => 'The update server took too long to answer. Try again in a while. $keepsWorking',
+    ErrorCode.noSpace => 'Not enough storage to update the engine. Free some space and try again. $keepsWorking',
+    _ => 'The engine update did not work. Try again later. $keepsWorking',
+  };
+}
+
 /// Plain-language message for an error, chosen by its code (no text matching).
 String friendlyError(Object error) => errorMessages[errorCodeOf(error)] ?? errorMessages[ErrorCode.unknown]!;

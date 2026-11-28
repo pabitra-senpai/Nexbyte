@@ -6,26 +6,34 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.124](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.124) - 2026-11-28
+
+- New: a download that stops because the connection dropped is tried again by itself, up to 3 times, waiting longer each time (turn it off in Settings > Retry automatically)
+- New: Settings > Backup & logs can save your settings and Library list as a file and restore them later. Cookies are never included
+- New: an Error log stays on your phone (links hidden). Copy it to report a problem; nothing is sent by the app
+- Improved: when a yt-dlp update fails the message says why and that downloads still work with the version you have; the automatic update waits 3 hours before trying again
+
+---
+
 ## [1.1.123](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.123) - 2026-11-28
 
-- New: videos and audio play in a built-in player (seek bar, 10-second skip, the screen stays on). Open them from the Library, Downloads or Home. Other files still open in another app
-- New: tap a running, paused or waiting download to see a large preview with live progress, speed and time left, with pause, resume and cancel
-- New: Home offers a supported link from the clipboard with a Paste & Download button. Turn it off in Settings → Clipboard suggestion
-- Improved: on tablets and in landscape the tabs move to a side bar and the content keeps a readable width
-- Improved: tab names, filter chips and the Video / Audio / Image switch no longer get cut off with large system fonts
+- New: tablet and landscape layout with a side navigation bar
+- New: the Library has a built-in player for video and audio
+- New: Downloads show a live preview of the file while it downloads
+- New: Home offers a link you copied with "Paste & Download" (can be turned off in Settings)
+- Improved: screen reader labels and layouts that stay correct with large fonts
 
 ---
 
 ## [1.1.122](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.122) - 2026-11-28
 
-- Improved: smaller app size
+- Improved: the app is smaller (resource shrinking and tighter packaging)
 
 ---
 
 ## [1.1.121](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.121) - 2026-11-28
 
-- Improved: smoother app and less battery use while downloads are running
-- Improved: thumbnails and image carousels load faster and use less memory
+- Improved: faster lists and thumbnails, and less work when selecting several items
 
 ---
 

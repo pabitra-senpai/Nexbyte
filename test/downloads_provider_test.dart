@@ -70,6 +70,7 @@ Future<Harness> harness({
 }) async {
   SharedPreferences.setMockInitialValues({
     'auto_update_engine': false, // the boot provider must not wait 8 s for a yt-dlp update
+    'auto_retry': false, // tests expect a failure to show at once; the retry group turns it on
     ...prefs,
     if (stored.isNotEmpty) 'downloads_v1': jsonEncode(stored),
   });
@@ -152,6 +153,69 @@ void main() {
 
       expect(h.task(a).status, DownloadStatus.failed);
       expect(h.task(b).status, DownloadStatus.downloading);
+    });
+
+    group('automatic retry', () {
+      setUp(() => DownloadsNotifier.retryDelays = const [Duration(milliseconds: 40), Duration(milliseconds: 40)]);
+      tearDown(() => DownloadsNotifier.retryDelays = const [Duration(seconds: 10), Duration(seconds: 30), Duration(seconds: 90)]);
+
+      test('a dropped connection is tried again, then fails after the last retry', () async {
+        final h = await harness(prefs: {'auto_retry': true});
+        final a = await h.add(request('a'));
+
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
+        await settle();
+        expect(h.task(a).status, DownloadStatus.queued);
+        expect(h.task(a).message, contains('1 of 2'));
+
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await settle();
+        expect(h.task(a).status, DownloadStatus.downloading);
+        expect(h.startedIds.where((i) => i == a).length, 2);
+
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
+        await settle();
+        expect(h.task(a).message, contains('2 of 2'));
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await settle();
+
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
+        await settle();
+        expect(h.task(a).status, DownloadStatus.failed);
+      });
+
+      test('an error a retry cannot fix fails at once', () async {
+        final h = await harness(prefs: {'auto_retry': true});
+        final a = await h.add(request('a'));
+
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'private', 'message': 'nope'});
+        await settle();
+
+        expect(h.task(a).status, DownloadStatus.failed);
+      });
+
+      test('with the setting off a network error fails at once', () async {
+        final h = await harness();
+        final a = await h.add(request('a'));
+
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
+        await settle();
+
+        expect(h.task(a).status, DownloadStatus.failed);
+      });
+
+      test('the waiting download can be canceled', () async {
+        final h = await harness(prefs: {'auto_retry': true});
+        final a = await h.add(request('a'));
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
+        await settle();
+
+        expect(h.notifier.cancel(a), isTrue);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await settle();
+
+        expect(h.startedIds.where((i) => i == a).length, 1);
+      });
     });
 
     test('changing "Max downloads" tells the native pool', () async {
