@@ -6,6 +6,13 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.119](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.119) - 2026-11-28
+
+- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt), so they no longer mix with your videos
+- Improved: caption files show a subtitles icon in the Library and in Downloads
+
+---
+
 ## [1.1.118](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.118) - 2026-11-28
 
 - Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download appears in Recent
