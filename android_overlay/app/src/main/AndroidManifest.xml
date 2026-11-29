@@ -39,11 +39,12 @@
             </intent-filter>
         </activity>
 
-        <!-- In-app browser for signing in to a site (Settings > Advanced > Sign in with browser) -->
+        <!-- In-app browser for signing in to a site (Settings > Advanced > Sign in with browser), shown as a sheet over the app -->
         <activity
             android:name=".LoginBrowserActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:theme="@style/NexbyteLoginTheme"
+            android:enableOnBackInvokedCallback="false"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|locale|layoutDirection"
             android:windowSoftInputMode="adjustResize" />
 

@@ -7,3 +7,4 @@
 - Improved: cookies.txt import stays as another way to sign in
 - Improved: new loading screen while a link is read: the address, a scanning preview and a step label
 - Fixed: the loading status text no longer overlaps itself when it changes
+- Improved: the sign-in browser is now a sheet over the app: site name and address, a privacy note, a rounded page and a big "I'm signed in" button

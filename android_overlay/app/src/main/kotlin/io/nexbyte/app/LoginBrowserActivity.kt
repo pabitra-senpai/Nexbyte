@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -21,6 +22,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -30,6 +34,10 @@ import org.json.JSONObject
 
 /**
  * The in-app browser used to sign in to a site (Settings > Advanced > Sign in with browser).
+ *
+ * It is a sheet over the app: the site's name and address on top, a note that the password is never
+ * read, the site's own page in a rounded frame, and "I'm signed in" at the bottom. Back (the system
+ * button or gesture) goes back in the page, and closes the sheet when there is no page to go back to.
  *
  * The person signs in on the site's own page. Nexbyte never reads or stores the password: when
  * "I'm signed in" is tapped, only the cookies of the addresses it was asked about are read from the
@@ -45,17 +53,19 @@ class LoginBrowserActivity : Activity() {
         const val EXTRA_COOKIES = "cookies"
 
         private const val BG = 0xFF0C1015.toInt()
+        private const val SHEET = 0xFF151B22.toInt()
         private const val PILL = 0xFF1A222B.toInt()
+        private const val HANDLE = 0xFF3A4651.toInt()
         private const val LIME = 0xFFC6FF3D.toInt()
         private const val TEXT = 0xFFF2F5F7.toInt()
-        private const val LINE = 0xFF26303B.toInt()
+        private const val MUTED = 0xFFAEB9C3.toInt()
     }
 
     private lateinit var web: WebView
-    private lateinit var urlView: TextView
+    private lateinit var sheet: LinearLayout
+    private lateinit var hostView: TextView
+    private lateinit var lockIcon: ImageView
     private lateinit var progress: ProgressBar
-    private lateinit var backBtn: Button
-    private lateinit var forwardBtn: Button
     private lateinit var cookieManager: CookieManager
     private var siteId = ""
     private var cookieUrls: List<String> = emptyList()
@@ -67,23 +77,14 @@ class LoginBrowserActivity : Activity() {
         cornerRadius = dp(radiusDp).toFloat()
     }
 
-    private fun roundButton(glyph: String, description: String, sizeDp: Int, onClick: () -> Unit): Button {
-        val b = Button(this)
-        b.text = glyph
-        b.textSize = 20f
-        b.isAllCaps = false
-        b.setTextColor(TEXT)
-        b.minWidth = 0
-        b.minHeight = 0
-        b.minimumWidth = 0
-        b.minimumHeight = 0
-        b.setPadding(0, 0, 0, 0)
-        b.stateListAnimator = null
-        b.background = rounded(PILL, sizeDp / 2)
-        b.contentDescription = description
-        b.layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
-        b.setOnClickListener { onClick() }
-        return b
+    /** A small tinted icon from res/drawable/nx_ic_*.xml. */
+    private fun icon(res: Int, sizeDp: Int, color: Int): ImageView {
+        val v = ImageView(this)
+        v.setImageResource(res)
+        v.imageTintList = ColorStateList.valueOf(color)
+        v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        v.layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+        return v
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -91,6 +92,7 @@ class LoginBrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         siteId = intent.getStringExtra(EXTRA_SITE_ID).orEmpty()
+        val siteName = intent.getStringExtra(EXTRA_SITE_NAME).orEmpty().ifEmpty { "Sign in" }
         val startUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
         cookieUrls = intent.getStringArrayListExtra(EXTRA_COOKIE_URLS) ?: arrayListOf()
         // Only https pages are opened: a login must never travel unencrypted.
@@ -99,44 +101,112 @@ class LoginBrowserActivity : Activity() {
             finish()
             return
         }
-        window.statusBarColor = BG
-        window.navigationBarColor = BG
+        // Draw behind the system bars; the insets are applied by hand below.
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.setBackgroundColor(BG)
-        root.fitsSystemWindows = true
+        // The see-through root: a tap on the dimmed app above the sheet closes it.
+        val root = FrameLayout(this)
+        root.setOnClickListener { cancel() }
 
-        // Top bar: close, address, reload.
-        val top = LinearLayout(this)
-        top.orientation = LinearLayout.HORIZONTAL
-        top.gravity = Gravity.CENTER_VERTICAL
-        top.setPadding(dp(12), dp(12), dp(12), dp(12))
-        top.addView(roundButton("\u2715", "Close", 44) { cancel() })
-        urlView = TextView(this)
-        urlView.textSize = 15f
-        urlView.typeface = Typeface.DEFAULT_BOLD
-        urlView.setTextColor(TEXT)
-        urlView.gravity = Gravity.CENTER_VERTICAL
-        urlView.maxLines = 1
-        urlView.ellipsize = TextUtils.TruncateAt.END
-        urlView.setPadding(dp(16), 0, dp(16), 0)
-        urlView.background = rounded(PILL, 22)
-        urlView.layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-            marginStart = dp(8)
-            marginEnd = dp(8)
+        val r = dp(28).toFloat()
+        sheet = LinearLayout(this)
+        sheet.orientation = LinearLayout.VERTICAL
+        sheet.isClickable = true
+        sheet.background = GradientDrawable().apply {
+            setColor(SHEET)
+            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         }
-        top.addView(urlView)
-        top.addView(roundButton("\u21BB", "Reload", 44) { web.reload() })
-        root.addView(top)
+        val sheetParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        sheetParams.topMargin = dp(56)
+        root.addView(sheet, sheetParams)
 
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        progress.max = 100
-        progress.progressTintList = ColorStateList.valueOf(LIME)
-        progress.progressBackgroundTintList = ColorStateList.valueOf(PILL)
-        root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)))
+        // Handle.
+        val handle = View(this)
+        handle.background = rounded(HANDLE, 3)
+        sheet.addView(handle, LinearLayout.LayoutParams(dp(44), dp(5)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(10)
+            bottomMargin = dp(4)
+        })
 
-        // The page.
+        // Header: site tile, name and address, close.
+        val header = LinearLayout(this)
+        header.orientation = LinearLayout.HORIZONTAL
+        header.gravity = Gravity.CENTER_VERTICAL
+        header.setPadding(dp(18), dp(6), dp(12), dp(10))
+        val tile = ImageView(this)
+        tile.setImageResource(R.drawable.nx_ic_globe)
+        tile.imageTintList = ColorStateList.valueOf(BG)
+        tile.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        tile.setPadding(dp(11), dp(11), dp(11), dp(11))
+        tile.background = rounded(LIME, 14)
+        tile.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        header.addView(tile, LinearLayout.LayoutParams(dp(44), dp(44)))
+
+        val titles = LinearLayout(this)
+        titles.orientation = LinearLayout.VERTICAL
+        val title = TextView(this)
+        title.text = siteName
+        title.textSize = 18f
+        title.typeface = Typeface.DEFAULT_BOLD
+        title.setTextColor(TEXT)
+        title.maxLines = 1
+        title.ellipsize = TextUtils.TruncateAt.END
+        titles.addView(title)
+        val addressRow = LinearLayout(this)
+        addressRow.orientation = LinearLayout.HORIZONTAL
+        addressRow.gravity = Gravity.CENTER_VERTICAL
+        lockIcon = icon(R.drawable.nx_ic_lock, 14, LIME)
+        (lockIcon.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+        addressRow.addView(lockIcon)
+        hostView = TextView(this)
+        hostView.textSize = 13f
+        hostView.setTextColor(MUTED)
+        hostView.maxLines = 1
+        hostView.ellipsize = TextUtils.TruncateAt.END
+        addressRow.addView(hostView)
+        titles.addView(addressRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(2)
+        })
+        header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(12)
+            marginEnd = dp(8)
+        })
+
+        val close = ImageButton(this)
+        close.setImageResource(R.drawable.nx_ic_close)
+        close.imageTintList = ColorStateList.valueOf(TEXT)
+        close.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        close.setPadding(dp(11), dp(11), dp(11), dp(11))
+        close.background = rounded(PILL, 22)
+        close.contentDescription = "Close"
+        close.setOnClickListener { cancel() }
+        header.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)))
+        sheet.addView(header)
+
+        // Privacy note.
+        val note = LinearLayout(this)
+        note.orientation = LinearLayout.HORIZONTAL
+        note.gravity = Gravity.CENTER_VERTICAL
+        note.setPadding(dp(12), dp(10), dp(12), dp(10))
+        note.background = rounded(PILL, 14)
+        val shield = icon(R.drawable.nx_ic_shield, 20, LIME)
+        (shield.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10)
+        note.addView(shield)
+        val noteText = TextView(this)
+        noteText.text = "Nexbyte never sees your password. Only login cookies stay on this phone."
+        noteText.textSize = 13f
+        noteText.setTextColor(MUTED)
+        noteText.setLineSpacing(0f, 1.1f)
+        note.addView(noteText)
+        sheet.addView(note, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), 0, dp(16), dp(10))
+        })
+
+        // The page, in a rounded frame with a thin progress line on top.
+        val frame = FrameLayout(this)
+        frame.background = rounded(Color.WHITE, 20)
+        frame.clipToOutline = true
         web = WebView(this)
         web.setBackgroundColor(Color.WHITE)
         val s = web.settings
@@ -162,12 +232,10 @@ class LoginBrowserActivity : Activity() {
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 showAddress(url)
-                updateNav()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 showAddress(url)
-                updateNav()
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -176,43 +244,63 @@ class LoginBrowserActivity : Activity() {
                 progress.visibility = if (newProgress >= 100) View.INVISIBLE else View.VISIBLE
             }
         }
-        root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        frame.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        progress.max = 100
+        progress.progressTintList = ColorStateList.valueOf(LIME)
+        progress.progressBackgroundTintList = ColorStateList.valueOf(PILL)
+        frame.addView(progress, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)).apply {
+            gravity = Gravity.TOP
+        })
+        sheet.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            setMargins(dp(12), 0, dp(12), 0)
+        })
 
-        // Bottom bar: back, forward, done.
+        // Bottom: the big button and a hint.
         val bottom = LinearLayout(this)
-        bottom.orientation = LinearLayout.HORIZONTAL
-        bottom.gravity = Gravity.CENTER_VERTICAL
-        bottom.setBackgroundColor(BG)
-        bottom.setPadding(dp(16), dp(12), dp(16), dp(12))
-        backBtn = roundButton("\u2039", "Back", 48) { if (web.canGoBack()) web.goBack() }
-        forwardBtn = roundButton("\u203A", "Forward", 48) { if (web.canGoForward()) web.goForward() }
-        val gap = dp(10)
-        (forwardBtn.layoutParams as LinearLayout.LayoutParams).apply {
-            marginStart = gap
-            marginEnd = gap
-        }
+        bottom.orientation = LinearLayout.VERTICAL
+        bottom.setPadding(dp(16), dp(12), dp(16), dp(20))
         val done = Button(this)
         done.text = "I'm signed in"
         done.isAllCaps = false
-        done.textSize = 16f
+        done.textSize = 17f
         done.typeface = Typeface.DEFAULT_BOLD
         done.setTextColor(BG)
         done.stateListAnimator = null
-        done.background = rounded(LIME, 24)
-        done.layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
+        done.background = rounded(LIME, 28)
         done.setOnClickListener { finishWithCookies() }
-        bottom.addView(backBtn)
-        bottom.addView(forwardBtn)
-        bottom.addView(done)
-        val divider = View(this)
-        divider.setBackgroundColor(LINE)
-        root.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
-        root.addView(bottom)
+        bottom.addView(done, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
+        val hint = TextView(this)
+        hint.text = "Tap after the site shows you are logged in"
+        hint.textSize = 12f
+        hint.setTextColor(MUTED)
+        hint.gravity = Gravity.CENTER
+        bottom.addView(hint, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8)
+        })
+        sheet.addView(bottom)
+
+        // Keep the sheet below the status bar, and above the navigation bar and the keyboard.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            sheetParams.topMargin = insets.systemWindowInsetTop + dp(24)
+            sheet.layoutParams = sheetParams
+            sheet.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+            insets
+        }
 
         setContentView(root)
         showAddress(startUrl)
-        updateNav()
         web.loadUrl(startUrl)
+
+        // The sheet slides up (not again after a screen change).
+        if (savedInstanceState == null) {
+            sheet.visibility = View.INVISIBLE
+            sheet.post {
+                sheet.translationY = sheet.height.toFloat()
+                sheet.visibility = View.VISIBLE
+                sheet.animate().translationY(0f).setDuration(280).start()
+            }
+        }
     }
 
     private fun showAddress(url: String?) {
@@ -221,13 +309,9 @@ class LoginBrowserActivity : Activity() {
         } catch (_: Throwable) {
             ""
         }
-        urlView.text = host
-        urlView.setTextColor(if (url?.startsWith("https://") == true) LIME else TEXT)
-    }
-
-    private fun updateNav() {
-        backBtn.alpha = if (web.canGoBack()) 1f else 0.4f
-        forwardBtn.alpha = if (web.canGoForward()) 1f else 0.4f
+        hostView.text = host
+        val secure = url?.startsWith("https://") == true
+        lockIcon.imageTintList = ColorStateList.valueOf(if (secure) LIME else MUTED)
     }
 
     /** "www.youtube.com" -> "youtube.com" (all sites here use a two-part domain). */
