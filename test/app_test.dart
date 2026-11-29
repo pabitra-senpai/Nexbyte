@@ -96,7 +96,10 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'https://example.com/a/b');
     await tester.pump();
-    expect(find.text('Site not supported yet'), findsOneWidget);
+    // Any other site is accepted too (yt-dlp decides): no error text, the button is enabled.
+    expect(find.text('Site not supported yet'), findsNothing);
+    expect(find.text("That doesn't look like a link"), findsNothing);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
 
     await tester.enterText(find.byType(TextField), 'https://www.facebook.com/watch/?v=1');
     await tester.pump();

@@ -2,6 +2,7 @@ import '../../core/utils/url_utils.dart';
 import 'bilibili_handler.dart';
 import 'facebook_handler.dart';
 import 'dailymotion_handler.dart';
+import 'generic_handler.dart';
 import 'instagram_handler.dart';
 import 'linkedin_handler.dart';
 import 'pinterest_handler.dart';
@@ -20,7 +21,11 @@ import 'youtube_handler.dart';
 class PlatformRegistry {
   const PlatformRegistry(this.handlers);
 
+  /// Every handler in matching order. The generic fallback is the last one.
   final List<PlatformHandler> handlers;
+
+  /// The curated sites shown on the Home screen (everything except the generic fallback).
+  List<PlatformHandler> get listed => [for (final h in handlers) if (!h.isGeneric) h];
 
   PlatformHandler? find(Uri uri) {
     for (final h in handlers) {
@@ -30,7 +35,8 @@ class PlatformRegistry {
   }
 }
 
-/// Add new sites here (one line each).
+/// Add new sites here (one line each). The order matters: the first handler that matches wins,
+/// so the generic fallback (any http/https link) must stay last.
 const platformRegistry = PlatformRegistry([
   YoutubeHandler(),
   InstagramHandler(),
@@ -48,6 +54,7 @@ const platformRegistry = PlatformRegistry([
   SnapchatHandler(),
   LinkedinHandler(),
   ...upcomingHandlers,
+  GenericHandler(),
 ]);
 
 enum LinkStatus { empty, invalid, unsupported, soon, ok }

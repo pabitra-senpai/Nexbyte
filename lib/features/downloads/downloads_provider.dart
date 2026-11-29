@@ -627,7 +627,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     }
     _attempts.remove(id);
     _notBefore.remove(id);
-    _update(id, (x) => x.copyWith(status: DownloadStatus.failed, clearInfo: true, error: friendlyError(error)));
+    _update(id, (x) => x.copyWith(status: DownloadStatus.failed, clearInfo: true, error: friendlyError(error, generic: task?.request.platformId == 'generic')));
     _pump();
   }
 

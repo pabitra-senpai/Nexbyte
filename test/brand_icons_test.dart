@@ -5,15 +5,16 @@ import 'package:nexbyte/shared/widgets/brand_icons_data.dart';
 import 'package:nexbyte/shared/widgets/nx_platform_icon.dart';
 
 void main() {
-  test('every supported site has a logo', () {
-    for (final h in platformRegistry.handlers) {
+  // The generic fallback is not a listed site and has no logo of its own, so only `listed` is checked.
+  test('every listed site has a logo', () {
+    for (final h in platformRegistry.listed) {
       expect(brandPath(h.id), isNotNull, reason: '${h.id} has no logo');
     }
-    expect(platformRegistry.handlers.length, 15);
+    expect(platformRegistry.listed.length, 15);
   });
 
   test('logo data is well formed and stays on the 24 x 24 grid', () {
-    for (final h in platformRegistry.handlers) {
+    for (final h in platformRegistry.listed) {
       final d = brandPath(h.id)!;
       var i = 0;
       var first = true;
@@ -39,7 +40,7 @@ void main() {
         home: Scaffold(
           body: Wrap(
             children: [
-              for (final h in platformRegistry.handlers)
+              for (final h in platformRegistry.listed)
                 NxPlatformIcon(platformId: h.id, fallbackLabel: h.displayName, size: 48),
               const NxPlatformIcon(platformId: 'unknown-site', fallbackLabel: 'Zed', size: 48),
             ],

@@ -3,3 +3,5 @@
 # Update this file every time you upload a new version, then commit it together with your code.
 - Improved: new loading screen while a link is read: the address, a scanning preview and a step label
 - Fixed: the loading status text no longer overlaps itself when it changes
+- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
+- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region

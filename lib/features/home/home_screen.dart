@@ -84,7 +84,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     }
     if (!mounted) return;
     if (text == null || text.isEmpty || text == _clipSeen || _controller.text.trim().isNotEmpty) return;
-    if (resolveLink(text).isOk) {
+    // Only the curated sites are suggested; any other web link is still accepted when pasted.
+    final r = resolveLink(text);
+    if (r.isOk && !(r.handler?.isGeneric ?? false)) {
       setState(() => _clipLink = text);
     }
   }
@@ -279,7 +281,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           const SizedBox(height: 26),
           Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
-          _SupportedRow(handlers: platformRegistry.handlers),
+          _SupportedRow(handlers: platformRegistry.listed),
           // Recent appears after the first download. The step-by-step guide now lives
           // on the first-run "Before you start" screen, so Home stays empty until then.
           AnimatedSwitcher(

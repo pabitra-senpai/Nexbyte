@@ -105,8 +105,12 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 | Threads (public video posts) | Supported |
 | Snapchat (Spotlight, public stories, snapchat.com/t links) | Supported |
 | LinkedIn (public video posts, lnkd.in links) | Supported |
+| Any other site that yt-dlp supports | Best effort |
 
-New sites are added one at a time. See [Project layout](#project-layout) if you want to add one.
+The sites above have their own handling. Any other `http`/`https` link is passed to yt-dlp as it is:
+if yt-dlp knows the site, the file downloads; if not, Nexbyte shows yt-dlp's own error. Some sites need a
+login or are limited to certain regions, and Nexbyte cannot get around that. See
+[Project layout](#project-layout) if you want to add site-specific handling.
 
 ## Download
 
@@ -229,8 +233,9 @@ android_overlay/    native Android code (Kotlin), manifest, icons, Gradle
 tools/              setup scripts
 ```
 
-To add a website: create `<site>_handler.dart` in `lib/data/platforms/`, add it to
-`platform_registry.dart` and set `enabled => true`. No UI changes are needed.
+To add site-specific handling: create `<site>_handler.dart` in `lib/data/platforms/`, add it to
+`platform_registry.dart` (before the generic fallback, which stays last) and set `enabled => true`.
+No UI changes are needed. Sites without a handler already work through `generic_handler.dart`.
 
 ## Contributing
 

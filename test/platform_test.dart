@@ -131,8 +131,11 @@ void main() {
       expect(resolveLink('https://fb.watch/abc/').status, LinkStatus.ok);
       expect(resolveLink('https://www.facebook.com/watch/?v=1').handler?.id, 'facebook');
     });
-    test('unsupported site and invalid text', () {
-      expect(resolveLink('https://example.org/video').status, LinkStatus.unsupported);
+    test('any other site goes to the generic fallback; invalid text is still refused', () {
+      final r = resolveLink('https://example.org/video');
+      expect(r.status, LinkStatus.ok);
+      expect(r.handler?.id, 'generic');
+      expect(r.uri.toString(), 'https://example.org/video');
       expect(resolveLink('not a link').status, LinkStatus.invalid);
       expect(resolveLink('').status, LinkStatus.empty);
     });

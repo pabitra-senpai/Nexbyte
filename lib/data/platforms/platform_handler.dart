@@ -2,11 +2,12 @@ import '../engine/engine_channel.dart';
 import '../engine/info_parser.dart';
 import '../models/media_models.dart';
 
-/// One supported website. To add a new site:
+/// One website with its own handling. To add a new site:
 ///   1. create `<site>_handler.dart` extending this class,
-///   2. add it to the list in `platform_registry.dart`,
+///   2. add it to the list in `platform_registry.dart` (before the generic fallback),
 ///   3. set `enabled => true`.
-/// No UI changes are needed.
+/// No UI changes are needed. Sites without a handler are still tried through
+/// `generic_handler.dart`; a handler is only needed for site-specific fixes.
 abstract class PlatformHandler {
   const PlatformHandler();
 
@@ -15,6 +16,13 @@ abstract class PlatformHandler {
 
   /// false = shown as "Soon" on the Home screen.
   bool get enabled;
+
+  /// true = the catch-all fallback for any other site (see `generic_handler.dart`).
+  /// It is never listed on the Home screen.
+  bool get isGeneric => false;
+
+  /// The site name stored with a download (file name, library, notifications).
+  String platformNameFor(Uri uri) => displayName;
 
   /// true = the site only has audio (SoundCloud): the Format screen shows no Video tab.
   bool get audioOnly => false;
@@ -49,7 +57,7 @@ abstract class PlatformHandler {
       json,
       sourceUrl: uri.toString(),
       platformId: id,
-      platformName: displayName,
+      platformName: platformNameFor(uri),
       entryUrl: entryUrl,
       entryThumb: entryThumb,
     );
@@ -74,7 +82,7 @@ abstract class PlatformHandler {
       json,
       sourceUrl: uri.toString(),
       platformId: id,
-      platformName: displayName,
+      platformName: platformNameFor(uri),
       entryUrl: entryUrl,
       entryThumb: entryThumb,
     );

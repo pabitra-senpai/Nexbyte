@@ -67,7 +67,7 @@ class FormatScreen extends ConsumerWidget {
                   error: (e, _) => KeyedSubtree(
                     key: const ValueKey('error'),
                     child: _ErrorView(
-                      message: friendlyError(e),
+                      message: friendlyError(e, generic: platformRegistry.find(Uri.tryParse(url) ?? Uri())?.isGeneric ?? false),
                       onRetry: () => ref.invalidate(mediaInfoProvider(url)),
                     ),
                   ),
@@ -957,7 +957,7 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final engineHint = message.startsWith('Something went wrong');
+    final engineHint = message.startsWith('Something went wrong') || message.endsWith(genericSiteNote);
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       children: [

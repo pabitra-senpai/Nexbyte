@@ -82,5 +82,37 @@ String friendlyEngineUpdateError(Object error) {
   };
 }
 
+/// Said after yt-dlp's own error for a site that has no handler in the app. Works for the user
+/// and for us: it is honest that some failures are the site's rules, not a bug.
+const String genericSiteNote = 'Some sites need a login or are limited to certain regions, which Nexbyte cannot get '
+    'around. Updating the download engine in Settings can also fix sites that changed.';
+
+/// yt-dlp's own words for a failure, cut down to one readable line: the part after "ERROR:",
+/// without its "please report this issue" tail. Empty when there is nothing usable.
+String engineDetail(String raw) {
+  final lines = raw.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+  if (lines.isEmpty) return '';
+  var line = lines.firstWhere((l) => l.contains('ERROR:'), orElse: () => lines.first);
+  final i = line.indexOf('ERROR:');
+  if (i >= 0) line = line.substring(i + 'ERROR:'.length);
+  line = line
+      .replaceFirst(RegExp(r'[;.]?\s*(please report this issue|confirm you are on the latest version).*', caseSensitive: false), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  return line.length > 220 ? '${line.substring(0, 220).trimRight()}…' : line;
+}
+
 /// Plain-language message for an error, chosen by its code (no text matching).
-String friendlyError(Object error) => errorMessages[errorCodeOf(error)] ?? errorMessages[ErrorCode.unknown]!;
+///
+/// [generic] = the link belongs to a site without its own handler. When such a read or download
+/// fails in a way the app cannot name (unknown, or "unsupported"), yt-dlp's own error is shown
+/// together with [genericSiteNote]. Errors with a clear message of their own (login, region,
+/// network...) keep it.
+String friendlyError(Object error, {bool generic = false}) {
+  final code = errorCodeOf(error);
+  if (generic && error is EngineException && (code == ErrorCode.unknown || code == ErrorCode.unsupported)) {
+    final detail = engineDetail(error.message);
+    return '${detail.isEmpty ? errorMessages[code]! : detail}\n\n$genericSiteNote';
+  }
+  return errorMessages[code] ?? errorMessages[ErrorCode.unknown]!;
+}
