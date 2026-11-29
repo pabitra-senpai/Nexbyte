@@ -1,63 +1,89 @@
 # Changelog
 
 All notable changes to Nexbyte are listed here, newest version first.
-Each entry matches the notes published on the corresponding
+Each entry reproduces the notes published on the corresponding
 [GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) page.
 
 ---
 
-## [1.1.124](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.124) - 2026-11-28
+## [1.1.128](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.128) - 2026-11-29
 
-- New: a download that stops because the connection dropped is tried again by itself, up to 3 times, waiting longer each time (turn it off in Settings > Retry automatically)
-- New: Settings > Backup & logs can save your settings and Library list as a file and restore them later. Cookies are never included
-- New: an Error log stays on your phone (links hidden). Copy it to report a problem; nothing is sent by the app
-- Improved: when a yt-dlp update fails the message says why and that downloads still work with the version you have; the automatic update waits 3 hours before trying again
-- Improved: smoother scrolling and animations. Cards no longer blur the background one by one (the same look, one rendering pass less per card), the moving background pauses while a page scrolls or a tab changes, and rows that scroll into view no longer fade in
-- Improved: on phones with a 90 / 120 Hz screen the app now asks for the fastest display mode
+- New: failed downloads are retried automatically, with longer waits between tries
+- New: back up and restore your settings and Library list (Settings > Backup & logs)
+- New: an on-phone Error log you can copy to report a problem
+- Improved: a failed yt-dlp update explains why and keeps using your current version
+- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
+- Improved: smoother scrolling and animations, and 90 / 120 Hz screens are used when available
+
+---
+
+## [1.1.127](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.127) - 2026-11-29
+
+- New: failed downloads are retried automatically, with longer waits between tries
+- New: back up and restore your settings and Library list (Settings > Backup & logs)
+- New: an on-phone Error log you can copy to report a problem
+- Improved: a failed yt-dlp update explains why and keeps using your current version
+- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
 
 ---
 
 ## [1.1.123](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.123) - 2026-11-28
 
-- New: tablet and landscape layout with a side navigation bar
-- New: the Library has a built-in player for video and audio
-- New: Downloads show a live preview of the file while it downloads
-- New: Home offers a link you copied with "Paste & Download" (can be turned off in Settings)
-- Improved: screen reader labels and layouts that stay correct with large fonts
+- New: videos and audio now play inside the app, from the Library, Downloads and Home
+- New: tap a running download to see a large preview with live progress, speed and time left
+- New: Home offers a link you just copied with a Paste & Download button (can be turned off in Settings)
+- Improved: tablets and landscape get a side menu and a readable content width
+- Improved: better screen reader labels and larger system fonts no longer cut off tabs and filters
 
 ---
 
 ## [1.1.122](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.122) - 2026-11-28
 
-- Improved: the app is smaller (resource shrinking and tighter packaging)
+- Improved: smaller app size
 
 ---
 
 ## [1.1.121](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.121) - 2026-11-28
 
-- Improved: faster lists and thumbnails, and less work when selecting several items
+- Improved: smoother app and less battery use while downloads are running
+- Improved: thumbnails and image carousels load faster and use less memory
 
 ---
 
 ## [1.1.120](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.120) - 2026-11-28
 
-- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt), so they no longer mix with your videos
+- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
+- Improved: caption files show a subtitles icon in the Library and in Downloads
+
+---
+
+## [1.1.119](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.119) - 2026-11-28
+
+- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
 - Improved: caption files show a subtitles icon in the Library and in Downloads
 
 ---
 
 ## [1.1.118](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.118) - 2026-11-28
 
-- Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download appears in Recent
-- New: the four steps (copy a link, pick a format, follow the download, open it from Library) now appear on the "Before you start" screen as a numbered timeline, with a tip about YouTube playlists and channels
+- Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download
+- New: the four steps now appear on the "Before you start" screen as a numbered timeline, with a tip about playlists and channels
+
+---
+
+## [1.1.117](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.117) - 2026-11-28
+
+- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it
+- New: the Download button shows the size, for example "Download · ≈ 1.8 GB"
+- New: a warning when the phone has little free space, and a question before a big download over mobile data
 
 ---
 
 ## [1.1.116](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.116) - 2026-11-28
 
-- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it (worked out from the bitrate and length)
+- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it
 - New: the Download button shows the size, for example "Download · ≈ 1.8 GB"
-- New: a warning appears when the phone has little free space, and a question before a big download over mobile data
+- New: a warning when the phone has little free space, and a question before a big download over mobile data
 
 ---
 
@@ -207,6 +233,8 @@ Each entry matches the notes published on the corresponding
 - Improved: Leftover temporary files are cleaned up, and a download that stops responding now fails so you can retry
 - New: "Auto-update engine" switch in Settings, and "Check engine version" shows the last result
 - New: Light theme and a Theme setting (System default, Light or Dark)
-- New: Choose any folder for your downloads and name files with a template like `{title}_{quality}_{date}`
+- New: Choose any folder for your downloads and name files with a template like {title}_{quality}_{date}
 - New: Pick subtitle languages for each video, set defaults in Settings, or download only the subtitles
 - Improved: A file with the same name is never overwritten: it becomes "name (1)", "name (2)" ...
+
+---
