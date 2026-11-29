@@ -60,7 +60,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Video (pick the quality), audio (M4A or MP3), images and thumbnails
 - YouTube **playlists and channels**: pick the videos you want and download them together
 - Optional **English and Bengali subtitles** saved inside the video file
-- Optional **login cookies** (Settings > Advanced) for age-restricted or login-only links, from your own account
+- Optional **sign in inside the app** (Settings > Advanced > Sign in with browser) or login cookies, for age-restricted or login-only links, from your own account
 - Size estimate before you start, speed and time left while downloading
 
 **Queue and library**

@@ -2,10 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
+import '../../data/platforms/login_sites.dart';
 import '../../data/repositories/prefs.dart';
 
 class CookiesState {
-  const CookiesState({this.enabled = false, this.info = const CookiesInfo(), this.busy = false});
+  const CookiesState({
+    this.enabled = false,
+    this.info = const CookiesInfo(),
+    this.busy = false,
+    this.sites = const [],
+  });
 
   /// "Use login cookies" switch (off by default).
   final bool enabled;
@@ -14,11 +20,18 @@ class CookiesState {
   final CookiesInfo info;
   final bool busy;
 
+  /// Sites signed in through the in-app browser.
+  final List<SignedInSite> sites;
+
   /// Cookies are really used for downloads only when the switch is on and a file exists.
   bool get active => enabled && info.imported;
 
-  CookiesState copyWith({bool? enabled, CookiesInfo? info, bool? busy}) =>
-      CookiesState(enabled: enabled ?? this.enabled, info: info ?? this.info, busy: busy ?? this.busy);
+  CookiesState copyWith({bool? enabled, CookiesInfo? info, bool? busy, List<SignedInSite>? sites}) => CookiesState(
+        enabled: enabled ?? this.enabled,
+        info: info ?? this.info,
+        busy: busy ?? this.busy,
+        sites: sites ?? this.sites,
+      );
 }
 
 /// Optional cookies.txt import (Settings > Advanced). Opt-in: nothing changes until the person
@@ -34,7 +47,7 @@ class CookiesNotifier extends Notifier<CookiesState> {
     Future.microtask(() async {
       try {
         await _engine.setCookiesEnabled(enabled);
-        state = state.copyWith(info: await _engine.cookiesStatus());
+        state = state.copyWith(info: await _engine.cookiesStatus(), sites: await _engine.signedInSites());
       } catch (_) {
         // Not fatal: cookies simply stay unused.
       }
@@ -70,11 +83,45 @@ class CookiesNotifier extends Notifier<CookiesState> {
     }
   }
 
+  /// Opens the in-app browser so the person can sign in to [site] on its own page.
+  /// Returns null when the browser was closed without signing in, an error text when the login could
+  /// not be saved, or '' on success (the login is then used for new downloads).
+  Future<String?> signIn(LoginSite site) async {
+    if (state.busy) return null;
+    state = state.copyWith(busy: true);
+    try {
+      final info = await _engine.openLoginBrowser(
+        siteId: site.id,
+        siteName: site.name,
+        url: site.loginUrl,
+        cookieUrls: site.cookieUrls,
+      );
+      if (info == null) return null;
+      state = state.copyWith(info: info, sites: await _engine.signedInSites());
+      await setEnabled(true);
+      return '';
+    } on EngineException catch (e) {
+      return e.code == 'COOKIES' ? e.message : 'Could not open the browser';
+    } catch (_) {
+      return 'Could not open the browser';
+    } finally {
+      state = state.copyWith(busy: false);
+    }
+  }
+
+  /// Deletes the saved login of one site.
+  Future<void> signOut(String id) async {
+    try {
+      await _engine.signOutSite(id);
+      state = state.copyWith(info: await _engine.cookiesStatus(), sites: await _engine.signedInSites());
+    } catch (_) {}
+  }
+
   Future<void> remove() async {
     try {
       await _engine.removeCookies();
     } catch (_) {}
-    state = state.copyWith(info: const CookiesInfo());
+    state = state.copyWith(info: const CookiesInfo(), sites: const []);
     await setEnabled(false);
   }
 }

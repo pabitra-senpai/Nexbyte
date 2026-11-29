@@ -15,6 +15,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
+import '../../data/platforms/login_sites.dart';
 import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
@@ -120,6 +121,46 @@ class SettingsScreen extends ConsumerWidget {
     final error = await ref.read(cookiesProvider.notifier).importFile();
     if (error == null) return; // cancelled
     showToast(error.isEmpty ? 'Cookies imported. They are used for new downloads' : error);
+  }
+
+  Future<void> _signIn(BuildContext context, WidgetRef ref) async {
+    final id = await showChoiceSheet<String>(
+      context,
+      title: 'Sign in to which site?',
+      selected: loginSites.first.id,
+      options: [for (final s in loginSites) (s.name, s.id)],
+    );
+    if (id == null || !context.mounted) return;
+    final site = loginSiteById(id);
+    if (site == null) return;
+    final ok = await showNxConfirm(
+      context,
+      title: 'Sign in to ${site.name}?',
+      message: 'You sign in on the site\'s own page, inside Nexbyte. Nexbyte does not read or save your '
+          'password. Only the login cookies stay on this phone, and they are sent only to this site '
+          'when you download from it.\n\n'
+          '• Use only your own account. No sharing, no DRM bypass.\n'
+          '• Many downloads from one account may get it limited by the site.',
+      confirmLabel: 'Open browser',
+    );
+    if (!ok) return;
+    final error = await ref.read(cookiesProvider.notifier).signIn(site);
+    if (error == null) return; // closed without signing in
+    showToast(error.isEmpty ? 'Signed in to ${site.name}. It is used for new downloads' : error);
+  }
+
+  Future<void> _signOut(BuildContext context, WidgetRef ref, String id) async {
+    final name = loginSiteById(id)?.name ?? id;
+    final ok = await showNxConfirm(
+      context,
+      title: 'Sign out of $name?',
+      message: 'The login cookies for $name are deleted from this phone.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+    );
+    if (!ok) return;
+    await ref.read(cookiesProvider.notifier).signOut(id);
+    showToast('Signed out of $name');
   }
 
   Future<void> _removeCookies(BuildContext context, WidgetRef ref) async {
@@ -349,7 +390,7 @@ class SettingsScreen extends ConsumerWidget {
                   value: cookies.active,
                   onChanged: (v) {
                     if (v && !cookies.info.imported) {
-                      _importCookies(context, ref);
+                      _signIn(context, ref);
                     } else {
                       ref.read(cookiesProvider.notifier).setEnabled(v);
                     }
@@ -357,9 +398,23 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               _Row(
+                icon: Icons.public_rounded,
+                title: 'Sign in with browser',
+                subtitle: 'Log in to a site inside Nexbyte. Only the login cookies stay on this phone',
+                onTap: cookies.busy ? null : () => _signIn(context, ref),
+              ),
+              for (final s in cookies.sites)
+                _Row(
+                  icon: Icons.check_circle_rounded,
+                  title: loginSiteById(s.id)?.name ?? s.id,
+                  subtitle: 'Signed in · ${formatAgo(s.savedAt)}',
+                  value: 'Sign out',
+                  onTap: () => _signOut(context, ref, s.id),
+                ),
+              _Row(
                 icon: Icons.upload_file_rounded,
                 title: cookies.info.imported ? 'Replace cookies.txt' : 'Import cookies.txt',
-                subtitle: 'From your own account. Kept only on this phone',
+                subtitle: 'Another way: from your own account. Kept only on this phone',
                 divider: cookies.info.imported,
                 onTap: cookies.busy ? null : () => _importCookies(context, ref),
               ),

@@ -86,6 +86,8 @@ object EngineBridge {
     private var pickWaiting: MethodChannel.Result? = null
     private var cookiesWaiting: MethodChannel.Result? = null
     private const val REQ_PICK_TEXT = 1005
+    private const val REQ_LOGIN = 1006
+    private var loginWaiting: MethodChannel.Result? = null
     private const val TEXT_MAX_BYTES = 5 * 1024 * 1024
     private var textWaiting: MethodChannel.Result? = null
     private val storageWaiters = mutableListOf<MethodChannel.Result>()
@@ -293,6 +295,110 @@ object EngineBridge {
             tmp.delete()
         }
         return info + mapOf("imported" to true, "savedAt" to cookiesFile().lastModified())
+    }
+
+    // ---------------------------------------------------------------- sign in inside the app
+
+    private fun siteKey(id: String) = "site.$id"
+    private fun siteDomainsKey(id: String) = "domains.$id"
+
+    /** Cookie lines of the saved file (comments and the header dropped; "#HttpOnly_" lines kept). */
+    private fun cookieBodyLines(): List<String> {
+        val f = cookiesFile()
+        if (!f.isFile) return emptyList()
+        return f.readText().removePrefix("\uFEFF").lineSequence().map { it.trim() }
+            .filter { it.isNotEmpty() && (!it.startsWith("#") || it.startsWith("#HttpOnly_")) }
+            .toList()
+    }
+
+    private fun cookieLineDomain(line: String): String =
+        line.removePrefix("#HttpOnly_").split('\t').firstOrNull().orEmpty().trimStart('.')
+
+    private fun writeCookieLines(lines: List<String>) {
+        val f = cookiesFile()
+        if (lines.isEmpty()) {
+            f.delete()
+            return
+        }
+        val text = "# Netscape HTTP Cookie File\n" + lines.joinToString("\n") + "\n"
+        val tmp = File(appContext.filesDir, "nexbyte_cookies.tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(f)) {
+            f.writeText(text)
+            tmp.delete()
+        }
+    }
+
+    /**
+     * Keeps the cookies the in-app browser returned for a site. [json] is a list of
+     * {domain, cookie} where cookie is the "a=b; c=d" text of the WebView cookie jar. The jar does not
+     * report expiry dates, so they are saved for 180 days; a site that expires them sooner simply asks
+     * for a new sign-in. Cookies of other sites already in the file are left alone.
+     */
+    private fun saveBrowserCookies(siteId: String, json: String): Map<String, Any?> {
+        val arr = org.json.JSONArray(json)
+        val expiry = System.currentTimeMillis() / 1000 + 180L * 24 * 3600
+        val fresh = linkedMapOf<String, String>()
+        val domains = linkedSetOf<String>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val domain = o.optString("domain").trim().trimStart('.')
+            if (domain.isEmpty() || domain.any { it.isWhitespace() }) continue
+            for (pair in o.optString("cookie").split(";")) {
+                val eq = pair.indexOf('=')
+                if (eq <= 0) continue
+                val name = pair.substring(0, eq).trim()
+                val value = pair.substring(eq + 1).trim()
+                if (name.isEmpty() || name.any { it == '\t' || it == '\n' || it == '\r' }) continue
+                if (value.any { it == '\t' || it == '\n' || it == '\r' }) continue
+                fresh["$domain|$name"] =
+                    listOf(".$domain", "TRUE", "/", "TRUE", expiry.toString(), name, value).joinToString("\t")
+            }
+            domains.add(domain)
+        }
+        if (fresh.isEmpty()) throw IllegalArgumentException("No login was found. Sign in first, then tap Done")
+        val kept = cookieBodyLines().filter { cookieLineDomain(it) !in domains }
+        writeCookieLines(kept + fresh.values)
+        appContext.getSharedPreferences(COOKIES_PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(siteKey(siteId), System.currentTimeMillis())
+            .putStringSet(siteDomainsKey(siteId), domains)
+            .apply()
+        return cookiesStatus()
+    }
+
+    /** Sites signed in through the in-app browser: [{id, savedAt}]. */
+    private fun signedInSites(): List<Map<String, Any?>> {
+        if (!cookiesFile().isFile) return emptyList()
+        val prefs = appContext.getSharedPreferences(COOKIES_PREFS, Context.MODE_PRIVATE)
+        return prefs.all.entries
+            .filter { it.key.startsWith("site.") && it.value is Long }
+            .map { mapOf("id" to it.key.removePrefix("site."), "savedAt" to it.value) }
+    }
+
+    /** Deletes the saved cookies of one site and clears the browser's own cookie jar. */
+    private fun signOutSite(id: String) {
+        if (id.isEmpty()) return
+        val prefs = appContext.getSharedPreferences(COOKIES_PREFS, Context.MODE_PRIVATE)
+        val domains = prefs.getStringSet(siteDomainsKey(id), null) ?: emptySet()
+        if (domains.isNotEmpty()) {
+            writeCookieLines(cookieBodyLines().filter { cookieLineDomain(it) !in domains })
+        }
+        prefs.edit().remove(siteKey(id)).remove(siteDomainsKey(id)).apply()
+        main.post {
+            try {
+                val jar = android.webkit.CookieManager.getInstance()
+                jar.removeAllCookies(null)
+                jar.flush()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private fun clearSignedSites() {
+        val prefs = appContext.getSharedPreferences(COOKIES_PREFS, Context.MODE_PRIVATE)
+        val edit = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("site.") || it.startsWith("domains.") }.forEach { edit.remove(it) }
+        edit.apply()
     }
 
     /** "-f" "best" "--newline"  ->  addOption("-f","best") addOption("--newline") */
@@ -603,6 +709,36 @@ object EngineBridge {
 
             "cookiesStatus" -> async(result) { cookiesStatus() }
 
+            // The in-app browser (LoginBrowserActivity). The answer comes in onActivityResult.
+            "openLoginBrowser" -> {
+                if (loginWaiting != null) {
+                    result.error("BUSY", "The browser is already open", null)
+                } else {
+                    loginWaiting = result
+                    try {
+                        val intent = Intent(activity, LoginBrowserActivity::class.java)
+                            .putExtra(LoginBrowserActivity.EXTRA_SITE_ID, call.argument<String>("siteId"))
+                            .putExtra(LoginBrowserActivity.EXTRA_SITE_NAME, call.argument<String>("siteName"))
+                            .putExtra(LoginBrowserActivity.EXTRA_URL, call.argument<String>("url"))
+                            .putStringArrayListExtra(
+                                LoginBrowserActivity.EXTRA_COOKIE_URLS,
+                                ArrayList(call.argument<List<String>>("cookieUrls") ?: emptyList()),
+                            )
+                        activity.startActivityForResult(intent, REQ_LOGIN)
+                    } catch (e: Exception) {
+                        loginWaiting = null
+                        result.error("NO_APP", "The in-app browser could not be opened", null)
+                    }
+                }
+            }
+
+            "signedInSites" -> async(result) { signedInSites() }
+
+            "signOutSite" -> async(result) {
+                signOutSite(call.argument<String>("id") ?: "")
+                null
+            }
+
             "setCookiesEnabled" -> {
                 setCookiesEnabled(call.argument<Boolean>("enabled") ?: false)
                 result.success(null)
@@ -611,6 +747,7 @@ object EngineBridge {
             "removeCookies" -> async(result) {
                 try {
                     cookiesFile().delete()
+                    clearSignedSites()
                     tempDir().listFiles { f -> f.name.startsWith("ck_") }?.forEach { it.delete() }
                 } catch (_: Throwable) {
                 }
@@ -978,6 +1115,25 @@ object EngineBridge {
                     main.post { waiting.success(text) }
                 } catch (e: Throwable) {
                     main.post { waiting.error("FILE", e.message ?: "This file cannot be read", null) }
+                }
+            }
+            return
+        }
+        if (requestCode == REQ_LOGIN) {
+            val waiting = loginWaiting ?: return
+            loginWaiting = null
+            val site = data?.getStringExtra(LoginBrowserActivity.EXTRA_SITE_ID)
+            val json = data?.getStringExtra(LoginBrowserActivity.EXTRA_COOKIES)
+            if (resultCode != Activity.RESULT_OK || site.isNullOrEmpty() || json.isNullOrEmpty()) {
+                waiting.success(null) // closed without signing in
+                return
+            }
+            pool.execute {
+                try {
+                    val info = saveBrowserCookies(site, json)
+                    main.post { waiting.success(info) }
+                } catch (e: Throwable) {
+                    main.post { waiting.error("COOKIES", e.message ?: "The login could not be saved", null) }
                 }
             }
             return

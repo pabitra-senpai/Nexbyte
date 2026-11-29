@@ -1,9 +1,7 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- New: failed downloads are retried automatically, with longer waits between tries
-- New: back up and restore your settings and Library list (Settings > Backup & logs)
-- New: an on-phone Error log you can copy to report a problem
-- Improved: a failed yt-dlp update explains why and keeps using your current version
-- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
-- Improved: smoother scrolling and animations, and 90 / 120 Hz screens are used when available
+- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
+- New: a "Sign in" button on the login-required error; after signing in the download is tried again
+- New: a list of signed-in sites with Sign out
+- Improved: cookies.txt import stays as another way to sign in
