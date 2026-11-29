@@ -214,7 +214,7 @@ class SettingsScreen extends ConsumerWidget {
     } on FormatException catch (e) {
       showToast(e.message);
     } catch (e) {
-      AppLog.add('restore failed', '${errorCodeOf(e)}');
+      AppLog.add('restore failed', errorCodeOf(e));
       showToast(e is EngineException ? e.message : 'Could not read this file');
     }
   }
