@@ -79,7 +79,7 @@ class SettingsScreen extends ConsumerWidget {
     final picked = await showLanguageSheet(
       context,
       title: 'Subtitle languages',
-      note: 'These are selected for you on the Format screen when the video has them.',
+      note: 'These are preselected when you turn on Subtitles on the Format screen, if the video has them.',
       options: [
         for (final l in kSubtitleLanguages) (l.$1, l.$2),
         for (final c in current) if (!known.contains(c)) (c, c),
@@ -247,7 +247,7 @@ class SettingsScreen extends ConsumerWidget {
               _Row(
                 icon: Icons.subtitles_rounded,
                 title: 'Subtitle languages',
-                subtitle: 'Chosen for you when a video has subtitles',
+                subtitle: 'Preselected when you turn on Subtitles',
                 value: s.subLangs.isEmpty ? 'None' : s.subLangs.map((c) => c.toUpperCase()).join(', '),
                 onTap: () => _chooseSubLangs(context, ref),
               ),
@@ -275,7 +275,7 @@ class SettingsScreen extends ConsumerWidget {
               _Row(
                 icon: Icons.wifi_rounded,
                 title: 'Wi-Fi only',
-                subtitle: "Don't use mobile data",
+                subtitle: 'Applies to new downloads',
                 trailing: NxToggle(label: 'Wi-Fi only', value: s.wifiOnly, onChanged: n.setWifiOnly),
               ),
               _Row(

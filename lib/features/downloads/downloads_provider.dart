@@ -424,7 +424,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         await _engine.startDownload(
           taskId: t.id,
           url: t.request.url,
-          args: buildYtDlpArgs(t.request),
+          args: buildYtDlpArgs(t.request, defaultSubLangs: ref.read(settingsProvider).subLangs),
           displayBase: fileBaseName(t.request, s.fileNameTemplate),
           treeUri: s.saveTreeUri,
           title: t.request.title,

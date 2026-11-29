@@ -274,12 +274,18 @@ MediaInfo parseMediaInfo(
   );
 }
 
-/// The --sub-langs value. Requests saved before the language chooser existed have no languages
-/// and keep the old default.
-String _subLangArg(DownloadRequest r) => r.subtitleLangs.isEmpty ? 'en.*,bn.*' : r.subtitleLangs.join(',');
+/// The --sub-langs value. Requests saved before the language chooser existed have no languages;
+/// they use the languages from Settings ([defaults], matched with a wildcard like the old
+/// "en.*,bn.*"), or English and Bengali when none are set.
+String _subLangArg(DownloadRequest r, List<String> defaults) {
+  if (r.subtitleLangs.isNotEmpty) return r.subtitleLangs.join(',');
+  final langs = defaults.isEmpty ? const ['en', 'bn'] : defaults;
+  return langs.map((l) => '$l.*').join(',');
+}
 
 /// yt-dlp arguments for a download request (video / audio only; images use HTTP).
-List<String> buildYtDlpArgs(DownloadRequest r) {
+/// [defaultSubLangs] = the subtitle languages from Settings, used only by requests that carry none.
+List<String> buildYtDlpArgs(DownloadRequest r, {List<String> defaultSubLangs = const ['en', 'bn']}) {
   final args = <String>['--newline', '--no-warnings', ...r.extraArgs];
   switch (r.kind) {
     case MediaKind.video:
@@ -290,14 +296,14 @@ List<String> buildYtDlpArgs(DownloadRequest r) {
       if (r.subtitlesOnly) {
         // No video at all: just the caption files, converted to .srt. A language the link does
         // not have is skipped by yt-dlp (the native side reports "no subtitles" if none is left).
-        args.addAll(['--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', _subLangArg(r), '--convert-subs', 'srt']);
+        args.addAll(['--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', _subLangArg(r, defaultSubLangs), '--convert-subs', 'srt']);
         break;
       }
       args.addAll(['-f', selector, '--merge-output-format', 'mp4']);
       if (r.subtitles) {
         // Embedded into the file, so the captions travel with the video. A language that is not
         // available is skipped: the video is still saved, just without that caption.
-        args.addAll(['--write-subs', '--write-auto-subs', '--sub-langs', _subLangArg(r), '--embed-subs']);
+        args.addAll(['--write-subs', '--write-auto-subs', '--sub-langs', _subLangArg(r, defaultSubLangs), '--embed-subs']);
       }
     case MediaKind.audio:
       if (r.audioFormat == 'mp3') {

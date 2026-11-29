@@ -5,3 +5,7 @@
 - Fixed: the loading status text no longer overlaps itself when it changes
 - New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
 - Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
+- Fixed: the Subtitle languages setting now says it only preselects languages when you turn on Subtitles
+- Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
+- Fixed: turning on Clipboard suggestion offers a copied link on Home right away
+- Improved: the Wi-Fi only setting now says it applies to new downloads

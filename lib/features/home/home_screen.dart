@@ -145,6 +145,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
+    // Turning the Clipboard suggestion switch on looks at the clipboard right away (off hides the offer).
+    ref.listen<bool>(settingsProvider.select((s) => s.clipboardSuggest), (prev, next) {
+      if (prev != next) _scheduleClipCheck();
+    });
     final result = _result;
     final hasText = _controller.text.trim().isNotEmpty;
     final hint = hasText ? result.message : null;

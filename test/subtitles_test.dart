@@ -97,6 +97,16 @@ void main() {
       expect(a, containsAllInOrder(['--sub-langs', 'en.*,bn.*']));
     });
 
+    test('a request saved before the chooser existed uses the languages from Settings', () {
+      final a = buildYtDlpArgs(request(subs: true), defaultSubLangs: ['fr', 'pt-BR']);
+      expect(a, containsAllInOrder(['--sub-langs', 'fr.*,pt-BR.*']));
+    });
+
+    test('chosen languages win over the Settings languages', () {
+      final a = buildYtDlpArgs(request(subs: true, langs: ['bn']), defaultSubLangs: ['fr']);
+      expect(a, containsAllInOrder(['--sub-langs', 'bn']));
+    });
+
     test('no subtitles asked for means no subtitle options', () {
       expect(buildYtDlpArgs(request()), isNot(contains('--sub-langs')));
     });
