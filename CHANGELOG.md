@@ -6,12 +6,14 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.127](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.127) - 2026-11-28
+## [1.1.124](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.124) - 2026-11-28
 
 - New: a download that stops because the connection dropped is tried again by itself, up to 3 times, waiting longer each time (turn it off in Settings > Retry automatically)
 - New: Settings > Backup & logs can save your settings and Library list as a file and restore them later. Cookies are never included
 - New: an Error log stays on your phone (links hidden). Copy it to report a problem; nothing is sent by the app
 - Improved: when a yt-dlp update fails the message says why and that downloads still work with the version you have; the automatic update waits 3 hours before trying again
+- Improved: smoother scrolling and animations. Cards no longer blur the background one by one (the same look, one rendering pass less per card), the moving background pauses while a page scrolls or a tab changes, and rows that scroll into view no longer fade in
+- Improved: on phones with a 90 / 120 Hz screen the app now asks for the fastest display mode
 
 ---
 

@@ -287,6 +287,7 @@ class _SelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NxCard(
+      blur: 14, // floats over the list, so the frosted look is kept here
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [

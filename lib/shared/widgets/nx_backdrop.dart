@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
@@ -16,6 +17,35 @@ bool get _underTest {
     return Platform.environment.containsKey('FLUTTER_TEST');
   } catch (_) {
     return false;
+  }
+}
+
+/// The glow stands still while something else moves (a scroll, a tab change), so the phone's
+/// work in those frames goes to the thing the person is touching. It drifts once in 28 seconds,
+/// so a pause of a fraction of a second cannot be seen. The clock stops with it, so the glow
+/// carries on from the same place and never jumps.
+class BackdropMotion {
+  BackdropMotion._();
+
+  static final ValueNotifier<bool> paused = ValueNotifier<bool>(false);
+  static Timer? _timer;
+  static DateTime _until = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Pauses the glow for [d] (a later call can only make the pause longer).
+  static void pauseFor(Duration d) {
+    if (_underTest) return;
+    final end = DateTime.now().add(d);
+    if (end.isAfter(_until)) _until = end;
+    if (!paused.value) {
+      _clock.stop();
+      paused.value = true;
+    }
+    _timer?.cancel();
+    _timer = Timer(_until.difference(DateTime.now()), () {
+      _timer = null;
+      _clock.start();
+      paused.value = false;
+    });
   }
 }
 
@@ -56,9 +86,12 @@ class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateM
   /// repaint the background (and every frosted card on top of it) half as often.
   int _lastPaintMs = -1000;
 
+  bool _reduce = false;
+
   @override
   void initState() {
     super.initState();
+    BackdropMotion.paused.addListener(_syncTicker);
     _phase.value = _now();
     _ticker = createTicker((_) {
       final ms = _clock.elapsedMilliseconds;
@@ -71,9 +104,15 @@ class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateM
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final ticker = _ticker!;
-    if (reduce || _underTest) {
+    _reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _syncTicker();
+  }
+
+  /// Runs only when nothing else is moving and animations are on.
+  void _syncTicker() {
+    final ticker = _ticker;
+    if (ticker == null) return;
+    if (_reduce || _underTest || BackdropMotion.paused.value) {
       if (ticker.isActive) ticker.stop();
     } else if (!ticker.isActive) {
       ticker.start();
@@ -82,6 +121,7 @@ class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    BackdropMotion.paused.removeListener(_syncTicker);
     _ticker?.dispose();
     _phase.dispose();
     super.dispose();
@@ -121,7 +161,10 @@ class _BackdropPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
     final paint = Paint()
       ..shader = RadialGradient(colors: [color, color.withAlpha(0)]).createShader(rect);
-    canvas.drawRect(Offset.zero & size, paint);
+    // Outside the circle the gradient is fully transparent, so only its own square is filled.
+    final visible = rect.intersect(Offset.zero & size);
+    if (visible.isEmpty) return;
+    canvas.drawRect(visible, paint);
   }
 
   @override

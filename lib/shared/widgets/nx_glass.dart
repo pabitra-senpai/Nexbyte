@@ -45,7 +45,10 @@ class NxGlass extends StatelessWidget {
       ),
     );
 
-    if (blurEnabled) {
+    // blur: 0 means no BackdropFilter. Every BackdropFilter is a separate off-screen pass that
+    // reads and blurs the pixels behind it again in every frame, so it is kept only where
+    // something moves behind the glass (the navigation bars, the selection bar).
+    if (blurEnabled && blur > 0) {
       body = BackdropFilter(
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: body,

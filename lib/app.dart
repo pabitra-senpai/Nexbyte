@@ -98,7 +98,17 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
       routerConfig: appRouter,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlay,
-        child: Stack(
+        // While any page scrolls up or down the drifting background holds still (see
+        // BackdropMotion), so every frame of the scroll is spent on the list. Sideways
+        // scrolling does not count: the site carousel on Home moves by itself.
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.axis == Axis.vertical) {
+              BackdropMotion.pauseFor(const Duration(milliseconds: 160));
+            }
+            return false;
+          },
+          child: Stack(
           children: [
             const Positioned.fill(child: RepaintBoundary(child: NxBackdrop())),
             if (child != null) child,
@@ -114,6 +124,7 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
               ),
             const NxSplash(key: ValueKey('nx-splash')),
           ],
+          ),
         ),
       ),
     );

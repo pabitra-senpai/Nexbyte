@@ -6,3 +6,4 @@
 - New: an on-phone Error log you can copy to report a problem
 - Improved: a failed yt-dlp update explains why and keeps using your current version
 - New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
+- Improved: smoother scrolling and animations, and 90 / 120 Hz screens are used when available

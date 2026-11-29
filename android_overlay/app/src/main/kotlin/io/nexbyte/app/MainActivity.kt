@@ -1,7 +1,9 @@
 package io.nexbyte.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +15,34 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         initialText = extractSharedText(intent)
+    }
+
+    // Many phones keep an app at 60 Hz (or less) unless the app asks for a faster display mode.
+    // Ask for the fastest mode of the current screen size (90 / 120 Hz where the screen has it).
+    // The system still decides: power saving or the user's refresh rate setting can lower it.
+    override fun onResume() {
+        super.onResume()
+        requestHighRefreshRate()
+    }
+
+    private fun requestHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            @Suppress("DEPRECATION")
+            val screen: Display = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) getDisplay() else windowManager.defaultDisplay)
+                ?: return
+            val current = screen.mode
+            val best = screen.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            if (best.refreshRate > current.refreshRate + 1f) {
+                val attrs = window.attributes
+                attrs.preferredDisplayModeId = best.modeId
+                window.attributes = attrs
+            }
+        } catch (_: Throwable) {
+            // A phone that refuses simply stays at its normal rate.
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

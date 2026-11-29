@@ -217,7 +217,8 @@ class _Section extends StatelessWidget {
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topCenter,
-                    child: _TaskRow(task: tasks[i], isLast: i == tasks.length - 1),
+                    // Own layer: a progress update repaints this row, not the whole card.
+                    child: RepaintBoundary(child: _TaskRow(task: tasks[i], isLast: i == tasks.length - 1)),
                   ),
                 ),
             ],

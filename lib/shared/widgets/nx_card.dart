@@ -3,14 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import 'nx_glass.dart';
 
 /// Surface card: radius 16, liquid-glass look (see [NxGlass]).
+///
+/// A card sits on the page background, which is a very soft glow, so blurring it would look
+/// the same as not blurring it. [blur] is therefore 0 by default and the card costs no extra
+/// rendering pass. Give it a value only for a card that floats over content that scrolls
+/// behind it (for example the selection bar of the Library).
 class NxCard extends StatelessWidget {
-  const NxCard({super.key, required this.child, this.padding = EdgeInsets.zero});
+  const NxCard({super.key, required this.child, this.padding = EdgeInsets.zero, this.blur = 0});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final double blur;
 
   @override
   Widget build(BuildContext context) {
-    return NxGlass(radius: 16, padding: padding, child: child);
+    return NxGlass(radius: 16, padding: padding, blur: blur, child: child);
   }
 }

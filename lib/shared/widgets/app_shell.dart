@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/layout.dart';
 import '../../features/downloads/downloads_provider.dart';
 import '../../features/settings/update_provider.dart';
+import 'nx_backdrop.dart';
 import 'nx_bottom_nav.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -88,6 +89,7 @@ class _TabTransitionState extends State<_TabTransition> with SingleTickerProvide
     value: 1,
   );
   late final CurvedAnimation _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final Animation<double> _fade = Tween<double>(begin: 0.2, end: 1).animate(_curve);
   double _dir = 1;
 
   @override
@@ -95,6 +97,8 @@ class _TabTransitionState extends State<_TabTransition> with SingleTickerProvide
     super.didUpdateWidget(old);
     if (old.index != widget.index) {
       _dir = widget.index > old.index ? 1 : -1;
+      // The background holds still while the tab slides in.
+      BackdropMotion.pauseFor(const Duration(milliseconds: 320));
       _c.forward(from: 0);
     }
   }
@@ -108,12 +112,17 @@ class _TabTransitionState extends State<_TabTransition> with SingleTickerProvide
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      child: widget.child,
-      builder: (context, child) => Opacity(
-        opacity: 0.2 + 0.8 * _curve.value,
-        child: Transform.translate(offset: Offset(_dir * 24 * (1 - _curve.value), 0), child: child),
+    // The tab is drawn once into its own layer; the slide and the fade then only move and
+    // blend that finished picture instead of drawing the whole page again in every frame.
+    return FadeTransition(
+      opacity: _fade,
+      child: AnimatedBuilder(
+        animation: _curve,
+        child: RepaintBoundary(child: widget.child),
+        builder: (context, child) => Transform.translate(
+          offset: Offset(_dir * 24 * (1 - _curve.value), 0),
+          child: child,
+        ),
       ),
     );
   }
