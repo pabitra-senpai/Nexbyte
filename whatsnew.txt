@@ -5,3 +5,5 @@
 - New: a "Sign in" button on the login-required error; after signing in the download is tried again
 - New: a list of signed-in sites with Sign out
 - Improved: cookies.txt import stays as another way to sign in
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
