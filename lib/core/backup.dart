@@ -41,7 +41,7 @@ class Backup {
   }) {
     final settings = <String, Object>{};
     for (final key in backupSettingKeys) {
-      final v = readPref(key);
+      final v = _normalize(readPref(key));
       if (v != null && _typeOk(key, v)) settings[key] = v;
     }
     return const JsonEncoder.withIndent('  ').convert({
@@ -75,8 +75,7 @@ class Backup {
     final rawSettings = root['settings'];
     if (rawSettings is Map) {
       for (final key in backupSettingKeys) {
-        Object? value = rawSettings[key];
-        if (value is List) value = [for (final e in value) e.toString()];
+        final value = _normalize(rawSettings[key]);
         if (value != null && _typeOk(key, value)) settings[key] = value;
       }
     }
@@ -97,6 +96,13 @@ class Backup {
       }
     }
     return Backup(settings: settings, library: library);
+  }
+
+  /// A list of text becomes a real `List<String>` (a list read from JSON, or written as a
+  /// literal, is often a `List<dynamic>` at run time, which `is List<String>` would refuse).
+  static Object? _normalize(Object? v) {
+    if (v is List && v.every((e) => e is String)) return List<String>.from(v);
+    return v;
   }
 
   static bool _typeOk(String key, Object v) => switch (key) {

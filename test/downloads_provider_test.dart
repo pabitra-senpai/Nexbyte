@@ -211,11 +211,14 @@ void main() {
         await settle();
 
         expect(h.notifier.cancel(a), isTrue);
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        // Waits past the 6 s undo window, so no cancel is still pending when the test ends,
+        // and long past the 40 ms retry wait.
+        await Future<void>.delayed(DownloadsNotifier.undoWindow + const Duration(milliseconds: 400));
         await settle();
 
         expect(h.startedIds.where((i) => i == a).length, 1);
-      });
+        expect(h.tasks, isEmpty);
+      }, timeout: const Timeout(Duration(seconds: 30)));
     });
 
     test('changing "Max downloads" tells the native pool', () async {
