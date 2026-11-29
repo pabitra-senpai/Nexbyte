@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/app_config.dart';
 import '../../core/app_log.dart';
@@ -15,7 +16,6 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
-import '../../data/platforms/login_sites.dart';
 import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
@@ -103,77 +103,6 @@ class SettingsScreen extends ConsumerWidget {
     } else if (r == EngineCheck.failed) {
       showToast(ref.read(engineUpdateProvider).error ?? 'Could not check the download engine');
     }
-  }
-
-  Future<void> _importCookies(BuildContext context, WidgetRef ref) async {
-    final ok = await showNxConfirm(
-      context,
-      title: 'Use your login cookies?',
-      message: 'Optional. Pick a cookies.txt exported from your own account in your browser, so '
-          'age-restricted or login-only links can work.\n\n'
-          '• Use only your own account. No sharing, no DRM bypass.\n'
-          '• The file stays on this phone, is sent only to the site you download from, and you can '
-          'remove it anytime.\n'
-          '• Many downloads from one account may get it limited by the site.',
-      confirmLabel: 'Choose file',
-    );
-    if (!ok) return;
-    final error = await ref.read(cookiesProvider.notifier).importFile();
-    if (error == null) return; // cancelled
-    showToast(error.isEmpty ? 'Cookies imported. They are used for new downloads' : error);
-  }
-
-  Future<void> _signIn(BuildContext context, WidgetRef ref) async {
-    final id = await showChoiceSheet<String>(
-      context,
-      title: 'Sign in to which site?',
-      selected: loginSites.first.id,
-      options: [for (final s in loginSites) (s.name, s.id)],
-    );
-    if (id == null || !context.mounted) return;
-    final site = loginSiteById(id);
-    if (site == null) return;
-    final ok = await showNxConfirm(
-      context,
-      title: 'Sign in to ${site.name}?',
-      message: 'You sign in on the site\'s own page, inside Nexbyte. Nexbyte does not read or save your '
-          'password. Only the login cookies stay on this phone, and they are sent only to this site '
-          'when you download from it.\n\n'
-          '• Use only your own account. No sharing, no DRM bypass.\n'
-          '• Many downloads from one account may get it limited by the site.',
-      confirmLabel: 'Open browser',
-    );
-    if (!ok) return;
-    final error = await ref.read(cookiesProvider.notifier).signIn(site);
-    if (error == null) return; // closed without signing in
-    showToast(error.isEmpty ? 'Signed in to ${site.name}. It is used for new downloads' : error);
-  }
-
-  Future<void> _signOut(BuildContext context, WidgetRef ref, String id) async {
-    final name = loginSiteById(id)?.name ?? id;
-    final ok = await showNxConfirm(
-      context,
-      title: 'Sign out of $name?',
-      message: 'The login cookies for $name are deleted from this phone.',
-      confirmLabel: 'Sign out',
-      destructive: true,
-    );
-    if (!ok) return;
-    await ref.read(cookiesProvider.notifier).signOut(id);
-    showToast('Signed out of $name');
-  }
-
-  Future<void> _removeCookies(BuildContext context, WidgetRef ref) async {
-    final ok = await showNxConfirm(
-      context,
-      title: 'Remove cookies?',
-      message: 'The cookies.txt saved in Nexbyte is deleted from this phone.',
-      confirmLabel: 'Remove',
-      destructive: true,
-    );
-    if (!ok) return;
-    await ref.read(cookiesProvider.notifier).remove();
-    showToast('Cookies removed');
   }
 
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {
@@ -383,50 +312,11 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               _Row(
                 icon: Icons.vpn_key_rounded,
-                title: 'Use login cookies',
-                subtitle: _cookiesSubtitle(cookies),
-                trailing: NxToggle(
-                  label: 'Use login cookies',
-                  value: cookies.active,
-                  onChanged: (v) {
-                    if (v && !cookies.info.imported) {
-                      _signIn(context, ref);
-                    } else {
-                      ref.read(cookiesProvider.notifier).setEnabled(v);
-                    }
-                  },
-                ),
+                title: 'Logins',
+                subtitle: _loginsSubtitle(cookies),
+                divider: false,
+                onTap: () => context.push('/logins'),
               ),
-              _Row(
-                icon: Icons.public_rounded,
-                title: 'Sign in with browser',
-                subtitle: 'Log in to a site inside Nexbyte. Only the login cookies stay on this phone',
-                onTap: cookies.busy ? null : () => _signIn(context, ref),
-              ),
-              for (final s in cookies.sites)
-                _Row(
-                  icon: Icons.check_circle_rounded,
-                  title: loginSiteById(s.id)?.name ?? s.id,
-                  subtitle: 'Signed in · ${formatAgo(s.savedAt)}',
-                  value: 'Sign out',
-                  onTap: () => _signOut(context, ref, s.id),
-                ),
-              _Row(
-                icon: Icons.upload_file_rounded,
-                title: cookies.info.imported ? 'Replace cookies.txt' : 'Import cookies.txt',
-                subtitle: 'Another way: from your own account. Kept only on this phone',
-                divider: cookies.info.imported,
-                onTap: cookies.busy ? null : () => _importCookies(context, ref),
-              ),
-              if (cookies.info.imported)
-                _Row(
-                  icon: Icons.delete_outline_rounded,
-                  title: 'Remove cookies',
-                  subtitle: 'Deletes the saved cookies.txt',
-                  danger: true,
-                  divider: false,
-                  onTap: () => _removeCookies(context, ref),
-                ),
             ],
           ),
         ),
@@ -556,15 +446,12 @@ String _themeLabel(String mode) => switch (mode) {
       _ => 'Dark',
     };
 
-/// Second line of the cookies row: off, nothing imported yet, or what is imported.
-String _cookiesSubtitle(CookiesState c) {
-  if (!c.info.imported) return 'Optional. For age-restricted or login-only links';
-  final at = c.info.savedAt;
-  final when = at == null ? '' : ' · ${formatAgo(at)}';
-  final sites = c.info.domains.take(2).join(', ');
-  final more = c.info.domainCount > 2 ? ' +${c.info.domainCount - 2}' : '';
-  final used = c.enabled ? 'In use' : 'Off';
-  return '$used · ${c.info.count} cookies · $sites$more$when';
+/// Second line of the Logins row: whether login cookies are used and how many sites have them.
+String _loginsSubtitle(CookiesState c) {
+  final n = c.siteCount;
+  if (n == 0) return 'Optional. For age-restricted or login-only links';
+  final sites = n == 1 ? '1 site' : '$n sites';
+  return c.enabled ? 'On · $sites' : 'Off · $sites';
 }
 
 /// Second line of the engine row: result of the last check and when it happened.

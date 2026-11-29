@@ -1,10 +1,8 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
-- New: a "Sign in" button on the login-required error; after signing in the download is tried again
-- New: a list of signed-in sites with Sign out
-- Improved: cookies.txt import stays as another way to sign in
+- New: Browse any site inside Nexbyte (Home > Browse) and download from the page you are on
+- New: sign in on any site in the browser; its login is used automatically for downloads from that site only
+- New: Settings > Advanced > Logins: see, search and sign out of sites; cookies.txt import stays as a backup way
 - Improved: new loading screen while a link is read: the address, a scanning preview and a step label
 - Fixed: the loading status text no longer overlaps itself when it changes
-- Improved: the sign-in browser is now a sheet over the app: site name and address, a privacy note, a rounded page and a big "I'm signed in" button

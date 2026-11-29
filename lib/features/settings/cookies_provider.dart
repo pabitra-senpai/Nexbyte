@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
-import '../../data/platforms/login_sites.dart';
 import '../../data/repositories/prefs.dart';
 
 class CookiesState {
@@ -16,17 +15,20 @@ class CookiesState {
   /// "Use login cookies" switch (off by default).
   final bool enabled;
 
-  /// What was imported (nothing until the person picks a file).
+  /// What was imported from a cookies.txt (nothing until the person picks a file).
   final CookiesInfo info;
   final bool busy;
 
-  /// Sites signed in through the in-app browser.
-  final List<SignedInSite> sites;
+  /// Sites visited in the in-app browser that have cookies (the logins live in the browser).
+  final List<BrowserSite> sites;
 
-  /// Cookies are really used for downloads only when the switch is on and a file exists.
-  bool get active => enabled && info.imported;
+  /// Cookies are really used for downloads only when the switch is on and there is something to use.
+  bool get active => enabled && (info.imported || sites.isNotEmpty);
 
-  CookiesState copyWith({bool? enabled, CookiesInfo? info, bool? busy, List<SignedInSite>? sites}) => CookiesState(
+  /// Sites with cookies: from the browser and from an imported cookies.txt.
+  int get siteCount => sites.length + (info.imported ? info.domainCount : 0);
+
+  CookiesState copyWith({bool? enabled, CookiesInfo? info, bool? busy, List<BrowserSite>? sites}) => CookiesState(
         enabled: enabled ?? this.enabled,
         info: info ?? this.info,
         busy: busy ?? this.busy,
@@ -34,20 +36,21 @@ class CookiesState {
       );
 }
 
-/// Optional cookies.txt import (Settings > Advanced). Opt-in: nothing changes until the person
-/// turns it on and picks a file from their own account. The file stays in app-private storage
-/// (native side), is never logged or shared, and can be removed at any time.
+/// Login cookies (Settings > Advanced > Logins). Opt-in: nothing changes until the person turns it on.
+/// The logins live in the in-app browser's cookie jar on this phone; when a download starts, only the
+/// cookies of that link's own site are given to the download engine. An imported cookies.txt is the
+/// backup way. Nothing is logged or uploaded, and everything can be cleared at any time.
 class CookiesNotifier extends Notifier<CookiesState> {
   EngineChannel get _engine => ref.read(engineProvider);
 
   @override
   CookiesState build() {
     final enabled = ref.read(sharedPrefsProvider).getBool('cookies_enabled') ?? false;
-    // Tells the native side the switch (it also keeps its own copy) and reads what is imported.
+    // Tells the native side the switch (it also keeps its own copy) and reads what is saved.
     Future.microtask(() async {
       try {
         await _engine.setCookiesEnabled(enabled);
-        state = state.copyWith(info: await _engine.cookiesStatus(), sites: await _engine.signedInSites());
+        state = state.copyWith(info: await _engine.cookiesStatus(), sites: await _engine.browserSites());
       } catch (_) {
         // Not fatal: cookies simply stay unused.
       }
@@ -61,6 +64,32 @@ class CookiesNotifier extends Notifier<CookiesState> {
     try {
       await _engine.setCookiesEnabled(v);
     } catch (_) {}
+  }
+
+  /// Reads the list of sites again (after the browser closed, or a sign out).
+  Future<void> refreshSites() async {
+    try {
+      state = state.copyWith(sites: await _engine.browserSites());
+    } catch (_) {}
+  }
+
+  /// Opens the in-app browser at [url] (null = its start page). Returns what it answered (a page to
+  /// download, or a request for the Logins screen), or null when it was just closed.
+  /// A new site with cookies turns the switch on; [enableIfSignedIn] turns it on for any site.
+  Future<BrowserResult?> openBrowser({String? url, bool enableIfSignedIn = false}) async {
+    final before = state.sites.length;
+    BrowserResult? result;
+    try {
+      result = await _engine.openBrowser(url: url);
+    } catch (_) {
+      result = null;
+    }
+    await refreshSites();
+    final grew = state.sites.length > before;
+    if (!state.enabled && state.sites.isNotEmpty && (grew || enableIfSignedIn)) {
+      await setEnabled(true);
+    }
+    return result;
   }
 
   /// Opens the file picker and imports the chosen cookies.txt.
@@ -83,41 +112,29 @@ class CookiesNotifier extends Notifier<CookiesState> {
     }
   }
 
-  /// Opens the in-app browser so the person can sign in to [site] on its own page.
-  /// Returns null when the browser was closed without signing in, an error text when the login could
-  /// not be saved, or '' on success (the login is then used for new downloads).
-  Future<String?> signIn(LoginSite site) async {
-    if (state.busy) return null;
-    state = state.copyWith(busy: true);
+  /// Signs out of one site: its cookies are deleted from the browser.
+  Future<void> signOut(String domain) async {
     try {
-      final info = await _engine.openLoginBrowser(
-        siteId: site.id,
-        siteName: site.name,
-        url: site.loginUrl,
-        cookieUrls: site.cookieUrls,
-      );
-      if (info == null) return null;
-      state = state.copyWith(info: info, sites: await _engine.signedInSites());
-      await setEnabled(true);
-      return '';
-    } on EngineException catch (e) {
-      return e.code == 'COOKIES' ? e.message : 'Could not open the browser';
-    } catch (_) {
-      return 'Could not open the browser';
-    } finally {
-      state = state.copyWith(busy: false);
-    }
-  }
-
-  /// Deletes the saved login of one site.
-  Future<void> signOut(String id) async {
-    try {
-      await _engine.signOutSite(id);
-      state = state.copyWith(info: await _engine.cookiesStatus(), sites: await _engine.signedInSites());
+      await _engine.signOutSite(domain);
     } catch (_) {}
+    await refreshSites();
+    if (state.siteCount == 0) await setEnabled(false);
   }
 
+  /// Deletes the imported cookies.txt.
   Future<void> remove() async {
+    try {
+      await _engine.removeCookies();
+    } catch (_) {}
+    state = state.copyWith(info: const CookiesInfo());
+    if (state.siteCount == 0) await setEnabled(false);
+  }
+
+  /// Signs out of every site and deletes the imported cookies.txt.
+  Future<void> clearAll() async {
+    try {
+      await _engine.clearBrowserLogins();
+    } catch (_) {}
     try {
       await _engine.removeCookies();
     } catch (_) {}

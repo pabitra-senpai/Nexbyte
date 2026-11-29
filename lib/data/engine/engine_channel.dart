@@ -43,12 +43,20 @@ class CookiesInfo {
   final DateTime? savedAt;
 }
 
-/// A site signed in through the in-app browser (Settings > Advanced).
-class SignedInSite {
-  const SignedInSite({required this.id, required this.savedAt});
+/// A site visited in the in-app browser that has cookies (Settings > Advanced > Logins).
+class BrowserSite {
+  const BrowserSite({required this.domain, required this.lastUsed});
 
-  final String id;
-  final DateTime savedAt;
+  final String domain;
+  final DateTime lastUsed;
+}
+
+/// What the in-app browser answered: a page to download, or a request to open the Logins screen.
+class BrowserResult {
+  const BrowserResult({this.url, this.openLogins = false});
+
+  final String? url;
+  final bool openLogins;
 }
 
 /// Dart side of the native bridge (Kotlin: EngineBridge.kt).
@@ -183,39 +191,32 @@ class EngineChannel {
     return r == null ? null : CookiesInfo.fromMap(r);
   }
 
-  /// Opens the in-app browser at [url] so the person can sign in on the site's own page. When they tap
-  /// "I'm signed in", the login cookies of [cookieUrls] are kept on the phone. null = closed without
-  /// signing in. Throws an [EngineException] with code `COOKIES` (readable message) when nothing was saved.
-  Future<CookiesInfo?> openLoginBrowser({
-    required String siteId,
-    required String siteName,
-    required String url,
-    required List<String> cookieUrls,
-  }) async {
-    final r = await _call<Map>('openLoginBrowser', {
-      'siteId': siteId,
-      'siteName': siteName,
-      'url': url,
-      'cookieUrls': cookieUrls,
-    });
-    return r == null ? null : CookiesInfo.fromMap(r);
+  /// Opens the in-app browser at [url] (null = its start page). null result = closed without an answer.
+  Future<BrowserResult?> openBrowser({String? url}) async {
+    final r = await _call<Map>('openBrowser', {'url': url});
+    if (r == null) return null;
+    final u = r['url'];
+    return BrowserResult(url: u is String && u.isNotEmpty ? u : null, openLogins: r['logins'] == true);
   }
 
-  /// The sites that were signed in through the in-app browser.
-  Future<List<SignedInSite>> signedInSites() async {
-    final r = await _call<List>('signedInSites');
+  /// The sites visited in the browser that still have cookies, newest first.
+  Future<List<BrowserSite>> browserSites() async {
+    final r = await _call<List>('browserSites');
     return [
       for (final e in r ?? const [])
-        if (e is Map && e['id'] != null)
-          SignedInSite(
-            id: e['id'].toString(),
-            savedAt: DateTime.fromMillisecondsSinceEpoch((e['savedAt'] as num?)?.toInt() ?? 0),
+        if (e is Map && e['domain'] != null)
+          BrowserSite(
+            domain: e['domain'].toString(),
+            lastUsed: DateTime.fromMillisecondsSinceEpoch((e['lastUsed'] as num?)?.toInt() ?? 0),
           ),
     ];
   }
 
-  /// Deletes the saved login cookies of one site.
-  Future<void> signOutSite(String id) => _call<void>('signOutSite', {'id': id});
+  /// Signs out of one site (its cookies are deleted from the browser).
+  Future<void> signOutSite(String domain) => _call<void>('signOutSite', {'domain': domain});
+
+  /// Clears the whole browser cookie jar.
+  Future<void> clearBrowserLogins() => _call<void>('clearBrowserLogins');
 
   /// Opens the system file picker and returns the text of the chosen file (a backup file).
   /// null = cancelled. Throws an [EngineException] with a readable message when it cannot be read.

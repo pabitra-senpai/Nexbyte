@@ -12,7 +12,6 @@ import '../../core/utils/remote_size.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/models/media_models.dart';
-import '../../data/platforms/login_sites.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
@@ -1000,35 +999,16 @@ class _ErrorView extends StatelessWidget {
               ],
               if (_cookieHint)
                 Consumer(builder: (context, ref, _) {
-                  // A site with an in-app login: "Sign in", then the download is tried again.
-                  final handler = url == null ? null : resolveLink(url!).handler;
-                  final site = handler == null ? null : loginSiteById(handler.id);
-                  if (site != null) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: TextButton(
-                        onPressed: () async {
-                          final error = await ref.read(cookiesProvider.notifier).signIn(site);
-                          if (error == null) return; // closed without signing in
-                          if (error.isEmpty) {
-                            showToast('Signed in to ${site.name}');
-                            onRetry?.call();
-                          } else {
-                            showToast(error);
-                          }
-                        },
-                        style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
-                        child: Text('Sign in to ${site.name}'),
-                      ),
-                    );
-                  }
-                  if (ref.watch(cookiesProvider.select((c) => c.active))) return const SizedBox.shrink();
+                  // The link opens in the in-app browser; sign in there, close it, and the fetch is tried again.
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: TextButton(
-                      onPressed: () => context.go('/settings'),
+                      onPressed: () async {
+                        await ref.read(cookiesProvider.notifier).openBrowser(url: url, enableIfSignedIn: true);
+                        onRetry?.call();
+                      },
                       style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
-                      child: const Text('Use login cookies (Settings)'),
+                      child: const Text('Sign in with browser'),
                     ),
                   );
                 }),

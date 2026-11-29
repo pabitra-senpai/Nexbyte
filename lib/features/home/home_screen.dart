@@ -11,9 +11,11 @@ import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/media_models.dart';
+import '../../data/platforms/browse_sites.dart';
 import '../../data/platforms/platform_handler.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
+import '../browser/open_browser.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
 import '../player/open_media.dart';
@@ -129,6 +131,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     context.push('/format', extra: r.uri.toString());
   }
 
+  /// Opens the in-app browser (any site). [url] null = its start page.
+  void _browse([String? url]) => openBrowserAndFetch(context, ref, url: url);
+
   Future<void> _openRecent(LibraryItem item) async {
     await openSavedFile(
       context,
@@ -233,9 +238,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   ),
                 ),
                 const SizedBox(height: 12),
-                NxButton(
-                  label: hasText ? 'Fetch' : 'Paste & fetch',
-                  onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
+                Row(
+                  children: [
+                    Expanded(
+                      child: NxButton(
+                        label: hasText ? 'Fetch' : 'Paste & fetch',
+                        onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 52,
+                      child: OutlinedButton.icon(
+                        onPressed: _browse,
+                        icon: const Icon(Icons.public_rounded, size: 20),
+                        label: const Text('Browse'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.text,
+                          side: BorderSide(color: AppColors.muted),
+                          textStyle: AppText.button,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -273,7 +299,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           const SizedBox(height: 26),
           Text('SUPPORTED', style: AppText.sectionLabel),
           const SizedBox(height: 12),
-          _SupportedRow(handlers: platformRegistry.handlers),
+          _SupportedRow(handlers: platformRegistry.handlers, onOpen: _browse),
           // Recent appears after the first download. The step-by-step guide now lives
           // on the first-run "Before you start" screen, so Home stays empty until then.
           AnimatedSwitcher(
@@ -413,9 +439,12 @@ class _ActivePill extends StatelessWidget {
 /// One horizontal row of site cards. It drifts left on its own, loops forever,
 /// pauses while touched or swiped, and resumes shortly after.
 class _SupportedRow extends StatefulWidget {
-  const _SupportedRow({required this.handlers});
+  const _SupportedRow({required this.handlers, required this.onOpen});
 
   final List<PlatformHandler> handlers;
+
+  /// A card was tapped: open the browser at that site.
+  final void Function(String url) onOpen;
 
   @override
   State<_SupportedRow> createState() => _SupportedRowState();
@@ -527,10 +556,14 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
                   scrollDirection: Axis.horizontal,
                   itemExtent: extent,
                   itemCount: items.length * _cycles,
-                  itemBuilder: (context, i) => Padding(
-                    padding: const EdgeInsets.only(right: _gap),
-                    child: _SiteCard(handler: items[i % items.length]),
-                  ),
+                  itemBuilder: (context, i) {
+                    final h = items[i % items.length];
+                    final url = h.enabled ? browseHomeUrl(h.id) : null;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: _gap),
+                      child: _SiteCard(handler: h, onTap: url == null ? null : () => widget.onOpen(url)),
+                    );
+                  },
                 ),
               ),
             ),
@@ -542,14 +575,17 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
 }
 
 class _SiteCard extends StatelessWidget {
-  const _SiteCard({required this.handler});
+  const _SiteCard({required this.handler, this.onTap});
 
   final PlatformHandler handler;
+
+  /// Opens the site in the browser. null = not tappable ("Soon").
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final on = handler.enabled;
-    return NxCard(
+    final card = NxCard(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -581,7 +617,7 @@ class _SiteCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            on ? 'Ready' : 'Soon',
+            on ? (onTap != null ? 'Open' : 'Ready') : 'Soon',
             style: AppText.metaSmall.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -590,6 +626,12 @@ class _SiteCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onTap == null) return card;
+    return Semantics(
+      button: true,
+      label: 'Open ${handler.displayName}',
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card),
     );
   }
 }
