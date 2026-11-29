@@ -6,7 +6,7 @@ Each entry matches the notes published on the corresponding
 
 ---
 
-## [1.1.124](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.124) - 2026-11-28
+## [1.1.127](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.127) - 2026-11-28
 
 - New: a download that stops because the connection dropped is tried again by itself, up to 3 times, waiting longer each time (turn it off in Settings > Retry automatically)
 - New: Settings > Backup & logs can save your settings and Library list as a file and restore them later. Cookies are never included
