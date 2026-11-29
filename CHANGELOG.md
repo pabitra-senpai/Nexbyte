@@ -1,8 +1,79 @@
 # Changelog
 
 All notable changes to Nexbyte are listed here, newest version first.
-Each entry reproduces the notes published on the corresponding
+Each entry reproduces the "What's new" notes published on the corresponding
 [GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) page.
+
+---
+
+## [1.1.135](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.135) - 2026-11-29
+
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
+- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
+- Fixed: the Subtitle languages setting now says it only preselects languages when you turn on Subtitles
+- Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
+- Fixed: turning on Clipboard suggestion offers a copied link on Home right away
+- Improved: the Wi-Fi only setting now says it applies to new downloads
+
+---
+
+## [1.1.134](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.134) - 2026-11-29
+
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
+- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
+
+---
+
+## [1.1.133](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.133) - 2026-11-29
+
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+
+---
+
+## [1.1.132](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.132) - 2026-11-29
+
+- New: Browse any site inside Nexbyte (Home > Browse) and download from the page you are on
+- New: sign in on any site in the browser; its login is used automatically for downloads from that site only
+- New: Settings > Advanced > Logins: see, search and sign out of sites; cookies.txt import stays as a backup way
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+
+---
+
+## [1.1.131](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.131) - 2026-11-29
+
+- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
+- New: a "Sign in" button on the login-required error; after signing in the download is tried again
+- New: a list of signed-in sites with Sign out
+- Improved: cookies.txt import stays as another way to sign in
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+- Improved: the sign-in browser is now a sheet over the app: site name and address, a privacy note, a rounded page and a big "I'm signed in" button
+
+---
+
+## [1.1.130](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.130) - 2026-11-29
+
+- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
+- New: a "Sign in" button on the login-required error; after signing in the download is tried again
+- New: a list of signed-in sites with Sign out
+- Improved: cookies.txt import stays as another way to sign in
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+
+---
+
+## [1.1.129](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.129) - 2026-11-29
+
+- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
+- New: a "Sign in" button on the login-required error; after signing in the download is tried again
+- New: a list of signed-in sites with Sign out
+- Improved: cookies.txt import stays as another way to sign in
 
 ---
 
