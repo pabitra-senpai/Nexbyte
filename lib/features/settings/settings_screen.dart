@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/app_config.dart';
 import '../../core/app_log.dart';
@@ -21,7 +20,6 @@ import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
 import 'app_info_provider.dart';
-import 'cookies_provider.dart';
 import 'engine_update_provider.dart';
 import 'error_log_dialog.dart';
 import 'settings_provider.dart';
@@ -156,7 +154,7 @@ class SettingsScreen extends ConsumerWidget {
       message: 'Pick a backup file made by Nexbyte.\n\n'
           '• Settings in the file replace your current settings.\n'
           '• Downloads from the file are added to your Library. Nothing is removed.\n'
-          '• Login cookies and the download folder are not part of a backup.',
+          '• The download folder is not part of a backup.',
       confirmLabel: 'Choose file',
     );
     if (!ok) return;
@@ -195,7 +193,6 @@ class SettingsScreen extends ConsumerWidget {
     final n = ref.read(settingsProvider.notifier);
     final update = ref.watch(updateProvider);
     final engineUpdate = ref.watch(engineUpdateProvider);
-    final cookies = ref.watch(cookiesProvider);
     final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
     final engineVersion = ref.watch(engineVersionProvider).when(
           data: (v) => v,
@@ -302,20 +299,6 @@ class SettingsScreen extends ConsumerWidget {
                   );
                   if (v != null) n.setMaxDownloads(v);
                 },
-              ),
-            ],
-          ),
-        ),
-        const _SectionLabel('ADVANCED'),
-        NxCard(
-          child: Column(
-            children: [
-              _Row(
-                icon: Icons.vpn_key_rounded,
-                title: 'Logins',
-                subtitle: _loginsSubtitle(cookies),
-                divider: false,
-                onTap: () => context.push('/logins'),
               ),
             ],
           ),
@@ -445,14 +428,6 @@ String _themeLabel(String mode) => switch (mode) {
       'light' => 'Light',
       _ => 'Dark',
     };
-
-/// Second line of the Logins row: whether login cookies are used and how many sites have them.
-String _loginsSubtitle(CookiesState c) {
-  final n = c.siteCount;
-  if (n == 0) return 'Optional. For age-restricted or login-only links';
-  final sites = n == 1 ? '1 site' : '$n sites';
-  return c.enabled ? 'On · $sites' : 'Off · $sites';
-}
 
 /// Second line of the engine row: result of the last check and when it happened.
 String _engineStatus(EngineUpdateState e) {

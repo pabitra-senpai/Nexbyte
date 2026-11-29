@@ -16,7 +16,6 @@ import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
-import '../settings/cookies_provider.dart';
 import '../settings/settings_provider.dart';
 import 'media_info_provider.dart';
 
@@ -69,8 +68,6 @@ class FormatScreen extends ConsumerWidget {
                     key: const ValueKey('error'),
                     child: _ErrorView(
                       message: friendlyError(e),
-                      url: url,
-                      onOpen: () => ref.read(engineProvider).openUrl(url).catchError((_) {}),
                       onRetry: () => ref.invalidate(mediaInfoProvider(url)),
                     ),
                   ),
@@ -953,27 +950,14 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, this.url, this.onOpen, required this.onRetry});
+  const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
-  final String? url;
-  final VoidCallback? onOpen;
   final VoidCallback? onRetry;
-
-  /// Messages where opening the link in a browser can still work (login, age, region).
-  bool get _canOpen => url != null &&
-      (message.contains('Age-restricted') ||
-          message.contains('login required') ||
-          message.contains('private or removed'));
-
-  /// Login / age errors: cookies from the person's own account can fix them (Settings > Advanced).
-  bool get _cookieHint =>
-      message.contains('Age-restricted') || message.contains('login required') || message.contains('needs a login');
 
   @override
   Widget build(BuildContext context) {
     final engineHint = message.startsWith('Something went wrong');
-    final showOpen = _canOpen && onOpen != null;
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       children: [
@@ -995,29 +979,6 @@ class _ErrorView extends StatelessWidget {
                   onPressed: () => context.go('/settings'),
                   style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
                   child: const Text('Open Settings'),
-                ),
-              ],
-              if (_cookieHint)
-                Consumer(builder: (context, ref, _) {
-                  // The link opens in the in-app browser; sign in there, close it, and the fetch is tried again.
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: TextButton(
-                      onPressed: () async {
-                        await ref.read(cookiesProvider.notifier).openBrowser(url: url, enableIfSignedIn: true);
-                        onRetry?.call();
-                      },
-                      style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
-                      child: const Text('Sign in with browser'),
-                    ),
-                  );
-                }),
-              if (showOpen) ...[
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: onOpen,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
-                  child: const Text('Open in browser'),
                 ),
               ],
             ],

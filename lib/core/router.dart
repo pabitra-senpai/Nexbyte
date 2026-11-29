@@ -8,7 +8,6 @@ import '../features/library/library_screen.dart';
 import '../features/onboarding/welcome_screen.dart';
 import '../features/player/open_media.dart';
 import '../features/player/player_screen.dart';
-import '../features/settings/logins_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../shared/widgets/app_shell.dart';
 import '../shared/widgets/nx_backdrop.dart';
@@ -58,11 +57,6 @@ final appRouter = GoRouter(
       path: '/format',
       parentNavigatorKey: _rootKey,
       pageBuilder: (c, s) => _slideUpPage(s, FormatScreen(url: (s.extra as String?) ?? '')),
-    ),
-    GoRoute(
-      path: '/logins',
-      parentNavigatorKey: _rootKey,
-      pageBuilder: (c, s) => _slideUpPage(s, const LoginsScreen()),
     ),
     GoRoute(
       path: '/player',

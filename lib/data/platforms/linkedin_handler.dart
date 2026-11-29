@@ -7,8 +7,8 @@ import 'redirect_resolver.dart';
 /// LinkedIn: videos in public posts (`linkedin.com/posts/...`, `/feed/update/urn:li:...`,
 /// `/embed/feed/update/...`, `/video/...`) and `lnkd.in` short links.
 ///
-/// Posts that only members can see show a clear message (they may work after the user
-/// turns on login cookies in Settings). LinkedIn Learning courses and live events are not supported.
+/// Posts that only members can see show a clear message.
+/// LinkedIn Learning courses and live events are not supported.
 class LinkedinHandler extends PlatformHandler {
   const LinkedinHandler();
 

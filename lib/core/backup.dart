@@ -5,7 +5,7 @@ import '../data/models/media_models.dart';
 /// Backup of the download history (Library) and the settings, as one JSON text file.
 ///
 /// The person saves it where they choose (and restores from it); nothing goes to a cloud, which
-/// is why Android's own cloud backup stays off. Left out on purpose: login cookies, the chosen
+/// is why Android's own cloud backup stays off. Left out on purpose: the chosen
 /// download folder (the access to it cannot be moved to another install), the list of running
 /// downloads, and the error log.
 class Backup {

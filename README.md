@@ -60,7 +60,6 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Video (pick the quality), audio (M4A or MP3), images and thumbnails
 - YouTube **playlists and channels**: pick the videos you want and download them together
 - Optional **English and Bengali subtitles** saved inside the video file
-- Built-in **browser** (Home > Browse): open any site, sign in on it and download from the page. Logins (Settings > Advanced > Logins) are used only for that site; a cookies.txt import is the backup way. For age-restricted or login-only links, from your own account
 - Size estimate before you start, speed and time left while downloading
 
 **Queue and library**
@@ -84,7 +83,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 ## Limits
 
 - Playlists and channels are cut at the **first 200 videos** to stay fast.
-- Private, age-restricted or region-blocked videos cannot be downloaded, unless you turn on **login cookies** from your own account (see Help). Region blocks and DRM are never bypassed.
+- Private, age-restricted, login-only or region-blocked videos cannot be downloaded. Nexbyte does not sign in to any site, and region blocks and DRM are never bypassed.
 - Subtitles are available in English and Bengali where the site provides them.
 
 ## Supported sites
@@ -189,25 +188,7 @@ or file manager you used, then open the APK again.
 <details>
 <summary>A video is private, age-restricted or blocked in my country?</summary>
 
-Nexbyte cannot sign in for you. It will show a short message, and for some cases an
-**Open in browser** button.
-
-</details>
-
-<details>
-<summary>How do I use login cookies (optional)?</summary>
-
-Only for links your own account can already watch (for example age-restricted videos).
-
-1. In your desktop browser, log in to the site and export your cookies as a Netscape-format
-   `cookies.txt` (a "cookies.txt" browser extension does this). Copy the file to your phone.
-2. In Nexbyte open **Settings → Advanced → Import cookies.txt** and choose the file.
-3. Retry the link. Turn **Use login cookies** off, or **Remove cookies**, at any time.
-
-Notes: it is off by default; the file is stored privately on your phone, never uploaded or shared,
-and is sent only to the site you download from. Use only your own account. It does not bypass DRM
-or region blocks, and heavy downloading from one account may get that account limited by the site.
-Cookies expire, so import a fresh file if links stop working.
+Nexbyte cannot sign in for you. It will show a short message explaining why the link cannot be downloaded.
 
 </details>
 
@@ -217,9 +198,8 @@ Cookies expire, so import a fresh file if links stop working.
 - Home can look at your clipboard for a supported link when the app opens. The text stays in memory only and is never stored or sent. Turn it off in **Settings → Clipboard suggestion**.
 - Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
 - Your history and settings stay on your phone. Clear history in **Settings** at any time.
-- Android's cloud backup is off on purpose. **Settings → Backup & logs → Back up** saves a file only when you ask, and you decide where it goes (it never includes cookies).
+- Android's cloud backup is off on purpose. **Settings → Backup & logs → Back up** saves a file only when you ask, and you decide where it goes.
 - The **Error log** (Settings → Backup & logs) is kept on your phone only. Web links are hidden in it. Copy it and send it only if you want to report a problem; the app never sends it.
-- If you import login cookies (optional), the file stays in app-private storage on your phone and you can remove it at any time.
 
 ## Build from source
 

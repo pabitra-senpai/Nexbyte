@@ -39,7 +39,7 @@ abstract final class ErrorCode {
 const Map<String, String> errorMessages = {
   ErrorCode.igPrivate: 'This Instagram post is private',
   ErrorCode.igLogin: 'Instagram needs a login for this link. Try again later or use a public post',
-  ErrorCode.fbLogin: 'Facebook needs a login for this video. Use a public video, or turn on login cookies in Settings',
+  ErrorCode.fbLogin: 'Facebook needs a login for this video. Use a public video',
   ErrorCode.private: 'Video is private or removed',
   ErrorCode.loginRequired: 'Age-restricted or login required',
   ErrorCode.password: 'This video is protected by a password. Password-protected videos are not supported yet',

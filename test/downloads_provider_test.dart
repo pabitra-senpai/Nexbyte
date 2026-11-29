@@ -561,7 +561,7 @@ void main() {
         'network': 'No internet connection',
         'timeout': 'Taking too long. Check your connection and try again.',
         'ig_private': 'This Instagram post is private',
-        'fb_login': 'Facebook needs a login for this video. Use a public video, or turn on login cookies in Settings',
+        'fb_login': 'Facebook needs a login for this video. Use a public video',
       };
       for (final e in cases.entries) {
         final h = await harness();

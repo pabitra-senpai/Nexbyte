@@ -6,8 +6,7 @@ import 'platform_handler.dart';
 /// Threads: videos in public posts (`threads.net` and `threads.com`), including the short
 /// `/t/<code>` form. Profiles are not lists here: the engine reads one post at a time.
 ///
-/// Posts that need a login show a clear message (they may work after the user turns on
-/// login cookies in Settings).
+/// Posts that need a login show a clear message.
 class ThreadsHandler extends PlatformHandler {
   const ThreadsHandler();
 

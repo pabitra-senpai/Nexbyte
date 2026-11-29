@@ -8,7 +8,7 @@ import 'redirect_resolver.dart';
 /// `t.co` short links and the preview mirrors (`fxtwitter.com`, `vxtwitter.com`, `fixupx.com`).
 ///
 /// Posts without a video, protected accounts and sensitive posts that need a login show a clear
-/// message (sensitive posts may work after the user turns on login cookies in Settings).
+/// message.
 /// Live broadcasts are not supported.
 class XHandler extends PlatformHandler {
   const XHandler();

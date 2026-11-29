@@ -8,8 +8,7 @@ import 'platform_handler.dart';
 /// Facebook: videos, Reels, Watch videos and fb.watch short links.
 ///
 /// Public videos work without a login. Private videos, friends-only posts and
-/// some group videos need a logged-in session, so they show a clear message
-/// (or work after the user turns on login cookies in Settings).
+/// some group videos need a logged-in session, so they show a clear message.
 class FacebookHandler extends PlatformHandler {
   const FacebookHandler();
 

@@ -82,12 +82,8 @@ object EngineBridge {
     /** Android 7-9 only: callers waiting for the answer of the storage permission dialog. */
     private const val REQ_STORAGE = 1002
     private const val REQ_PICK_FOLDER = 1003
-    private const val REQ_PICK_COOKIES = 1004
     private var pickWaiting: MethodChannel.Result? = null
-    private var cookiesWaiting: MethodChannel.Result? = null
     private const val REQ_PICK_TEXT = 1005
-    private const val REQ_BROWSER = 1007
-    private var browserWaiting: MethodChannel.Result? = null
     private const val TEXT_MAX_BYTES = 5 * 1024 * 1024
     private var textWaiting: MethodChannel.Result? = null
     private val storageWaiters = mutableListOf<MethodChannel.Result>()
@@ -205,110 +201,6 @@ object EngineBridge {
                 main.post { result.error(code, e.message ?: e.javaClass.simpleName, null) }
             }
         }
-    }
-
-    // ---------------------------------------------------------------- cookies (optional, opt-in)
-
-    private const val COOKIES_PREFS = "nexbyte_cookies"
-    private const val COOKIES_MAX_BYTES = 2 * 1024 * 1024
-
-    /** The imported cookies.txt. Lives in app-private storage; never shared, logged or uploaded. */
-    private fun cookiesFile(): File = File(appContext.filesDir, "nexbyte_cookies.txt")
-
-    private fun cookiesEnabled(): Boolean =
-        appContext.getSharedPreferences(COOKIES_PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false)
-
-    private fun setCookiesEnabled(on: Boolean) {
-        appContext.getSharedPreferences(COOKIES_PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
-    }
-
-    /** Cookie lines of the imported cookies.txt (comments and the header dropped; "#HttpOnly_" lines kept). */
-    private fun cookieBodyLines(): List<String> {
-        val f = cookiesFile()
-        if (!f.isFile) return emptyList()
-        return f.readText().removePrefix("\uFEFF").lineSequence().map { it.trim() }
-            .filter { it.isNotEmpty() && (!it.startsWith("#") || it.startsWith("#HttpOnly_")) }
-            .toList()
-    }
-
-    /**
-     * Adds `--cookies <copy>` when the person turned cookies on. The copy holds the imported cookies.txt
-     * (if there is one) and the cookies of the link's own site from the in-app browser, read now, so they
-     * are always the current ones and nothing else is sent. yt-dlp writes the cookie jar back when it
-     * exits, so every run gets its own copy (parallel runs never write to the same file).
-     * Returns the copy to delete afterwards, or null.
-     */
-    private fun attachCookies(request: YoutubeDLRequest, tag: String, url: String): File? {
-        try {
-            if (!cookiesEnabled()) return null
-            val lines = ArrayList<String>()
-            lines.addAll(cookieBodyLines())
-            lines.addAll(BrowserCookies.linesFor(url))
-            if (lines.isEmpty()) return null
-            val copy = File(tempDir(), "ck_$tag.txt")
-            copy.writeText("# Netscape HTTP Cookie File\n" + lines.joinToString("\n") + "\n")
-            request.addOption("--cookies", copy.absolutePath)
-            return copy
-        } catch (_: Throwable) {
-            return null // never block a download because of cookies
-        }
-    }
-
-    private fun dropCookiesCopy(copy: File?) {
-        try {
-            copy?.delete()
-        } catch (_: Throwable) {
-        }
-    }
-
-    /**
-     * Reads a Netscape cookies.txt. Keeps only well-formed cookie lines (yt-dlp refuses a file with
-     * a broken line) and returns the clean text plus {count, domains}. Throws when nothing is usable.
-     */
-    private fun parseCookies(text: String): Pair<String, Map<String, Any>> {
-        val kept = StringBuilder("# Netscape HTTP Cookie File\n")
-        var count = 0
-        val domains = linkedSetOf<String>()
-        for (raw in text.removePrefix("\uFEFF").lineSequence()) {
-            val line = raw.trim()
-            if (line.isEmpty()) continue
-            // "#HttpOnly_" lines are real cookies; every other "#" line is a comment.
-            val body = if (line.startsWith("#HttpOnly_")) line.removePrefix("#HttpOnly_") else line
-            if (body.startsWith("#")) continue
-            val parts = body.split('\t')
-            if (parts.size < 7) continue
-            if (parts[4].isNotEmpty() && parts[4].toLongOrNull() == null) continue
-            kept.append(line).append('\n')
-            count++
-            domains.add(parts[0].trimStart('.').removePrefix("www."))
-        }
-        if (count == 0) throw IllegalArgumentException("Not a cookies.txt file (Netscape format)")
-        return kept.toString() to mapOf("count" to count, "domains" to domains.take(8).toList(), "domainCount" to domains.size)
-    }
-
-    private fun cookiesStatus(): Map<String, Any?> {
-        val f = cookiesFile()
-        if (!f.isFile || f.length() == 0L) return mapOf("imported" to false)
-        return try {
-            val info = parseCookies(f.readText()).second
-            info + mapOf("imported" to true, "savedAt" to f.lastModified())
-        } catch (_: Throwable) {
-            mapOf("imported" to false)
-        }
-    }
-
-    private fun importCookies(uri: Uri): Map<String, Any?> {
-        val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("Could not read the file")
-        if (bytes.size > COOKIES_MAX_BYTES) throw IllegalArgumentException("File is too large for a cookies.txt")
-        val (clean, info) = parseCookies(String(bytes, Charsets.UTF_8))
-        val tmp = File(appContext.filesDir, "nexbyte_cookies.tmp")
-        tmp.writeText(clean)
-        if (!tmp.renameTo(cookiesFile())) {
-            cookiesFile().writeText(clean)
-            tmp.delete()
-        }
-        return info + mapOf("imported" to true, "savedAt" to cookiesFile().lastModified())
     }
 
     /** "-f" "best" "--newline"  ->  addOption("-f","best") addOption("--newline") */
@@ -511,7 +403,6 @@ object EngineBridge {
                     request.addOption("--socket-timeout", "20")
                     request.addOption("--extractor-retries", "1")
                     addOptions(request, args)
-                    val cookieCopy = attachCookies(request, processId ?: "info_${System.nanoTime()}", url)
                     engineLock.readLock().lock()
                     try {
                         val response = if (processId != null) {
@@ -522,7 +413,6 @@ object EngineBridge {
                         response.out
                     } finally {
                         engineLock.readLock().unlock()
-                        dropCookiesCopy(cookieCopy)
                     }
                 }
             }
@@ -613,70 +503,6 @@ object EngineBridge {
                     } catch (e: Exception) {
                         pickWaiting = null
                         result.error("NO_APP", "No file manager can pick a folder", null)
-                    }
-                }
-            }
-
-            "cookiesStatus" -> async(result) { cookiesStatus() }
-
-            // The in-app browser (BrowserActivity). The answer comes in onActivityResult.
-            "openBrowser" -> {
-                if (browserWaiting != null) {
-                    result.error("BUSY", "The browser is already open", null)
-                } else {
-                    browserWaiting = result
-                    try {
-                        val intent = Intent(activity, BrowserActivity::class.java)
-                        call.argument<String>("url")?.let { intent.putExtra(BrowserActivity.EXTRA_URL, it) }
-                        activity.startActivityForResult(intent, REQ_BROWSER)
-                    } catch (e: Exception) {
-                        browserWaiting = null
-                        result.error("NO_APP", "The in-app browser could not be opened", null)
-                    }
-                }
-            }
-
-            "browserSites" -> async(result) {
-                BrowserCookies.sites(appContext).map { mapOf("domain" to it.first, "lastUsed" to it.second) }
-            }
-
-            "signOutSite" -> async(result) {
-                BrowserCookies.signOut(appContext, call.argument<String>("domain") ?: "")
-                null
-            }
-
-            "clearBrowserLogins" -> async(result) {
-                BrowserCookies.clearAll(appContext)
-                null
-            }
-
-            "setCookiesEnabled" -> {
-                setCookiesEnabled(call.argument<Boolean>("enabled") ?: false)
-                result.success(null)
-            }
-
-            "removeCookies" -> async(result) {
-                try {
-                    cookiesFile().delete()
-                    tempDir().listFiles { f -> f.name.startsWith("ck_") }?.forEach { it.delete() }
-                } catch (_: Throwable) {
-                }
-                null
-            }
-
-            "pickCookies" -> {
-                if (cookiesWaiting != null) {
-                    result.error("BUSY", "The file picker is already open", null)
-                } else {
-                    cookiesWaiting = result
-                    try {
-                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-                            .addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType("*/*")
-                        activity.startActivityForResult(intent, REQ_PICK_COOKIES)
-                    } catch (e: Exception) {
-                        cookiesWaiting = null
-                        result.error("NO_APP", "No file manager can pick a file", null)
                     }
                 }
             }
@@ -1029,36 +855,6 @@ object EngineBridge {
             }
             return
         }
-        if (requestCode == REQ_BROWSER) {
-            val waiting = browserWaiting ?: return
-            browserWaiting = null
-            val page = data?.getStringExtra(BrowserActivity.EXTRA_PAGE_URL)
-            val logins = data?.getBooleanExtra(BrowserActivity.EXTRA_OPEN_LOGINS, false) == true
-            if (resultCode != Activity.RESULT_OK || (page.isNullOrEmpty() && !logins)) {
-                waiting.success(null) // closed
-            } else {
-                waiting.success(mapOf("url" to page, "logins" to logins))
-            }
-            return
-        }
-        if (requestCode == REQ_PICK_COOKIES) {
-            val waiting = cookiesWaiting ?: return
-            cookiesWaiting = null
-            val uri = data?.data
-            if (resultCode != Activity.RESULT_OK || uri == null) {
-                waiting.success(null) // cancelled
-                return
-            }
-            pool.execute {
-                try {
-                    val info = importCookies(uri)
-                    main.post { waiting.success(info) }
-                } catch (e: Throwable) {
-                    main.post { waiting.error("COOKIES", e.message ?: "This file cannot be used", null) }
-                }
-            }
-            return
-        }
         if (requestCode != REQ_PICK_FOLDER) return
         val waiting = pickWaiting ?: return
         pickWaiting = null
@@ -1110,7 +906,6 @@ object EngineBridge {
         fun stale() = runs[taskId] != runId // paused, canceled or replaced by a newer run
         startWatchdog()
         downloadPool.execute {
-            var cookieCopy: File? = null
             try {
                 // Counted from the moment a thread is really free, not while the run waits for one.
                 if (!stale()) lastActivity[taskId] = SystemClock.uptimeMillis()
@@ -1120,7 +915,6 @@ object EngineBridge {
                 // A stalled connection fails after 30 s (and yt-dlp retries) instead of hanging.
                 request.addOption("--socket-timeout", "30")
                 addOptions(request, args)
-                cookieCopy = attachCookies(request, taskId, url)
                 request.addOption("-o", File(dir, "$taskId.%(ext)s").absolutePath)
 
                 var lastPercent = -1
@@ -1200,8 +994,6 @@ object EngineBridge {
                     )
                 )
                 onRunsEmpty()
-            } finally {
-                dropCookiesCopy(cookieCopy)
             }
         }
     }

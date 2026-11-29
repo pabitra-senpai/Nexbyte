@@ -39,15 +39,6 @@
             </intent-filter>
         </activity>
 
-        <!-- The in-app browser (Home > Browse): any site, logins stay in the WebView cookie jar -->
-        <activity
-            android:name=".BrowserActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-            android:enableOnBackInvokedCallback="false"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|locale|layoutDirection"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
-
         <service
             android:name=".DownloadService"
             android:exported="false"

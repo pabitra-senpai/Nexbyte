@@ -9,8 +9,7 @@ import 'platform_handler.dart';
 ///
 /// Image-only pins have no video, so the engine reads them with
 /// `--ignore-no-formats-error` and the app saves the original image.
-/// Private pins and boards that need a login show a clear message
-/// (or work after the user turns on login cookies in Settings).
+/// Private pins and boards that need a login show a clear message.
 class PinterestHandler extends PlatformHandler {
   const PinterestHandler();
 

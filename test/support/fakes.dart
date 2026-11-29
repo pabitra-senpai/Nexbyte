@@ -181,12 +181,6 @@ class FakeEngine extends EngineChannel {
   Future<bool> deleteFile(String uri, String path) async => true;
 
   @override
-  Future<CookiesInfo> cookiesStatus() async => const CookiesInfo();
-
-  @override
-  Future<void> setCookiesEnabled(bool enabled) async {}
-
-  @override
   Future<String?> appVersion() async {
     if (appVersionFails) throw StateError('no package info');
     return version;
