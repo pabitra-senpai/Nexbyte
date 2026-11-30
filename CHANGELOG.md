@@ -6,6 +6,11 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ---
 
+## [1.1.136](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.136) - 2026-11-29
+
+- Improved: Settings is tidier, with the yt-dlp options in their own Engine card and clearer names
+- Fixed: raising Max downloads starts waiting downloads right away
+
 ## [1.1.135](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.135) - 2026-11-29
 
 - Improved: new loading screen while a link is read: the address, a scanning preview and a step label
