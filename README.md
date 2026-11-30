@@ -163,7 +163,7 @@ No location, contacts, SMS, call log or advertising ID access.
 <details>
 <summary>A download or a link stopped working?</summary>
 
-Sites change often. Open **Settings → Download engine** and tap it to update yt-dlp, then try again.
+Sites change often. Open **Settings → Update yt-dlp** and tap it to update yt-dlp, then try again.
 
 </details>
 

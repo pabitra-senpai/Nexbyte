@@ -31,9 +31,7 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _checkUpdate(WidgetRef ref) async {
     await ref.read(updateProvider.notifier).check();
     final u = ref.read(updateProvider);
-    if (u.status == UpdateStatus.upToDate && !AppConfig.repoConfigured) {
-      showToast('Set repoOwner in app_config.dart to enable updates');
-    } else if (u.status == UpdateStatus.error) {
+    if (u.status == UpdateStatus.error) {
       showToast(u.message ?? 'Could not check for updates');
     }
   }
@@ -90,16 +88,15 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _checkEngine(WidgetRef ref) async {
-    showToast('Checking download engine…');
     final r = await ref.read(engineUpdateProvider.notifier).check(auto: false);
     if (r == EngineCheck.updated) {
-      showToast('Download engine updated');
+      showToast('yt-dlp updated');
     } else if (r == EngineCheck.upToDate) {
-      showToast('Download engine is up to date');
+      showToast('yt-dlp is up to date');
     } else if (r == EngineCheck.busy) {
       showToast('Wait until your downloads finish, then try again');
     } else if (r == EngineCheck.failed) {
-      showToast(ref.read(engineUpdateProvider).error ?? 'Could not check the download engine');
+      showToast(ref.read(engineUpdateProvider).error ?? 'Could not update yt-dlp');
     }
   }
 
@@ -248,18 +245,22 @@ class SettingsScreen extends ConsumerWidget {
                 icon: Icons.subtitles_rounded,
                 title: 'Subtitle languages',
                 subtitle: 'Preselected when you turn on Subtitles',
-                value: s.subLangs.isEmpty ? 'None' : s.subLangs.map((c) => c.toUpperCase()).join(', '),
+                value: s.subLangs.isEmpty
+                    ? 'None'
+                    : s.subLangs.length > 2
+                        ? '${s.subLangs.length} languages'
+                        : s.subLangs.map(languageName).join(', '),
                 onTap: () => _chooseSubLangs(context, ref),
               ),
               _Row(
                 icon: Icons.tune_rounded,
-                title: 'Default quality',
-                subtitle: 'Preferred quality for new downloads',
+                title: 'Video quality',
+                subtitle: 'Preferred for new videos. Best = highest available',
                 value: s.quality,
                 onTap: () async {
                   final v = await showChoiceSheet<String>(
                     context,
-                    title: 'Default quality',
+                    title: 'Video quality',
                     selected: s.quality,
                     options: const [
                       ('Best', 'Best'),
@@ -303,42 +304,6 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const _SectionLabel('BACKUP & LOGS'),
-        NxCard(
-          child: Column(
-            children: [
-              _Row(
-                icon: Icons.backup_rounded,
-                title: 'Back up',
-                subtitle: 'Save your settings and Library list as a file',
-                onTap: () => _backup(ref, version),
-              ),
-              _Row(
-                icon: Icons.restore_rounded,
-                title: 'Restore',
-                subtitle: 'Bring them back from a backup file',
-                onTap: () => _restore(context, ref),
-              ),
-              _Row(
-                icon: Icons.bug_report_rounded,
-                title: 'Error log',
-                subtitle: 'Stays on this phone. Copy it only if you want to report a problem',
-                value: AppLog.isEmpty ? 'Empty' : '${AppLog.length}',
-                divider: false,
-                onTap: () async {
-                  await showErrorLogDialog(
-                    context,
-                    appVersion: version,
-                    engineVersion: engineVersion,
-                    openUrl: ref.read(engineProvider).openUrl,
-                  );
-                  // The count on the row changes after "Clear".
-                  if (context.mounted) (context as Element).markNeedsBuild();
-                },
-              ),
-            ],
-          ),
-        ),
         const _SectionLabel('APP'),
         NxCard(
           child: Column(
@@ -369,42 +334,74 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               _Row(
+                icon: Icons.system_update_rounded,
+                title: 'Check for app updates',
+                subtitle: 'When the app opens or comes back. A new version shows the update screen',
+                trailing: NxToggle(
+                  label: 'Check for app updates',
+                  value: s.autoUpdateCheck,
+                  onChanged: n.setAutoUpdateCheck,
+                ),
+                divider: false,
+              ),
+            ],
+          ),
+        ),
+        const _SectionLabel('ENGINE'),
+        NxCard(
+          child: Column(
+            children: [
+              _Row(
                 icon: Icons.memory_rounded,
-                title: 'Check engine version',
+                title: 'Update yt-dlp',
                 subtitle: _engineStatus(engineUpdate),
-                value: 'yt-dlp $engineVersion',
+                value: engineVersion,
                 onTap: engineUpdate.running ? null : () => _checkEngine(ref),
               ),
               _Row(
                 icon: Icons.autorenew_rounded,
-                title: 'Auto-update engine',
-                subtitle: 'Once a day, only when nothing is downloading',
+                title: 'Update yt-dlp automatically',
+                subtitle: 'Once a day, when nothing is downloading',
                 trailing: NxToggle(
-                  label: 'Auto-update engine',
+                  label: 'Update yt-dlp automatically',
                   value: s.autoUpdateEngine,
                   onChanged: n.setAutoUpdateEngine,
                 ),
+                divider: false,
+              ),
+            ],
+          ),
+        ),
+        const _SectionLabel('DATA'),
+        NxCard(
+          child: Column(
+            children: [
+              _Row(
+                icon: Icons.backup_rounded,
+                title: 'Back up',
+                subtitle: 'Save your settings and Library list as a file',
+                onTap: () => _backup(ref, version),
               ),
               _Row(
-                icon: Icons.system_update_rounded,
-                title: 'Auto-check updates',
-                subtitle: 'Look for a new version when the app opens',
-                trailing: NxToggle(
-                  label: 'Auto-check updates',
-                  value: s.autoUpdateCheck,
-                  onChanged: n.setAutoUpdateCheck,
-                ),
+                icon: Icons.restore_rounded,
+                title: 'Restore',
+                subtitle: 'Bring them back from a backup file',
+                onTap: () => _restore(context, ref),
               ),
               _Row(
-                icon: Icons.code_rounded,
-                title: 'Source code',
-                subtitle: 'View the project on GitHub',
+                icon: Icons.bug_report_rounded,
+                title: 'Error log',
+                subtitle: 'Stays on this phone. Copy it only if you want to report a problem',
+                value: AppLog.isEmpty ? 'Empty' : '${AppLog.length}',
                 onTap: () async {
-                  try {
-                    await ref.read(engineProvider).openUrl(AppConfig.repoUrl);
-                  } catch (_) {
-                    showToast('Could not open the link');
-                  }
+                  await showErrorLogDialog(
+                    context,
+                    appVersion: version,
+                    engineVersion: engineVersion,
+                    openUrl: ref.read(engineProvider).openUrl,
+                  );
+                  // The count on the row changes after "Clear".
+                  if (context.mounted) (context as Element).markNeedsBuild();
                 },
               ),
               _Row(
@@ -418,27 +415,47 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const _SectionLabel('ABOUT'),
+        NxCard(
+          child: Column(
+            children: [
+              _Row(
+                icon: Icons.code_rounded,
+                title: 'Source code',
+                subtitle: 'View the project on GitHub',
+                divider: false,
+                onTap: () async {
+                  try {
+                    await ref.read(engineProvider).openUrl(AppConfig.repoUrl);
+                  } catch (_) {
+                    showToast('Could not open the link');
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 }
 
 String _themeLabel(String mode) => switch (mode) {
-      'system' => 'System',
+      'system' => 'System default',
       'light' => 'Light',
       _ => 'Dark',
     };
 
 /// Second line of the engine row: result of the last check and when it happened.
 String _engineStatus(EngineUpdateState e) {
-  if (e.running) return 'Checking…';
+  if (e.running) return 'Updating…';
   final at = e.checkedAt;
   final when = at == null ? '' : ' · ${formatAgo(at)}';
   return switch (e.last) {
     EngineCheck.updated => 'Updated$when',
     EngineCheck.upToDate => 'Up to date$when',
-    EngineCheck.failed => 'Last check failed$when',
-    _ => 'Tap to check for a newer version',
+    EngineCheck.failed => 'Last update failed$when',
+    _ => 'Tap to update to the newest version',
   };
 }
 

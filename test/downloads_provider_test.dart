@@ -231,6 +231,20 @@ void main() {
       expect(h.engine.maxDownloadsCalls.last, 4);
     });
 
+    test('raising "Max downloads" starts waiting downloads right away', () async {
+      final h = await harness(prefs: {'max_downloads': 1});
+      final a = await h.add(request('a'));
+      final b = await h.add(request('b'));
+      expect(h.task(a).status, DownloadStatus.downloading);
+      expect(h.task(b).status, DownloadStatus.queued);
+
+      h.container.read(settingsProvider.notifier).setMaxDownloads(3);
+      await settle();
+
+      expect(h.task(b).status, DownloadStatus.downloading);
+      expect(h.startedIds, [a, b]);
+    });
+
     test('downloads wait while yt-dlp is being updated, then go on', () async {
       final h = await harness();
       // engineBusyProvider is the switch the yt-dlp update flips.

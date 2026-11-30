@@ -199,7 +199,11 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   String get _subsHint {
     if (!_subs) return 'Save the captions with this video';
     if (_subsOnly) return 'Only the caption files are saved (.srt)';
-    if (!_hasLangChoice) return 'Your default languages are tried, saved inside the video';
+    if (!_hasLangChoice) {
+      return ref.read(settingsProvider).subLangs.isEmpty
+          ? 'No subtitle languages are set in Settings'
+          : 'Your default languages are tried, saved inside the video';
+    }
     if (_subLangs.isEmpty) return 'Choose a language, or no subtitles are added';
     return 'Saved inside the video';
   }

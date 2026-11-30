@@ -14,7 +14,7 @@ class SettingsState {
     this.saveTreeUri,
     this.saveFolderName,
     this.fileNameTemplate = kDefaultNameTemplate,
-    this.subLangs = const ['en', 'bn'],
+    this.subLangs = const ['en'],
     this.clipboardSuggest = true,
     this.autoRetry = true,
   });
@@ -93,7 +93,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
       saveTreeUri: p.getString('save_tree_uri'),
       saveFolderName: p.getString('save_folder_name'),
       fileNameTemplate: p.getString('name_template') ?? kDefaultNameTemplate,
-      subLangs: p.getStringList('sub_langs') ?? const ['en', 'bn'],
+      subLangs: p.getStringList('sub_langs') ?? const ['en'],
       clipboardSuggest: p.getBool('clipboard_suggest') ?? true,
       autoRetry: p.getBool('auto_retry') ?? true,
     );

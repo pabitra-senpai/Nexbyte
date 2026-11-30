@@ -9,3 +9,5 @@
 - Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
 - Fixed: turning on Clipboard suggestion offers a copied link on Home right away
 - Improved: the Wi-Fi only setting now says it applies to new downloads
+- Improved: Settings is tidier, with the yt-dlp options in their own Engine card and clearer names
+- Fixed: raising Max downloads starts waiting downloads right away

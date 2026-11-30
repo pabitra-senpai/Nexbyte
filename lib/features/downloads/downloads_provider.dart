@@ -54,7 +54,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   List<DownloadTask> build() {
     _sub = _engine.events.listen(_onEvent, onError: (_) {});
     // The native download pool follows the "Max downloads" setting.
-    ref.listen<int>(settingsProvider.select((s) => s.maxDownloads), (_, n) => _quiet(_engine.setMaxDownloads(n)));
+    // Raising it also starts queued downloads at once, without waiting for a running one to end.
+    ref.listen<int>(settingsProvider.select((s) => s.maxDownloads), (_, n) {
+      _quiet(_engine.setMaxDownloads(n));
+      _pump();
+    });
     // Downloads wait while yt-dlp is being updated, and go on right after.
     ref.listen<bool>(engineBusyProvider, (_, busy) {
       if (!busy) _pump();
