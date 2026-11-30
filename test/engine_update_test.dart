@@ -2,10 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexbyte/data/engine/engine_channel.dart';
 import 'package:nexbyte/data/repositories/prefs.dart';
+import 'package:nexbyte/features/downloads/downloads_provider.dart';
 import 'package:nexbyte/features/settings/engine_update_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
+
+/// Lets every pending microtask and zero-delay timer run.
+Future<void> settle() async {
+  for (var i = 0; i < 10; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
 
 Future<(ProviderContainer, FakeEngine)> setup({required bool wifi}) async {
   SharedPreferences.setMockInitialValues({'auto_update_engine': true, 'auto_retry': false});
@@ -19,6 +27,10 @@ Future<(ProviderContainer, FakeEngine)> setup({required bool wifi}) async {
     container.dispose();
     await fake.close();
   });
+  // The update check reads the download queue; let the queue finish its own start-up work first,
+  // or that work would run after the test has ended and the container is gone.
+  container.read(downloadsProvider);
+  await settle();
   return (container, fake);
 }
 
