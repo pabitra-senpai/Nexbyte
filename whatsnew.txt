@@ -1,13 +1,9 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
-- Fixed: the loading status text no longer overlaps itself when it changes
-- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
-- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
-- Fixed: the Subtitle languages setting now says it only preselects languages when you turn on Subtitles
-- Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
-- Fixed: turning on Clipboard suggestion offers a copied link on Home right away
-- Improved: the Wi-Fi only setting now says it applies to new downloads
-- Improved: Settings is tidier, with the yt-dlp options in their own Engine card and clearer names
-- Fixed: raising Max downloads starts waiting downloads right away
+- Improved: updating yt-dlp asks before using mobile data, and the automatic update only runs on Wi-Fi
+- Fixed: turning off Retry automatically now stops the retries that are still waiting
+- Improved: tap anywhere on a switch row in Settings to flip it
+- Improved: the backup message shows the folder, and Restore says files from another phone show as missing
+- Fixed: the Error log count in Settings now updates by itself
+- Improved: GitHub issues copies the error log first, so you can paste it into the new issue

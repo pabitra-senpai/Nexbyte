@@ -59,6 +59,10 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _quiet(_engine.setMaxDownloads(n));
       _pump();
     });
+    // Turning "Retry automatically" off ends the retries that are still waiting.
+    ref.listen<bool>(settingsProvider.select((s) => s.autoRetry), (prev, next) {
+      if (prev == true && !next) _cancelWaitingRetries();
+    });
     // Downloads wait while yt-dlp is being updated, and go on right after.
     ref.listen<bool>(engineBusyProvider, (_, busy) {
       if (!busy) _pump();
@@ -652,6 +656,29 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _pump();
       _armBackoffTimer();
     });
+  }
+
+  /// "Retry automatically" was turned off: a download that is waiting for its next try is
+  /// marked failed now (with the usual "Retry" button), instead of trying once more later.
+  void _cancelWaitingRetries() {
+    _backoffTimer?.cancel();
+    _backoffTimer = null;
+    final waiting = _notBefore.keys.toList();
+    _attempts.clear();
+    _notBefore.clear();
+    for (final id in waiting) {
+      final task = _find(id);
+      if (task == null || task.status != DownloadStatus.queued) continue;
+      _update(
+        id,
+        (x) => x.copyWith(
+          status: DownloadStatus.failed,
+          clearInfo: true,
+          error: friendlyError(EngineException(ErrorCode.network, 'connection lost'), generic: task.request.platformId == 'generic'),
+        ),
+      );
+    }
+    _pump();
   }
 
   /// Forget the retry state of a download (done, canceled or restarted by hand).

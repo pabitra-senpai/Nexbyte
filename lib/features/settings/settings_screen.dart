@@ -87,8 +87,19 @@ class SettingsScreen extends ConsumerWidget {
     if (picked != null) ref.read(settingsProvider.notifier).setSubLangs(picked.toList()..sort());
   }
 
-  Future<void> _checkEngine(WidgetRef ref) async {
-    final r = await ref.read(engineUpdateProvider.notifier).check(auto: false);
+  Future<void> _checkEngine(BuildContext context, WidgetRef ref, {bool allowMobileData = false}) async {
+    final r = await ref.read(engineUpdateProvider.notifier).check(auto: false, allowMobileData: allowMobileData);
+    if (r == EngineCheck.needsMobileData) {
+      if (!context.mounted) return;
+      final ok = await showNxConfirm(
+        context,
+        title: 'Use mobile data?',
+        message: 'You are not on Wi-Fi. Updating yt-dlp downloads a file over mobile data.',
+        confirmLabel: 'Update',
+      );
+      if (ok && context.mounted) await _checkEngine(context, ref, allowMobileData: true);
+      return;
+    }
     if (r == EngineCheck.updated) {
       showToast('yt-dlp updated');
     } else if (r == EngineCheck.upToDate) {
@@ -131,7 +142,9 @@ class SettingsScreen extends ConsumerWidget {
             'application/json',
             treeUri: ref.read(settingsProvider).saveTreeUri,
           );
-      showToast('Backup saved: ${saved['name'] ?? Backup.fileName()}');
+      final st = ref.read(settingsProvider);
+      final folder = st.saveTreeUri == null ? 'Downloads/Nexbyte' : (st.saveFolderName ?? 'the chosen folder');
+      showToast('Backup saved in $folder: ${saved['name'] ?? Backup.fileName()}');
     } catch (_) {
       AppLog.add('backup failed', 'could not save the backup file');
       showToast('Could not save the backup');
@@ -151,7 +164,8 @@ class SettingsScreen extends ConsumerWidget {
       message: 'Pick a backup file made by Nexbyte.\n\n'
           '• Settings in the file replace your current settings.\n'
           '• Downloads from the file are added to your Library. Nothing is removed.\n'
-          '• The download folder is not part of a backup.',
+          '• The download folder is not part of a backup.\n'
+          '• Files from another phone will show as missing until you download them again.',
       confirmLabel: 'Choose file',
     );
     if (!ok) return;
@@ -278,12 +292,16 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Wi-Fi only',
                 subtitle: 'Applies to new downloads',
                 trailing: NxToggle(label: 'Wi-Fi only', value: s.wifiOnly, onChanged: n.setWifiOnly),
+                onTap: () => n.setWifiOnly(!s.wifiOnly),
+                showChevron: false,
               ),
               _Row(
                 icon: Icons.replay_rounded,
                 title: 'Retry automatically',
                 subtitle: 'Up to 3 times when the connection drops',
                 trailing: NxToggle(label: 'Retry automatically', value: s.autoRetry, onChanged: n.setAutoRetry),
+                onTap: () => n.setAutoRetry(!s.autoRetry),
+                showChevron: false,
               ),
               _Row(
                 icon: Icons.layers_rounded,
@@ -332,6 +350,8 @@ class SettingsScreen extends ConsumerWidget {
                   value: s.clipboardSuggest,
                   onChanged: n.setClipboardSuggest,
                 ),
+                onTap: () => n.setClipboardSuggest(!s.clipboardSuggest),
+                showChevron: false,
               ),
               _Row(
                 icon: Icons.system_update_rounded,
@@ -342,6 +362,8 @@ class SettingsScreen extends ConsumerWidget {
                   value: s.autoUpdateCheck,
                   onChanged: n.setAutoUpdateCheck,
                 ),
+                onTap: () => n.setAutoUpdateCheck(!s.autoUpdateCheck),
+                showChevron: false,
                 divider: false,
               ),
             ],
@@ -356,17 +378,19 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Update yt-dlp',
                 subtitle: _engineStatus(engineUpdate),
                 value: engineVersion,
-                onTap: engineUpdate.running ? null : () => _checkEngine(ref),
+                onTap: engineUpdate.running ? null : () => _checkEngine(context, ref),
               ),
               _Row(
                 icon: Icons.autorenew_rounded,
                 title: 'Update yt-dlp automatically',
-                subtitle: 'Once a day, when nothing is downloading',
+                subtitle: 'Once a day, on Wi-Fi, when nothing is downloading',
                 trailing: NxToggle(
                   label: 'Update yt-dlp automatically',
                   value: s.autoUpdateEngine,
                   onChanged: n.setAutoUpdateEngine,
                 ),
+                onTap: () => n.setAutoUpdateEngine(!s.autoUpdateEngine),
+                showChevron: false,
                 divider: false,
               ),
             ],
@@ -388,21 +412,20 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: 'Bring them back from a backup file',
                 onTap: () => _restore(context, ref),
               ),
-              _Row(
-                icon: Icons.bug_report_rounded,
-                title: 'Error log',
-                subtitle: 'Stays on this phone. Copy it only if you want to report a problem',
-                value: AppLog.isEmpty ? 'Empty' : '${AppLog.length}',
-                onTap: () async {
-                  await showErrorLogDialog(
+              ValueListenableBuilder<int>(
+                valueListenable: AppLog.revision,
+                builder: (context, _, __) => _Row(
+                  icon: Icons.bug_report_rounded,
+                  title: 'Error log',
+                  subtitle: 'Stays on this phone. Copy it only if you want to report a problem',
+                  value: AppLog.isEmpty ? 'Empty' : '${AppLog.length} ${AppLog.length == 1 ? 'entry' : 'entries'}',
+                  onTap: () => showErrorLogDialog(
                     context,
                     appVersion: version,
                     engineVersion: engineVersion,
                     openUrl: ref.read(engineProvider).openUrl,
-                  );
-                  // The count on the row changes after "Clear".
-                  if (context.mounted) (context as Element).markNeedsBuild();
-                },
+                  ),
+                ),
               ),
               _Row(
                 icon: Icons.delete_outline_rounded,
@@ -532,6 +555,7 @@ class _Row extends StatelessWidget {
     this.onTap,
     this.divider = true,
     this.danger = false,
+    this.showChevron = true,
   });
 
   final IconData icon;
@@ -542,6 +566,9 @@ class _Row extends StatelessWidget {
   final VoidCallback? onTap;
   final bool divider;
   final bool danger;
+
+  /// False for a switch row: tapping anywhere on the row flips the switch, so there is no arrow.
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
@@ -581,7 +608,7 @@ class _Row extends StatelessWidget {
             Flexible(child: Text(value!, style: AppText.meta, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
           ],
           if (trailing != null) trailing!,
-          if (onTap != null) ...[
+          if (onTap != null && showChevron) ...[
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded, color: AppColors.radioOff, size: 20),
           ],
@@ -589,6 +616,7 @@ class _Row extends StatelessWidget {
       ),
     );
     if (onTap == null) return row;
-    return Semantics(button: true, child: InkWell(onTap: onTap, child: row));
+    // A switch row keeps only the switch's own accessibility node (no second "button" for the row).
+    return Semantics(button: showChevron, child: InkWell(onTap: onTap, excludeFromSemantics: !showChevron, child: row));
   }
 }

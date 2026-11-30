@@ -204,6 +204,22 @@ void main() {
         expect(h.task(a).status, DownloadStatus.failed);
       });
 
+      test('turning off "Retry automatically" ends the waiting retries', () async {
+        DownloadsNotifier.retryDelays = const [Duration(seconds: 30)]; // the group resets it
+        final h = await harness(prefs: {'auto_retry': true});
+        final a = await h.add(request('a'));
+        h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
+        await settle();
+        expect(h.task(a).status, DownloadStatus.queued); // waiting for its next try
+
+        h.container.read(settingsProvider.notifier).setAutoRetry(false);
+        await settle();
+
+        expect(h.task(a).status, DownloadStatus.failed);
+        expect(h.task(a).error, isNotNull);
+        expect(h.startedIds.where((i) => i == a).length, 1); // no extra try
+      });
+
       test('the waiting download can be canceled', () async {
         final h = await harness(prefs: {'auto_retry': true});
         final a = await h.add(request('a'));

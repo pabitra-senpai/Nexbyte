@@ -10,8 +10,9 @@ import 'app_info_provider.dart';
 import 'engine_busy_provider.dart';
 import 'settings_provider.dart';
 
-/// Outcome of one yt-dlp check. [busy] and [skipped] mean nothing was done.
-enum EngineCheck { updated, upToDate, failed, busy, skipped }
+/// Outcome of one yt-dlp check. [busy], [skipped] and [needsMobileData] mean nothing was done:
+/// [needsMobileData] = a manual update was asked for off Wi-Fi, and the person has to agree first.
+enum EngineCheck { updated, upToDate, failed, busy, skipped, needsMobileData }
 
 class EngineUpdateState {
   const EngineUpdateState({this.running = false, this.checkedAt, this.last, this.error});
@@ -32,7 +33,7 @@ class EngineUpdateState {
 }
 
 /// The one place that updates yt-dlp. Used by the daily auto-update (engineBootProvider)
-/// and by the "Check engine version" row in Settings, so both follow the same rules:
+/// and by the "Update yt-dlp" row in Settings, so both follow the same rules:
 /// never while a download is running, and downloads wait while the update runs.
 class EngineUpdateNotifier extends Notifier<EngineUpdateState> {
   static const _keyOk = 'engine_updated_at'; // last successful check (the 24 h timer)
@@ -68,23 +69,28 @@ class EngineUpdateNotifier extends Notifier<EngineUpdateState> {
 
   bool get _downloading => ref.read(downloadsProvider).any((t) => t.status == DownloadStatus.downloading);
 
-  /// [auto] = the background check: it also honors the "Auto-update engine" and
-  /// "Wi-Fi only" settings. A manual check (auto: false) is the user's explicit choice.
-  Future<EngineCheck> check({required bool auto}) async {
+  /// [auto] = the background check: it honors "Update yt-dlp automatically" and only ever runs
+  /// on Wi-Fi. A manual check (auto: false) is the user's explicit choice, but off Wi-Fi it
+  /// returns [EngineCheck.needsMobileData] until the person agrees ([allowMobileData]).
+  Future<EngineCheck> check({required bool auto, bool allowMobileData = false}) async {
     if (state.running || _downloading) return EngineCheck.busy;
     final engine = ref.read(engineProvider);
 
     if (auto) {
-      final s = ref.read(settingsProvider);
-      if (!s.autoUpdateEngine) return EngineCheck.skipped;
-      if (s.wifiOnly) {
-        try {
-          if (!await engine.isWifi()) return EngineCheck.skipped;
-        } catch (_) {
-          return EngineCheck.skipped;
-        }
+      if (!ref.read(settingsProvider).autoUpdateEngine) return EngineCheck.skipped;
+      try {
+        if (!await engine.isWifi()) return EngineCheck.skipped;
+      } catch (_) {
+        return EngineCheck.skipped;
       }
       // A download may have started while Wi-Fi was being checked.
+      if (state.running || _downloading) return EngineCheck.busy;
+    } else if (!allowMobileData) {
+      var wifi = true; // if the connection type cannot be read, do not block the person
+      try {
+        wifi = await engine.isWifi();
+      } catch (_) {}
+      if (!wifi) return EngineCheck.needsMobileData;
       if (state.running || _downloading) return EngineCheck.busy;
     }
 

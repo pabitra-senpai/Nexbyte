@@ -45,8 +45,15 @@ Future<void> showErrorLogDialog(
               ),
               TextButton(
                 onPressed: () async {
+                  // The log is too long for a link, so it goes to the clipboard and the person pastes it.
+                  await Clipboard.setData(ClipboardData(text: text));
+                  showToast('Log copied. Paste it into the issue');
+                  final url = Uri.parse('${AppConfig.repoUrl}/issues/new').replace(queryParameters: {
+                    'title': 'Problem with Nexbyte $appVersion',
+                    'body': 'The error log is copied to the clipboard \u2014 paste it here.',
+                  });
                   try {
-                    await openUrl('${AppConfig.repoUrl}/issues/new');
+                    await openUrl(url.toString());
                   } catch (_) {
                     showToast('Could not open the link');
                   }

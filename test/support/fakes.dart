@@ -150,6 +150,19 @@ class FakeEngine extends EngineChannel {
   @override
   Future<NetworkState> networkState() async => network;
 
+  /// What isWifi() answers, and how many times the yt-dlp update ran.
+  bool wifi = true;
+  int engineUpdateCalls = 0;
+
+  @override
+  Future<bool> isWifi() async => wifi;
+
+  @override
+  Future<Map<String, dynamic>> updateEngine() async {
+    engineUpdateCalls++;
+    return {'status': 'DONE'};
+  }
+
   @override
   Future<int?> freeBytes() async => free;
 

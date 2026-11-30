@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A small error log that stays on the phone. Nothing is sent anywhere: the person opens
@@ -16,6 +17,9 @@ class AppLog {
   static SharedPreferences? _prefs;
   static final List<String> _entries = [];
 
+  /// Goes up every time the log changes, so a screen showing the entry count can rebuild.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   /// Loads the saved log. Called once at start (main.dart). Before that, entries are kept in
   /// memory only.
   static void attach(SharedPreferences prefs) {
@@ -28,6 +32,7 @@ class AppLog {
       ..addAll(saved)
       ..addAll(early);
     _trim();
+    revision.value++;
   }
 
   /// Newest last.
@@ -43,11 +48,13 @@ class AppLog {
     final line = '${_stamp(t)} · $kind · ${redact(detail)}';
     _entries.add(line.length > maxEntryLength ? '${line.substring(0, maxEntryLength)}…' : line);
     _trim();
+    revision.value++;
     _save();
   }
 
   static Future<void> clear() async {
     _entries.clear();
+    revision.value++;
     await _prefs?.remove(_key);
   }
 

@@ -8,8 +8,8 @@ import 'settings_provider.dart';
 
 /// Runs once when the app starts:
 ///  1. Warms up the engine (unpacks Python + ffmpeg), so the first link does not wait for it.
-///  2. Updates yt-dlp in the background at most once every 24 hours, if "Auto-update engine"
-///     is on (Settings), because sites (YouTube especially) change often and old yt-dlp
+///  2. Updates yt-dlp in the background at most once every 24 hours, on Wi-Fi only, if
+///     "Update yt-dlp automatically" is on (Settings), because sites (YouTube especially) change often and old yt-dlp
 ///     versions stop working. The result and version are shown in Settings.
 final engineBootProvider = FutureProvider<void>((ref) async {
   final engine = ref.read(engineProvider);
