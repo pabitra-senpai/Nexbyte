@@ -1,22 +1,33 @@
 # Changelog
 
 All notable changes to Nexbyte are listed here, newest version first.
-Each entry reproduces the "What's new" notes published on the corresponding
-[GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) page.
+Each entry lists only what shipped in that version: a line appears once,
+in the release where it first appeared, and is not repeated in later releases.
+Versions 1.1.118 and 1.1.120 only updated the in-app "What's new" notes,
+so they have no entry of their own.
 
 ---
 
-## [1.1.136](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.136) - 2026-11-29
+## [1.1.138](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.138) - 2026-11-30
+
+- Improved: updating yt-dlp asks before using mobile data, and the automatic update only runs on Wi-Fi
+- Fixed: turning off Retry automatically now stops the retries that are still waiting
+- Improved: tap anywhere on a switch row in Settings to flip it
+- Improved: the backup message shows the folder, and Restore says files from another phone show as missing
+- Fixed: the Error log count in Settings now updates by itself
+- Improved: GitHub issues copies the error log first, so you can paste it into the new issue
+
+---
+
+## [1.1.136](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.136) - 2026-11-30
 
 - Improved: Settings is tidier, with the yt-dlp options in their own Engine card and clearer names
 - Fixed: raising Max downloads starts waiting downloads right away
 
+---
+
 ## [1.1.135](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.135) - 2026-11-29
 
-- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
-- Fixed: the loading status text no longer overlaps itself when it changes
-- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
-- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
 - Fixed: the Subtitle languages setting now says it only preselects languages when you turn on Subtitles
 - Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
 - Fixed: turning on Clipboard suggestion offers a copied link on Home right away
@@ -26,8 +37,6 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ## [1.1.134](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.134) - 2026-11-29
 
-- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
-- Fixed: the loading status text no longer overlaps itself when it changes
 - New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
 - Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
 
@@ -35,8 +44,7 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ## [1.1.133](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.133) - 2026-11-29
 
-- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
-- Fixed: the loading status text no longer overlaps itself when it changes
+- Removed: the in-app browser, the Logins screen and website sign-in, including cookies.txt import
 
 ---
 
@@ -45,29 +53,17 @@ Each entry reproduces the "What's new" notes published on the corresponding
 - New: Browse any site inside Nexbyte (Home > Browse) and download from the page you are on
 - New: sign in on any site in the browser; its login is used automatically for downloads from that site only
 - New: Settings > Advanced > Logins: see, search and sign out of sites; cookies.txt import stays as a backup way
-- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
-- Fixed: the loading status text no longer overlaps itself when it changes
 
 ---
 
 ## [1.1.131](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.131) - 2026-11-29
 
-- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
-- New: a "Sign in" button on the login-required error; after signing in the download is tried again
-- New: a list of signed-in sites with Sign out
-- Improved: cookies.txt import stays as another way to sign in
-- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
-- Fixed: the loading status text no longer overlaps itself when it changes
 - Improved: the sign-in browser is now a sheet over the app: site name and address, a privacy note, a rounded page and a big "I'm signed in" button
 
 ---
 
 ## [1.1.130](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.130) - 2026-11-29
 
-- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
-- New: a "Sign in" button on the login-required error; after signing in the download is tried again
-- New: a list of signed-in sites with Sign out
-- Improved: cookies.txt import stays as another way to sign in
 - Improved: new loading screen while a link is read: the address, a scanning preview and a step label
 - Fixed: the loading status text no longer overlaps itself when it changes
 
@@ -84,11 +80,6 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ## [1.1.128](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.128) - 2026-11-29
 
-- New: failed downloads are retried automatically, with longer waits between tries
-- New: back up and restore your settings and Library list (Settings > Backup & logs)
-- New: an on-phone Error log you can copy to report a problem
-- Improved: a failed yt-dlp update explains why and keeps using your current version
-- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
 - Improved: smoother scrolling and animations, and 90 / 120 Hz screens are used when available
 
 ---
@@ -99,7 +90,6 @@ Each entry reproduces the "What's new" notes published on the corresponding
 - New: back up and restore your settings and Library list (Settings > Backup & logs)
 - New: an on-phone Error log you can copy to report a problem
 - Improved: a failed yt-dlp update explains why and keeps using your current version
-- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
 
 ---
 
@@ -126,13 +116,6 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ---
 
-## [1.1.120](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.120) - 2026-11-28
-
-- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
-- Improved: caption files show a subtitles icon in the Library and in Downloads
-
----
-
 ## [1.1.119](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.119) - 2026-11-28
 
 - New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
@@ -140,18 +123,10 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ---
 
-## [1.1.118](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.118) - 2026-11-28
+## [1.1.117](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.117) - 2026-11-28
 
 - Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download
 - New: the four steps now appear on the "Before you start" screen as a numbered timeline, with a tip about playlists and channels
-
----
-
-## [1.1.117](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.117) - 2026-11-28
-
-- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it
-- New: the Download button shows the size, for example "Download · ≈ 1.8 GB"
-- New: a warning when the phone has little free space, and a question before a big download over mobile data
 
 ---
 
@@ -189,7 +164,6 @@ Each entry reproduces the "What's new" notes published on the corresponding
 - New: Threads is now supported - public video posts
 - New: Snapchat is now supported - Spotlight videos, public stories and short links
 - New: LinkedIn is now supported - public video posts and lnkd.in links
-- Improved: tracking parts are removed from these links automatically
 
 ---
 
@@ -234,8 +208,6 @@ Each entry reproduces the "What's new" notes published on the corresponding
 
 ## [1.1.104](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.104) - 2026-11-26
 
-- New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)
-- Improved: Facebook videos that need a login now show a clear message
 - Fixed: Public Facebook videos that showed "needs a login" now try the share link's real address and other forms of the link before giving up
 
 ---
