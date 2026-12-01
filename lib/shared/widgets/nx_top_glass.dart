@@ -8,9 +8,9 @@ import '../../core/theme/app_colors.dart';
 /// shows while a page is at the top, and as soon as the content moves up beneath the clock the
 /// strip fades in (blur and tint), like the bottom navigation bar.
 ///
-/// The strip has no edge line. It reaches [fadeHeight] below the status bar and dissolves into
-/// the page: the tint thins out to nothing, and the blur is in two steps (strong over the clock,
-/// light below it), so there is no place where the glass visibly "ends".
+/// The strip has no edge line. One blur sits behind the clock and the status icons, and its lower
+/// edge is hidden under a dense tint. Below that the tint alone melts away over [fadeHeight] along
+/// a smooth curve (no blur there, so no cut-off edge), and the page dissolves into view.
 ///
 /// It listens to the vertical scrolling of whatever tab is on screen. Each tab keeps its own
 /// scroll position, so the amount is remembered per [index] and restored when the tab returns.
@@ -27,7 +27,7 @@ class NxTopGlass extends StatefulWidget {
   static const double ramp = 28;
 
   /// How far the glass reaches below the status bar before it has dissolved completely.
-  static const double fadeHeight = 28;
+  static const double fadeHeight = 40;
 
   @override
   State<NxTopGlass> createState() => _NxTopGlassState();
@@ -106,15 +106,31 @@ class _NxTopGlassState extends State<NxTopGlass> {
     final b = dark ? 0x15 : 0xFC;
     Color tint(double alpha) => Color.fromARGB((alpha * t * 255).round(), r, g, b);
 
-    // Two blur steps: strong over the clock and notification icons, light below them.
-    final split = (top + 8).clamp(0.0, height).toDouble();
+    // The blur covers only the status bar (clock, icons) plus a little. Its lower edge lies under
+    // the dense part of the tint, so it cannot be seen as a line.
+    final solid = (top + 6).clamp(1.0, height - 1).toDouble();
+    final p = solid / height;
+
+    // Below it the tint falls from dense to nothing along a smooth curve (smoothstep), which has no
+    // visible start or end, unlike a straight ramp.
+    const steps = 10;
+    const dense = 0.78;
+    final colors = <Color>[tint(dense), tint(dense)];
+    final stops = <double>[0.0, p];
+    for (var i = 1; i <= steps; i++) {
+      final x = i / steps;
+      final k = x * x * (3 - 2 * x);
+      colors.add(tint(dense * (1 - k)));
+      stops.add(p + (1 - p) * x);
+    }
+
     return Stack(
       children: [
         Positioned(
           top: 0,
           left: 0,
           right: 0,
-          height: split,
+          height: solid,
           child: ClipRect(
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 2 + 14 * t, sigmaY: 2 + 14 * t),
@@ -122,27 +138,14 @@ class _NxTopGlassState extends State<NxTopGlass> {
             ),
           ),
         ),
-        Positioned(
-          top: split,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 1 + 5 * t, sigmaY: 1 + 5 * t),
-              child: const SizedBox.expand(),
-            ),
-          ),
-        ),
-        // The tint thins out to nothing at the bottom: no line, the strip just melts away.
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [tint(0.72), tint(0.50), tint(0.18), tint(0.0)],
-                stops: const [0.0, 0.45, 0.8, 1.0],
+                colors: colors,
+                stops: stops,
               ),
             ),
           ),

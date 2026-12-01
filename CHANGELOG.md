@@ -8,6 +8,12 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.147](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.147) - 2026-12-01
+
+- Improved: the glass at the top of the screen is cleaner: the blur stays behind the clock and icons, and below it the page melts into view along a smooth curve with no visible edge
+
+---
+
 ## [1.1.146](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.146) - 2026-12-01
 
 - Fixed: the glass at the top of the screen no longer ends in a hard line; it now fades away smoothly

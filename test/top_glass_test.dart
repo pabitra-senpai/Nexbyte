@@ -27,7 +27,7 @@ void main() {
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsNWidgets(2)); // two blur steps, no edge
+    expect(find.byType(BackdropFilter), findsOneWidget); // one blur behind the status bar, no edge
     c.jumpTo(0);
     await t.pump();
     await t.pump();
@@ -49,7 +49,7 @@ void main() {
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsNWidgets(2));
+    expect(find.byType(BackdropFilter), findsOneWidget);
 
     // Another tab that was never scrolled: no glass.
     await t.pumpWidget(_host(1));
