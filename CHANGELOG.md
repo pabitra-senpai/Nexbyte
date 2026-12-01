@@ -9,6 +9,12 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.162](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.162) - 2026-12-01
+
+- Improved: a new floating glass-pill navigation bar. The selected tab shows its name next to the icon, the other tabs show only their icon
+
+---
+
 ## [1.1.161](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.161) - 2026-12-01
 
 - Improved: removed the opening animation, so the app now opens straight to the first screen
