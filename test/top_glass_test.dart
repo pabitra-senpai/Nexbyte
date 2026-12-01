@@ -15,10 +15,12 @@ Widget _host(int index, {ScrollController? controller, Axis axis = Axis.vertical
       ),
     );
 
+final _veil = find.byKey(const ValueKey('nx-top-glass-veil'));
+
 void main() {
-  testWidgets('nothing is blurred while the page is at the top', (t) async {
+  testWidgets('nothing is drawn while the page is at the top', (t) async {
     await t.pumpWidget(_host(0));
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(_veil, findsNothing);
   });
 
   testWidgets('scrolling up fades the glass in, and back at the top it is gone', (t) async {
@@ -27,11 +29,11 @@ void main() {
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsOneWidget); // one blur behind the status bar, no edge
+    expect(_veil, findsOneWidget);
     c.jumpTo(0);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(_veil, findsNothing);
   });
 
   testWidgets('sideways scrolling (the site carousel) does not trigger it', (t) async {
@@ -40,7 +42,7 @@ void main() {
     c.jumpTo(300);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(_veil, findsNothing);
   });
 
   testWidgets('each tab keeps its own amount when the tab changes', (t) async {
@@ -49,13 +51,13 @@ void main() {
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(_veil, findsOneWidget);
 
     // Another tab that was never scrolled: no glass.
     await t.pumpWidget(_host(1));
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(_veil, findsNothing);
   });
 
   testWidgets('the strip has no edge line: it only fades out', (t) async {
@@ -67,5 +69,15 @@ void main() {
     final decorated = t.widgetList<DecoratedBox>(find.byType(DecoratedBox)).map((d) => d.decoration);
     final hasBorder = decorated.any((d) => d is BoxDecoration && d.border != null);
     expect(hasBorder, isFalse);
+  });
+
+  testWidgets('the fade is a plain gradient: no blur pass at all', (t) async {
+    final c = ScrollController();
+    await t.pumpWidget(_host(0, controller: c));
+    c.jumpTo(120);
+    await t.pump();
+    await t.pump();
+    expect(_veil, findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
   });
 }

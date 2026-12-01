@@ -1,22 +1,17 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// A liquid-glass strip over the status bar. The four tab screens scroll UNDER it: nothing
-/// shows while a page is at the top, and as soon as the content moves up beneath the clock the
-/// strip fades in (blur and tint), like the bottom navigation bar.
+/// A soft fade over the status bar. The four tab screens scroll UNDER it: nothing shows while a
+/// page is at the top, and as soon as the content moves up beneath the clock a dark veil fades in
+/// along the top edge, so the clock and icons stay readable and the content melts away under them.
 ///
-/// The strip has no edge line. One blur sits behind the clock and the status icons, and its lower
-/// edge is hidden under a dense tint. Below that the tint alone melts away over [fadeHeight] along
-/// a smooth curve (no blur there, so no cut-off edge), and the page dissolves into view.
+/// It is only a color gradient: no blur. A blur always ends somewhere, and that end showed up as a
+/// hard line across the page. A gradient that eases out along a smooth curve has no such edge, and
+/// it costs the phone almost nothing (no off-screen blur pass).
 ///
 /// It listens to the vertical scrolling of whatever tab is on screen. Each tab keeps its own
 /// scroll position, so the amount is remembered per [index] and restored when the tab returns.
-///
-/// The fade is done with the blur strength and the tint color, not with an Opacity widget:
-/// a blur inside an Opacity would only see its own layer and show nothing.
 class NxTopGlass extends StatefulWidget {
   const NxTopGlass({super.key, required this.index, required this.child});
 
@@ -27,7 +22,7 @@ class NxTopGlass extends StatefulWidget {
   static const double ramp = 28;
 
   /// How far the glass reaches below the status bar before it has dissolved completely.
-  static const double fadeHeight = 40;
+  static const double fadeHeight = 30;
 
   @override
   State<NxTopGlass> createState() => _NxTopGlassState();
@@ -98,59 +93,38 @@ class _NxTopGlassState extends State<NxTopGlass> {
   }
 
   Widget _strip(double t, double top, double height) {
-    if (t <= 0) return const SizedBox.shrink(); // no blur pass at all while the page is at the top
+    if (t <= 0) return const SizedBox.shrink(); // nothing at all while the page is at the top
     final dark = AppColors.brightness == Brightness.dark;
     // The page's base color; only the alpha changes along the strip.
     final r = dark ? 0x0C : 0xF8;
     final g = dark ? 0x10 : 0xFA;
     final b = dark ? 0x15 : 0xFC;
-    Color tint(double alpha) => Color.fromARGB((alpha * t * 255).round(), r, g, b);
+    Color veil(double alpha) => Color.fromARGB((alpha * t * 255).round(), r, g, b);
 
-    // The blur covers only the status bar (clock, icons) plus a little. Its lower edge lies under
-    // the dense part of the tint, so it cannot be seen as a line.
-    final solid = (top + 6).clamp(1.0, height - 1).toDouble();
-    final p = solid / height;
-
-    // Below it the tint falls from dense to nothing along a smooth curve (smoothstep), which has no
-    // visible start or end, unlike a straight ramp.
-    const steps = 10;
-    const dense = 0.78;
-    final colors = <Color>[tint(dense), tint(dense)];
-    final stops = <double>[0.0, p];
+    // The veil stays dense behind the clock and icons, then eases out to nothing. The curve
+    // (smootherstep) has no visible start or end, so the eye finds no line where it stops.
+    const dense = 0.88;
+    const steps = 16;
+    final hold = (top * 0.7 / height).clamp(0.0, 0.9).toDouble();
+    final colors = <Color>[veil(dense), veil(dense)];
+    final stops = <double>[0.0, hold];
     for (var i = 1; i <= steps; i++) {
       final x = i / steps;
-      final k = x * x * (3 - 2 * x);
-      colors.add(tint(dense * (1 - k)));
-      stops.add(p + (1 - p) * x);
+      final k = x * x * x * (x * (x * 6 - 15) + 10);
+      colors.add(veil(dense * (1 - k)));
+      stops.add(hold + (1 - hold) * x);
     }
 
-    return Stack(
-      children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: solid,
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 2 + 14 * t, sigmaY: 2 + 14 * t),
-              child: const SizedBox.expand(),
-            ),
-          ),
+    return DecoratedBox(
+      key: const ValueKey('nx-top-glass-veil'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+          stops: stops,
         ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: colors,
-                stops: stops,
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

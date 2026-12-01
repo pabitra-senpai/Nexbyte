@@ -1,3 +1,3 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
-- Improved: the glass at the top of the screen is cleaner and melts into the page without any visible edge
+- Fixed: the fade at the top of the screen is now smooth, with no hard line or extra blur
