@@ -1,17 +1,23 @@
-<p align="center"><img src="docs/banner.png" alt="Nexbyte: Paste a link. Get the file." width="100%"></p>
+<p align="center">
+  <img src="docs/icon.png" alt="Nexbyte app icon" width="128" height="128">
+</p>
+
+<h1 align="center">Nexbyte</h1>
+
+<p align="center"><b>Paste a link. Get the file.</b></p>
 
 <p align="center">
   <a href="https://github.com/pabitra-senpai/Nexbyte/releases/latest/download/nexbyte-arm64-v8a.apk">
-    <img src="https://img.shields.io/badge/Download-APK-C6FF3D?style=for-the-badge&logo=android&logoColor=black" alt="Download APK" height="48">
+    <img src="https://img.shields.io/badge/Download-APK-FB2640?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" height="48">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/pabitra-senpai/Nexbyte/releases/latest"><img src="https://img.shields.io/github/v/release/pabitra-senpai/Nexbyte?style=flat-square&color=C6FF3D&label=latest" alt="Latest release"></a>
-  <a href="https://github.com/pabitra-senpai/Nexbyte/releases"><img src="https://img.shields.io/github/downloads/pabitra-senpai/Nexbyte/total?style=flat-square&color=C6FF3D&label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/pabitra-senpai/Nexbyte/releases/latest"><img src="https://img.shields.io/github/v/release/pabitra-senpai/Nexbyte?style=flat-square&color=FB2640&label=latest" alt="Latest release"></a>
+  <a href="https://github.com/pabitra-senpai/Nexbyte/releases"><img src="https://img.shields.io/github/downloads/pabitra-senpai/Nexbyte/total?style=flat-square&color=FB2640&label=downloads" alt="Downloads"></a>
   <a href="https://github.com/pabitra-senpai/Nexbyte/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/pabitra-senpai/Nexbyte/ci.yml?style=flat-square&label=build" alt="Build"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"></a>
-  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-FB2640?style=flat-square" alt="License"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-FB2640?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+">
 </p>
 
 Nexbyte is a free, open-source Android app that saves **videos, audio, images and thumbnails**
@@ -283,7 +289,7 @@ lib/shared/widgets/       shared UI pieces (cards, popups, buttons)
 android_overlay/          native Android code (Kotlin), manifest, icons, Gradle, Kotlin unit tests
 test/                     Dart tests; integration_test/ has a smoke test
 tools/                    setup scripts
-docs/                     release guide and images
+docs/                     release guide and app icon
 ```
 
 **How it fits together:** the Dart side (Riverpod for state, go_router for screens) asks the native side

@@ -4,11 +4,8 @@ All notable changes to Nexbyte are listed here, newest version first.
 Each entry matches the notes published on the corresponding
 [GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) page.
 
----
-
-## [1.1.161](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.161) - 2026-12-02
-
-- Improved: removed the opening animation, so the app now opens straight to the first screen
+A new section is added here only **after** its release has been published successfully,
+using the real version number from the Releases page (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ---
 
