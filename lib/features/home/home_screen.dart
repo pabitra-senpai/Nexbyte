@@ -640,7 +640,14 @@ class _RecentRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            NxThumb(width: 44, height: 44, kind: item.kind, url: item.thumbnailUrl),
+            NxThumb(
+              width: 44,
+              height: 44,
+              kind: item.kind,
+              url: item.thumbnailUrl,
+              localUri: item.uri,
+              localPath: item.path,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

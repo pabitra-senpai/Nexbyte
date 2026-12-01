@@ -1,9 +1,6 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
 # Update this file every time you upload a new version, then commit it together with your code.
-- Fixed: downloading a playlist now keeps site settings and asks before using mobile data or a nearly full phone
-- New: save subtitles for every video of a playlist (uses your Subtitle languages from Settings)
-- Fixed: two downloads with the same name finishing together no longer clash in Download/Nexbyte
-- Fixed: canceling an image download now also removes its leftover partial files
-- Fixed: the download notification keeps running reliably during long downloads
-- Improved: Library and Downloads load and save faster; your existing list moves over automatically
+- Fixed: every picture of a post with several photos showed the same thumbnail in the Library. Each card now shows its own picture
+- Fixed: the Downloads list shows the first picture you selected instead of the post cover
+- Improved: picture thumbnails work without internet

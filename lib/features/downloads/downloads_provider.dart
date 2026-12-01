@@ -8,6 +8,7 @@ import '../../core/messenger.dart';
 import '../../core/utils/file_names.dart';
 import '../../core/utils/image_type.dart';
 import '../../core/utils/thumb_cache.dart';
+import '../../core/utils/thumb_source.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/engine/info_parser.dart';
@@ -481,7 +482,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         final saved = await _engine.saveToPublic(tmp.path, name, _imageMime(ext), treeUri: settings.saveTreeUri);
         _deleteQuietly(tmp);
         _noteFallback(saved);
-        final item = _libraryItem(t, saved);
+        // Each picture gets its OWN thumbnail (the old code gave every picture of a post the same cover).
+        final item = _libraryItem(t, saved, imageIndex: i);
         ref.read(libraryProvider.notifier).add(item);
         lastUri = item.uri;
         lastMime = item.mime;
@@ -681,7 +683,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     _notBefore.remove(id);
   }
 
-  LibraryItem _libraryItem(DownloadTask t, Map<String, dynamic> saved) {
+  LibraryItem _libraryItem(DownloadTask t, Map<String, dynamic> saved, {int? imageIndex}) {
     final name = (saved['name'] as String?) ?? t.title;
     final ext = name.contains('.') ? name.split('.').last.toUpperCase() : '';
     final r = t.request;
@@ -695,7 +697,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       path: (saved['path'] as String?) ?? '',
       mime: (saved['mime'] as String?) ?? '*/*',
       createdAt: DateTime.now(),
-      thumbnailUrl: r.thumbnailUrl,
+      thumbnailUrl: libraryThumbnailFor(r, imageIndex: imageIndex),
       sizeBytes: (saved['size'] as num?)?.toInt(),
     );
   }

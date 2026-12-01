@@ -6,6 +6,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -14,8 +18,10 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * Saves files so they show up in Files and Gallery: into Download/Nexbyte, or into a folder the
@@ -215,6 +221,46 @@ object MediaStoreSaver {
         } catch (e: Exception) {
             "Chosen folder"
         }
+    }
+
+    // ------------------------------------------------------------ previews of saved pictures
+
+    /**
+     * A small preview (about [targetPx] px on the long side) made from the SAVED picture itself,
+     * as PNG when it has transparency and JPEG otherwise. Null when the file is gone or is not a
+     * picture Android can decode. Used by the Library so a card shows its own picture and nothing else.
+     */
+    fun thumbnailBytes(ctx: Context, uri: String, path: String, targetPx: Int): ByteArray? {
+        fun open(): InputStream? = try {
+            if (path.isNotEmpty()) File(path).takeIf { it.exists() }?.inputStream()
+            else ctx.contentResolver.openInputStream(Uri.parse(uri))
+        } catch (_: Exception) {
+            null
+        }
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val decode = BitmapFactory.Options().apply { inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, targetPx) }
+        var bitmap = open()?.use { BitmapFactory.decodeStream(it, null, decode) } ?: return null
+
+        val degrees = try {
+            open()?.use { rotationForExifOrientation(ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) } ?: 0
+        } catch (_: Exception) {
+            0
+        }
+        if (degrees != 0) {
+            val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+            if (rotated !== bitmap) bitmap.recycle()
+            bitmap = rotated
+        }
+
+        val out = ByteArrayOutputStream()
+        val format = if (bitmap.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+        bitmap.compress(format, 85, out)
+        bitmap.recycle()
+        return out.toByteArray()
     }
 
     // ------------------------------------------------------------ existing files

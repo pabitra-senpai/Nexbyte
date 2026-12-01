@@ -609,6 +609,13 @@ object EngineBridge {
                 async(result) { MediaStoreSaver.exists(appContext, uri, path) }
             }
 
+            "loadThumbnail" -> {
+                val uri = call.argument<String>("uri") ?: ""
+                val path = call.argument<String>("path") ?: ""
+                val size = (call.argument<Int>("size") ?: 256).coerceIn(32, 1024)
+                async(result) { MediaStoreSaver.thumbnailBytes(appContext, uri, path, size) }
+            }
+
             "isWifi" -> {
                 val cm = appContext.getSystemService(ConnectivityManager::class.java)
                 val caps = cm?.getNetworkCapabilities(cm.activeNetwork)

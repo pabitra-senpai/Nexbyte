@@ -8,6 +8,14 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.140](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.140) - 2026-12-01
+
+- Fixed: every picture of a post with several photos showed the same thumbnail in the Library. Each card now shows its own saved picture
+- Fixed: the Downloads list shows the first picture you selected instead of the post cover
+- Improved: picture thumbnails in the Library and on Home work without internet and no longer depend on a site's link
+
+---
+
 ## [1.1.139](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.139) - 2026-12-01
 
 - Fixed: downloading a playlist now keeps site settings and asks before using mobile data or a nearly full phone

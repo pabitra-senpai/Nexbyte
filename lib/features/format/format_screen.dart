@@ -9,6 +9,7 @@ import '../../core/messenger.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
 import '../../core/utils/remote_size.dart';
+import '../../core/utils/thumb_source.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/models/media_models.dart';
@@ -355,6 +356,8 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
           handler: handler,
           kind: kind,
           optionLabel: label ?? opt.label,
+          // For pictures: the first one that is really selected, not the post cover.
+          thumbnailUrl: requestThumbnailFor(info, kind, indexes),
           height: only ? null : opt.height,
           audioFormat: opt.audioFormat,
           audioQuality: opt.audioQuality,

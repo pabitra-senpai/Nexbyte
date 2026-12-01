@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/local_thumbs.dart';
 import '../../core/utils/thumb_cache.dart';
 import '../../data/models/media_models.dart';
 
@@ -21,6 +24,8 @@ class NxThumb extends StatefulWidget {
     this.radius = 12,
     this.url,
     this.icon,
+    this.localUri,
+    this.localPath = '',
   });
 
   final double width;
@@ -32,12 +37,20 @@ class NxThumb extends StatefulWidget {
   /// Shown instead of the icon of [kind] (for example the subtitles icon).
   final IconData? icon;
 
+  /// The saved file (Library, Home). For a PICTURE this is what is shown: a preview made from
+  /// the file itself, never a web address, so a card can only ever show its own picture.
+  final String? localUri;
+  final String localPath;
+
+  bool get _fromFile => kind == MediaKind.image && ((localUri ?? '').isNotEmpty || localPath.isNotEmpty);
+
   @override
   State<NxThumb> createState() => _NxThumbState();
 }
 
 class _NxThumbState extends State<NxThumb> {
   late Future<dynamic> _future;
+  static const _previewSize = 256;
 
   @override
   void initState() {
@@ -48,10 +61,13 @@ class _NxThumbState extends State<NxThumb> {
   @override
   void didUpdateWidget(NxThumb old) {
     super.didUpdateWidget(old);
-    if (old.url != widget.url) _future = _resolve();
+    if (old.url != widget.url || old.localUri != widget.localUri || old.localPath != widget.localPath) {
+      _future = _resolve();
+    }
   }
 
   Future<dynamic> _resolve() {
+    if (widget._fromFile) return LocalThumbs.get(widget.localUri ?? '', widget.localPath, size: _previewSize);
     final u = widget.url;
     if (u == null || u.isEmpty) return Future.value(null);
     return ThumbCache.get(u);
@@ -67,7 +83,20 @@ class _NxThumbState extends State<NxThumb> {
 
     final u = widget.url;
     Widget content;
-    if (u == null || u.isEmpty) {
+    if (widget._fromFile) {
+      final uri = widget.localUri ?? '';
+      final ready = LocalThumbs.peek(uri, widget.localPath, _previewSize);
+      content = ready != null
+          ? _bytes(ready, placeholder)
+          : FutureBuilder<dynamic>(
+              key: ValueKey('f|$uri|${widget.localPath}'),
+              future: _future,
+              builder: (context, snap) {
+                final data = snap.data;
+                return data is Uint8List ? _bytes(data, placeholder) : placeholder;
+              },
+            );
+    } else if (u == null || u.isEmpty) {
       content = placeholder;
     } else {
       final ready = ThumbCache.peek(u);
@@ -75,6 +104,7 @@ class _NxThumbState extends State<NxThumb> {
         content = _image(ready, placeholder);
       } else {
         content = FutureBuilder<dynamic>(
+          key: ValueKey('u|$u'),
           future: _future,
           builder: (context, snap) {
             final file = snap.data;
@@ -97,9 +127,23 @@ class _NxThumbState extends State<NxThumb> {
     final longSide = widget.width > widget.height ? widget.width : widget.height;
     return Image.file(
       file,
+      // A different file is a different widget, so a card can never keep showing the previous
+      // picture while the new one loads (gaplessPlayback only bridges the SAME file).
+      key: ValueKey(file.path),
       fit: BoxFit.cover,
       gaplessPlayback: true,
       cacheWidth: longSide.isFinite && longSide > 0 ? (longSide * dpr * 1.5).ceil() : null,
+      errorBuilder: (_, __, ___) => placeholder,
+    );
+  }
+
+  /// A preview made from the saved file (see [LocalThumbs]).
+  Widget _bytes(Uint8List bytes, Widget placeholder) {
+    return Image.memory(
+      bytes,
+      key: ValueKey(Object.hash(widget.localUri, widget.localPath, bytes.length)),
+      fit: BoxFit.cover,
+      gaplessPlayback: false,
       errorBuilder: (_, __, ___) => placeholder,
     );
   }

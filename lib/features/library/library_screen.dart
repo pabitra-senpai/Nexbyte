@@ -445,6 +445,8 @@ class _LibraryRow extends ConsumerWidget {
                 kind: item.kind,
                 radius: 10,
                 url: item.thumbnailUrl,
+                localUri: item.uri,
+                localPath: item.path,
                 icon: item.isSubtitle ? Icons.subtitles_rounded : null,
               ),
               const SizedBox(width: 12),
