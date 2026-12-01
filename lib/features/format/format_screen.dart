@@ -591,7 +591,7 @@ class _Preview extends StatelessWidget {
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration: const BoxDecoration(color: Color(0xCC090C10), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: Color(0xCC0B1405), shape: BoxShape.circle),
                   child: const Icon(Icons.play_arrow_rounded, color: AppColors.limeBright, size: 32),
                 ),
               ),
@@ -601,7 +601,7 @@ class _Preview extends StatelessWidget {
                 bottom: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xCC090C10), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: const Color(0xCC0B1405), borderRadius: BorderRadius.circular(8)),
                   child: Text(
                     formatDuration(info.duration!),
                     style: AppText.chip.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPhoto),

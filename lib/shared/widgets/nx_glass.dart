@@ -189,7 +189,7 @@ class _GlassShadowPainter extends CustomPainter {
     canvas.drawRRect(
       rrect.shift(Offset(0, dy)),
       Paint()
-        ..color = isDark ? const Color(0x66000000) : const Color(0x331B2733)
+        ..color = isDark ? const Color(0x66000000) : const Color(0x330B1405)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
     canvas.restore();
