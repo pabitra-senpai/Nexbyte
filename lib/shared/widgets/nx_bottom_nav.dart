@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter, MaskFilter, BlurStyle;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,12 +7,15 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 
+/// The bottom navigation bar: a floating glass pill ("Glass Pill" design). The selected tab
+/// is a solid pill with its name next to the icon; the other tabs show only their icon.
 class NxBottomNav extends StatelessWidget {
   const NxBottomNav({super.key, required this.currentIndex, required this.onTap});
 
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  /// Used by [NxSideNav] (the vertical bar for tablets and landscape).
   static const _items = [
     (Icons.home_outlined, 'Home'),
     (Icons.arrow_circle_down_outlined, 'Downloads'),
@@ -18,63 +23,291 @@ class NxBottomNav extends StatelessWidget {
     (Icons.tune_outlined, 'Settings'),
   ];
 
-  static const _pillWidth = 56.0;
+  /// The pill's own icons (same order as [_items]).
+  static const _pillItems = [
+    (_Glyph.home, 'Home'),
+    (_Glyph.downloads, 'Downloads'),
+    (_Glyph.library, 'Library'),
+    (_Glyph.settings, 'Settings'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
+      // 14 px from the bottom edge, or the system gesture / navigation area when that is taller.
+      minimum: const EdgeInsets.only(bottom: 14),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
-        child: NxGlass(
-          radius: 26,
-          blur: 20,
-          lifted: true,
-          shadowDy: -4, // the bar sits at the bottom, so its shadow falls upward onto the page
-          padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final itemWidth = box.maxWidth / _items.length;
-              return Stack(
-                children: [
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    top: 3,
-                    left: currentIndex * itemWidth + (itemWidth - _pillWidth) / 2,
-                    width: _pillWidth,
-                    height: 30,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.lime,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: _GlassPill(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < _pillItems.length; i++)
+                // Only the selected tab may shrink (a very narrow screen or a large font):
+                // its name is then cut with "...", the icons never move out of the bar.
+                _maybeFlexible(
+                  selected: i == currentIndex,
+                  child: _PillItem(
+                    glyph: _pillItems[i].$1,
+                    label: _pillItems[i].$2,
+                    selected: i == currentIndex,
+                    onTap: () {
+                      if (i != currentIndex) HapticFeedback.selectionClick();
+                      onTap(i);
+                    },
                   ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < _items.length; i++)
-                        Expanded(
-                          child: _NavItem(
-                            icon: _items[i].$1,
-                            label: _items[i].$2,
-                            selected: i == currentIndex,
-                            onTap: () {
-                              if (i != currentIndex) HapticFeedback.selectionClick();
-                              onTap(i);
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
+                ),
+            ],
           ),
         ),
       ),
     );
   }
+
+  static Widget _maybeFlexible({required bool selected, required Widget child}) =>
+      selected ? Flexible(child: child) : child;
+}
+
+/// The pill itself: 64 px high, fully rounded, a see-through white gradient with a thin light
+/// edge, and a soft shadow that falls upward onto the page (never inside the glass).
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child});
+
+  final Widget child;
+
+  static const double _height = 64;
+  static const double _radius = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.brightness == Brightness.dark;
+    const radius = BorderRadius.all(Radius.circular(_radius));
+
+    Widget body = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0x29FFFFFF), Color(0x0DFFFFFF)] // white 16% -> 5%
+              : [AppColors.glassTop, AppColors.glassBottom],
+        ),
+        border: Border.all(color: isDark ? const Color(0x38FFFFFF) : AppColors.border), // white 22%
+      ),
+      child: SizedBox(
+        height: _height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: child,
+        ),
+      ),
+    );
+
+    // Blurs the page that scrolls behind the bar, so text under it stays calm and readable.
+    if (NxGlass.blurEnabled) {
+      body = BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: body);
+    }
+
+    return CustomPaint(
+      painter: _PillShadowPainter(_radius, AppColors.brightness),
+      child: ClipRRect(borderRadius: radius, child: body),
+    );
+  }
+}
+
+/// Shadow 0 -6px 24px, painted only OUTSIDE the pill: a shadow behind see-through glass
+/// would show through it and make it look dirty.
+class _PillShadowPainter extends CustomPainter {
+  const _PillShadowPainter(this.radius, this.brightness);
+
+  final double radius;
+
+  /// Only here so the shadow is repainted when the theme changes.
+  final Brightness brightness;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final outside = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(rect.inflate(64)),
+      Path()..addRRect(rrect),
+    );
+    final isDark = brightness == Brightness.dark;
+    canvas.save();
+    canvas.clipPath(outside);
+    canvas.drawRRect(
+      rrect.shift(const Offset(0, -6)),
+      Paint()
+        ..color = isDark ? const Color(0x80000000) : const Color(0x33000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PillShadowPainter old) => old.radius != radius || old.brightness != brightness;
+}
+
+/// One tab of the pill. Selected: solid accent pill with icon and name. Not selected: icon only.
+class _PillItem extends StatelessWidget {
+  const _PillItem({
+    required this.glyph,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Glyph glyph;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const _duration = Duration(milliseconds: 250);
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.onLime : AppColors.muted;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: _duration,
+          curve: Curves.ease,
+          height: 48,
+          padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 15),
+          decoration: BoxDecoration(
+            // Same color with zero alpha, so the fade never passes through grey.
+            color: selected ? AppColors.lime : AppColors.lime.withAlpha(0),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: fg),
+                duration: _duration,
+                builder: (context, color, _) => SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CustomPaint(painter: _GlyphPainter(glyph, color ?? fg)),
+                ),
+              ),
+              AnimatedSize(
+                duration: _duration,
+                curve: Curves.ease,
+                alignment: Alignment.centerLeft,
+                child: selected
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          // Capped like the side bar: a huge system font must not push the other tabs out.
+                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                          style: AppText.nav.copyWith(fontSize: 13.5, letterSpacing: 0, color: fg),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _Glyph { home, downloads, library, settings }
+
+/// The four icons of the design, drawn on a 24 x 24 grid with a 1.75 stroke and round ends.
+class _GlyphPainter extends CustomPainter {
+  const _GlyphPainter(this.glyph, this.color);
+
+  final _Glyph glyph;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.75
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+
+    switch (glyph) {
+      case _Glyph.home:
+        canvas.drawPath(
+          Path()
+            ..moveTo(3, 10.5)
+            ..lineTo(12, 3)
+            ..lineTo(21, 10.5)
+            ..lineTo(21, 20)
+            ..arcToPoint(const Offset(20, 21), radius: const Radius.circular(1))
+            ..lineTo(15, 21)
+            ..lineTo(15, 15)
+            ..lineTo(9, 15)
+            ..lineTo(9, 21)
+            ..lineTo(4, 21)
+            ..arcToPoint(const Offset(3, 20), radius: const Radius.circular(1))
+            ..close(),
+          paint,
+        );
+      case _Glyph.downloads:
+        canvas.drawCircle(const Offset(12, 12), 9, paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 8)
+            ..lineTo(12, 16)
+            ..moveTo(8.5, 12.5)
+            ..lineTo(12, 16)
+            ..lineTo(15.5, 12.5),
+          paint,
+        );
+      case _Glyph.library:
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 4.5)
+            ..lineTo(7, 19.5)
+            ..lineTo(19, 12)
+            ..close(),
+          paint,
+        );
+      case _Glyph.settings:
+        canvas.drawPath(
+          Path()
+            ..moveTo(4, 7)
+            ..lineTo(10, 7)
+            ..moveTo(14, 7)
+            ..lineTo(20, 7)
+            ..moveTo(12, 4)
+            ..lineTo(12, 10)
+            ..moveTo(4, 17)
+            ..lineTo(14, 17)
+            ..moveTo(18, 17)
+            ..lineTo(20, 17)
+            ..moveTo(16, 14)
+            ..lineTo(16, 20),
+          paint,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlyphPainter old) => old.glyph != glyph || old.color != color;
 }
 
 /// The same four tabs as a vertical bar on the left, for tablets and phones held sideways

@@ -1,1 +1,1 @@
-- Improved: removed the opening animation, so the app now opens straight to the first screen
+- Improved: a new floating glass-pill navigation bar. The selected tab shows its name next to the icon, the other tabs show only their icon
