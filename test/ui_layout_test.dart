@@ -85,6 +85,14 @@ void main() {
     expect(find.text('Download folder'), findsOneWidget);
   });
 
+  testWidgets('on a phone the page runs behind the rounded glass navigation bar', (tester) async {
+    await start(tester, size: const Size(400, 900));
+    final scaffold = tester.widget<Scaffold>(
+      find.byWidgetPredicate((w) => w is Scaffold && w.bottomNavigationBar is NxBottomNav),
+    );
+    expect(scaffold.extendBody, isTrue);
+  });
+
   testWidgets('Home offers a supported link from the clipboard', (tester) async {
     await start(tester, clipboard: 'https://youtu.be/dQw4w9WgXcQ');
     await tester.pump(const Duration(seconds: 1));

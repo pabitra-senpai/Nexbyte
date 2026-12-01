@@ -13,10 +13,14 @@ class ScreenScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     // top: false = the page scrolls up under the status bar, where the glass strip (NxTopGlass)
     // blurs it. The status bar height is added to the padding instead, so nothing moves at rest.
+    // bottom: false = the list runs behind the glass navigation bar; its bottom padding below
+    // carries the bar's height instead, so the last item can still scroll clear of it.
+    final inset = MediaQuery.paddingOf(context);
     return SafeArea(
       top: false,
+      bottom: false,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(24, 16 + MediaQuery.paddingOf(context).top, 24, 24),
+        padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
         children: [
           Text(title, style: AppText.title),
           const SizedBox(height: 24),

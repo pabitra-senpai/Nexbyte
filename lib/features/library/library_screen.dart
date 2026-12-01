@@ -246,7 +246,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
           Positioned(
             left: 24,
             right: 24,
-            bottom: 12,
+            bottom: 12 + MediaQuery.paddingOf(context).bottom, // above the glass navigation bar
             child: _SelectionBar(
               count: _selected.length,
               allSelected: allVisibleSelected,

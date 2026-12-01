@@ -1,3 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
-- Improved: scrolling Home, Downloads, Library or Settings now fades in a liquid-glass strip over the status bar
+- Fixed: the glass at the top of the screen now fades away smoothly instead of ending in a line
+- Fixed: the navigation bar is glass only inside its rounded shape, and the page shows normally around it

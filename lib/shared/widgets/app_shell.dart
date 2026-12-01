@@ -61,6 +61,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     );
     if (!wide) {
       return Scaffold(
+        // The page runs on behind the rounded navigation bar, so the glass blurs real content
+        // and outside the bar's rounded corners the page is simply visible. Each tab adds the bar's
+        // height to its bottom padding (MediaQuery.padding.bottom), so the last item can scroll clear.
+        extendBody: true,
         body: content,
         bottomNavigationBar: NxBottomNav(currentIndex: index, onTap: _goTab),
       );

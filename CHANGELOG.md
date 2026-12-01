@@ -8,6 +8,13 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.146](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.146) - 2026-12-01
+
+- Fixed: the glass at the top of the screen no longer ends in a hard line; it now fades away smoothly
+- Fixed: the navigation bar is glass only inside its rounded shape; the page continues behind it and shows normally around the rounded corners
+
+---
+
 ## [1.1.145](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.145) - 2026-12-01
 
 - Improved: when Home, Downloads, Library or Settings scrolls up, the top of the screen turns into liquid glass over the status bar instead of cutting the content off

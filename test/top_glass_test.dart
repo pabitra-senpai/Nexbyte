@@ -27,7 +27,7 @@ void main() {
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNWidgets(2)); // two blur steps, no edge
     c.jumpTo(0);
     await t.pump();
     await t.pump();
@@ -49,12 +49,23 @@ void main() {
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNWidgets(2));
 
     // Another tab that was never scrolled: no glass.
     await t.pumpWidget(_host(1));
     await t.pump();
     await t.pump();
     expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('the strip has no edge line: it only fades out', (t) async {
+    final c = ScrollController();
+    await t.pumpWidget(_host(0, controller: c));
+    c.jumpTo(120);
+    await t.pump();
+    await t.pump();
+    final decorated = t.widgetList<DecoratedBox>(find.byType(DecoratedBox)).map((d) => d.decoration);
+    final hasBorder = decorated.any((d) => d is BoxDecoration && d.border != null);
+    expect(hasBorder, isFalse);
   });
 }

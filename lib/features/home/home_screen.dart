@@ -161,10 +161,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         .length));
     final recent = ref.watch(libraryProvider).where((i) => !i.missing).take(2).toList();
 
+    // bottom: false = the list runs behind the glass navigation bar; its bottom padding carries
+    // the bar's height instead, so the last item can still scroll clear of it.
+    final inset = MediaQuery.paddingOf(context);
     return SafeArea(
       top: false, // scrolls under the status bar; the glass strip (NxTopGlass) blurs it
+      bottom: false,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(24, 16 + MediaQuery.paddingOf(context).top, 24, 24),
+        padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
         children: [
           Row(
             children: [
