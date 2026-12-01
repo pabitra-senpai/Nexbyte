@@ -43,6 +43,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - [Help](#help)
 - [Privacy](#privacy)
 - [Build from source](#build-from-source)
+- [Tests](#tests)
 - [Project layout](#project-layout)
 - [Contributing](#contributing)
 - [Legal](#legal)
@@ -58,9 +59,13 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 
 **Downloading**
 - Video (pick the quality), audio (M4A or MP3), images and thumbnails
-- YouTube **playlists and channels**: pick the videos you want and download them together
-- Optional **English and Bengali subtitles** saved inside the video file
+- YouTube **playlists and channels**: pick the videos you want and download them together,
+  each in its own quality if you like
+- Optional **subtitles** saved inside the video file, or on their own as `.srt`. Choose from 18 languages
+  (English, Bengali, Hindi, Urdu, Arabic, Spanish and more); the same switch works for a whole playlist
 - Size estimate before you start, speed and time left while downloading
+- **Asks before it costs you**: a confirmation when a big download would use mobile data
+  (a playlist of 20 or more videos always asks) or when your phone is nearly full
 
 **Queue and library**
 - Pause, resume, cancel (with Undo) and retry, or retry all failed at once
@@ -74,6 +79,8 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 - Settings for default quality, number of simultaneous downloads and Wi-Fi only
 - A download that stops because the connection dropped is retried by itself (up to 3 times, waiting longer each time; can be turned off in Settings)
 - **Back up** and **Restore** your settings and Library list as a file you keep yourself (Settings > Backup & logs)
+- Library and download queue are kept in a small database on your phone, so long lists open and save quickly.
+  Updating from an older version moves your existing list over by itself, and the old copy is kept
 
 **Updates**
 - Updates itself from GitHub Releases, verified with SHA-256
@@ -84,7 +91,10 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) through
 
 - Playlists and channels are cut at the **first 200 videos** to stay fast.
 - Private, age-restricted, login-only or region-blocked videos cannot be downloaded. Nexbyte does not sign in to any site, and region blocks and DRM are never bypassed.
-- Subtitles are available in English and Bengali where the site provides them.
+- Subtitles are saved only where the site provides them, in the languages you choose
+  (Settings > Subtitle languages). For a playlist, those Settings languages are used for every video.
+- File sizes of a whole playlist are not known in advance, so for playlists the phone-space check uses a rough
+  estimate and the mobile-data question is based on the number of videos.
 
 ## Supported sites
 
@@ -155,6 +165,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes in the current release.
 - **Internet** — read the link and fetch the file from the site you chose
 - **Storage** — save files to `Download/Nexbyte`
 - **Notifications** — show progress for downloads running in the background
+- **Foreground service (data sync)** — keeps a download alive while the screen is off or the app is closed
 
 No location, contacts, SMS, call log or advertising ID access.
 
@@ -182,6 +193,23 @@ In `Download/Nexbyte` on your phone, and in the **Library** tab of the app.
 </details>
 
 <details>
+<summary>The download notification disappeared or downloads stop when I leave the app?</summary>
+
+Some phone makers stop background apps to save battery. Allow notifications for Nexbyte and set its
+battery use to **Unrestricted** (or "No restrictions") in Android's app settings. Paused or interrupted
+downloads can be resumed from the **Downloads** tab.
+
+</details>
+
+<details>
+<summary>The file name has "(1)" at the end?</summary>
+
+Nexbyte never overwrites a file. If a file with the same name is already in `Download/Nexbyte`, the new one
+is saved as `name (1).ext`, then `name (2).ext`, and so on.
+
+</details>
+
+<details>
 <summary>Android says the app is blocked or unknown?</summary>
 
 Nexbyte is installed from GitHub, not the Play Store. Allow **Install unknown apps** for the browser
@@ -201,13 +229,14 @@ Nexbyte cannot sign in for you. It will show a short message explaining why the 
 - No account, no ads, no analytics, no tracking.
 - Home can look at your clipboard for a supported link when the app opens. The text stays in memory only and is never stored or sent. Turn it off in **Settings → Clipboard suggestion**.
 - Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
-- Your history and settings stay on your phone. Clear history in **Settings** at any time.
+- Your history, download queue and settings stay on your phone (settings in Android's app preferences, Library and
+  queue in a local database). Clear history in **Settings** at any time.
 - Android's cloud backup is off on purpose. **Settings → Backup & logs → Back up** saves a file only when you ask, and you decide where it goes.
 - The **Error log** (Settings → Backup & logs) is kept on your phone only. Web links are hidden in it. Copy it and send it only if you want to report a problem; the app never sends it.
 
 ## Build from source
 
-Requirements: Flutter (stable), JDK 17, Android SDK.
+Requirements: Flutter (stable), JDK 17, Android SDK. Run `flutter doctor` to check them.
 
 ```sh
 git clone https://github.com/pabitra-senpai/Nexbyte.git
@@ -216,22 +245,51 @@ bash tools/setup_android.sh      # Windows: powershell -File tools\setup_android
 flutter pub get
 flutter analyze
 flutter test
-flutter run
+flutter run                      # a real phone, or an emulator with Google APIs
 ```
 
+`setup_android.sh` creates the `android/` folder with `flutter create` and copies `android_overlay/`
+(the Kotlin engine bridge, manifest, icons and Gradle files) into it. The folder is not committed, so
+**native changes always go in `android_overlay/`**. If the build fails, see
+[START_HERE.md](START_HERE.md#5-if-something-does-not-compile).
+
 Release signing and publishing are described in [docs/RELEASING.md](docs/RELEASING.md).
+
+## Tests
+
+```sh
+flutter analyze                                   # static checks
+flutter test                                      # Dart unit and widget tests (test/)
+cd android && ./gradlew :app:testDebugUnitTest    # Kotlin unit tests (after setup_android.sh)
+```
+
+- `flutter analyze` and `flutter test` run on every push and pull request (see `.github/workflows/ci.yml`),
+  together with a debug build and the Kotlin unit tests.
+- The Kotlin tests cover the pure logic that Flutter tests cannot reach (file naming, temp file names,
+  the foreground-service start decision). Behaviour that needs a real phone, such as the foreground service or
+  saving into MediaStore, has to be checked on a device.
+- Every push to `main` also publishes a release; see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Project layout
 
 ```
-lib/core/           theme, router, utils, config
-lib/data/platforms/ one file per website (add new sites here)
-lib/data/engine/    bridge to the native yt-dlp engine
-lib/features/       home, format, downloads, library, settings
-lib/shared/widgets/ shared UI pieces (cards, popups, buttons)
-android_overlay/    native Android code (Kotlin), manifest, icons, Gradle
-tools/              setup scripts
+lib/core/                 theme, router, utils, config, error log, backup
+lib/data/platforms/       one file per website (add new sites here)
+lib/data/engine/          bridge to the native yt-dlp engine
+lib/data/models/          media, download and library models
+lib/data/repositories/    settings, updates, and record_store.dart (Library + queue storage, SQLite)
+lib/features/             home, format, downloads, library, player, settings, onboarding
+lib/shared/widgets/       shared UI pieces (cards, popups, buttons)
+android_overlay/          native Android code (Kotlin), manifest, icons, Gradle, Kotlin unit tests
+test/                     Dart tests; integration_test/ has a smoke test
+tools/                    setup scripts
+docs/                     release guide and images
 ```
+
+**How it fits together:** the Dart side (Riverpod for state, go_router for screens) asks the native side
+over a method channel (`nexbyte/engine`) to run yt-dlp. Progress comes back through event channels, a
+foreground service keeps downloads alive, and finished files are saved to `Download/Nexbyte` (or a folder
+you pick) with MediaStore.
 
 To add site-specific handling: create `<site>_handler.dart` in `lib/data/platforms/`, add it to
 `platform_registry.dart` (before the generic fallback, which stays last) and set `enabled => true`.
