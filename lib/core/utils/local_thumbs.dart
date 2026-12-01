@@ -36,7 +36,11 @@ class LocalThumbs {
     final hit = peek(uri, path, size);
     if (hit != null) return Future.value(hit);
     final k = keyFor(uri, path, size);
-    return _inflight[k] ??= _load(k, uri, path, size).whenComplete(() => _inflight.remove(k));
+    // The callback must NOT return the removed future (an arrow body would): whenComplete
+    // waits for a returned future, and this one is the future whenComplete itself gives back.
+    return _inflight[k] ??= _load(k, uri, path, size).whenComplete(() {
+      _inflight.remove(k);
+    });
   }
 
   static Future<Uint8List?> _load(String key, String uri, String path, int size) async {
