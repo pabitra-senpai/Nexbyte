@@ -35,8 +35,7 @@ class AppPalette {
   /// Fill of text inputs: a step lighter than the card they sit on, so a field stands out.
   final Color field;
 
-  /// The accent: buttons, selected states, links. Bright lime on dark, deeper green on light
-  /// (bright lime is unreadable on white).
+  /// The accent: buttons, selected states, links. White on dark, black on light.
   final Color lime;
   final Color onLime, text, muted, radioOff, error;
 
@@ -59,63 +58,62 @@ class AppPalette {
   /// The four soft glows of the animated background.
   final List<Color> glow;
 
+  /// "BitChord" palette (dark): pure black base, Apple-style neutral greys, and a white accent.
+  /// The token names keep their old "lime" wording so no widget needs to change.
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    bg: Color(0xFF0A0F1A),
-    surface: Color(0xFF121A29),
-    surfaceNav: Color(0xFF0E1522),
-    field: Color(0xFF1A2438),
-    border: Color(0xFF2A3750),
-    lime: Color(0xFFC6FF3D),
-    onLime: Color(0xFF0A0F1A),
-    text: Color(0xFFEAF0FA),
-    muted: Color(0xFF93A1BA),
-    radioOff: Color(0xFF3A4A66),
+    bg: Color(0xFF000000),
+    surface: Color(0xFF0D0D0F),
+    surfaceNav: Color(0xFF0D0D0F),
+    field: Color(0xFF1C1C1E),
+    border: Color(0xFF2C2C2E),
+    lime: Color(0xFFFFFFFF),
+    onLime: Color(0xFF000000),
+    text: Color(0xFFFFFFFF),
+    muted: Color(0xFF8E8E93),
+    radioOff: Color(0xFF48484A),
     error: Color(0xFFFF6B6B),
-    limeSoft: Color(0x1FC6FF3D),
-    limeBorder: Color(0x33C6FF3D),
-    limeTrack: Color(0x4DC6FF3D),
+    limeSoft: Color(0x1FFFFFFF),
+    limeBorder: Color(0x33FFFFFF),
+    limeTrack: Color(0x4DFFFFFF),
     scrim: Color(0xB8000000),
     warn: Color(0xFFFFC45A),
     warnSoft: Color(0x14FFC45A),
     warnBorder: Color(0x33FFC45A),
-    skeleton: Color(0xFF1E2A40),
+    skeleton: Color(0xFF242426),
     glassTop: Color(0x2EFFFFFF),
     glassBottom: Color(0x0AFFFFFF),
     glassEdge: [Color(0x8CFFFFFF), Color(0x14FFFFFF), Color(0x14FFFFFF), Color(0x47FFFFFF)],
-    glow: [Color(0x24C6FF3D), Color(0x362F5FD0), Color(0x0FC6FF3D), Color(0x241F3A7A)],
+    glow: [Color(0x14FFFFFF), Color(0x0DFFFFFF), Color(0x08FFFFFF), Color(0x0DFFFFFF)],
   );
 
-  /// Light mirrors [dark] token by token ("Midnight Lime"): same roles, same lime hue, same
-  /// frosted-glass recipe (a white tint, a bright rim on the top-left and bottom-right corners).
-  /// Only the base flips: a cool off-white instead of ink navy, near-black ink instead of
-  /// off-white text, and a deeper lime (the bright lime is unreadable on a light surface;
-  /// every contrast is checked in test/theme_test.dart).
+  /// "BitChord" palette (light): white base, soft grey cards, and a black accent. Mirrors [dark]
+  /// token by token (every contrast is checked in test/theme_test.dart).
   static const light = AppPalette(
     brightness: Brightness.light,
-    bg: Color(0xFFF3F6FB),
-    surface: Color(0xFFFFFFFF),
-    surfaceNav: Color(0xFFF8FAFD),
-    field: Color(0xFFEAF0F8),
-    border: Color(0xFFD3DCEA),
-    lime: Color(0xFF3E7A00),
+    bg: Color(0xFFFFFFFF),
+    surface: Color(0xFFF7F7F9),
+    surfaceNav: Color(0xFFF7F7F9),
+    field: Color(0xFFF2F2F7),
+    border: Color(0xFFE5E5EA),
+    lime: Color(0xFF000000),
     onLime: Color(0xFFFFFFFF),
-    text: Color(0xFF0A0F1A),
-    muted: Color(0xFF53627C),
-    radioOff: Color(0xFFB4C0D4),
+    text: Color(0xFF000000),
+    muted: Color(0xFF6E6E73),
+    radioOff: Color(0xFFC7C7CC),
     error: Color(0xFFC9271B),
-    limeSoft: Color(0x1F3E7A00),
-    limeBorder: Color(0x333E7A00),
-    limeTrack: Color(0x4D3E7A00),
-    scrim: Color(0x8F0A0F1A),
+    limeSoft: Color(0x1F000000),
+    limeBorder: Color(0x33000000),
+    limeTrack: Color(0x4D000000),
+    scrim: Color(0x8F000000),
     warn: Color(0xFF9A5B00),
     warnSoft: Color(0x149A5B00),
     warnBorder: Color(0x339A5B00),
-    skeleton: Color(0xFFDDE5F1),
+    skeleton: Color(0xFFEBEBF0),
     glassTop: Color(0xCCFFFFFF),
     glassBottom: Color(0x73FFFFFF),
-    glassEdge: [Color(0xFFFFFFFF), Color(0x1F53627C), Color(0x1F53627C), Color(0xE6FFFFFF)],
-    glow: [Color(0x4D7C9CF0), Color(0x36A8E02A), Color(0x246FA0F0), Color(0x243E7A00)],
+    glassEdge: [Color(0xFFFFFFFF), Color(0x1F6E6E73), Color(0x1F6E6E73), Color(0xE6FFFFFF)],
+    glow: [Color(0x0A000000), Color(0x08000000), Color(0x05000000), Color(0x08000000)],
   );
 }
 
@@ -156,7 +154,7 @@ abstract final class AppColors {
   static List<Color> get glow => _p.glow;
 
   /// Same in both themes: for things drawn on top of photos / dark pills.
-  static const limeBright = Color(0xFFC6FF3D);
-  static const onPhoto = Color(0xFFEAF0FA);
-  static const photoPill = Color(0xCC0A0F1A);
+  static const limeBright = Color(0xFFFFFFFF);
+  static const onPhoto = Color(0xFFFFFFFF);
+  static const photoPill = Color(0xCC000000);
 }

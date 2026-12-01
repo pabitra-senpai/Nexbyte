@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="nexbyte_bg">#0A0F1A</color>
+    <color name="nexbyte_bg">#000000</color>
     <color name="nexbyte_icon_bg">#121A29</color>
     <color name="nexbyte_lime">#C6FF3D</color>
 </resources>
