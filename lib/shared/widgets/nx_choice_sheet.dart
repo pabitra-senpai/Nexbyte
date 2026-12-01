@@ -5,7 +5,8 @@ import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 import 'nx_radio_row.dart';
 
-/// The app's popup card: centered, rounded liquid glass (blur, tint, light edge, soft shadow).
+/// The app's popup card: centered, rounded, a solid surface with a soft shadow
+/// (liquid glass when [NxGlass.liquid] is on).
 /// It fades and scales in (and out). Returns whatever the card pops with, or null if dismissed.
 Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}) {
   return showGeneralDialog<T>(

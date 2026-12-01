@@ -7,8 +7,9 @@ import 'theme/app_text.dart';
 /// Lets code outside the widget tree (share intake, services) show snackbars.
 final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
-/// Every toast in the app is built here: a liquid-glass pill that floats over the page.
-/// The SnackBar itself is transparent; the glass (and the optional action) live in its content.
+/// Every toast in the app is built here: a pill that floats over the page (solid, or glass when
+/// [NxGlass.liquid] is on). The SnackBar itself is transparent; the pill (and the optional action)
+/// live in its content.
 SnackBar nxSnackBar({
   required String message,
   Duration duration = const Duration(seconds: 4),

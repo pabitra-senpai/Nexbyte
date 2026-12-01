@@ -4,9 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Liquid-glass surface: frosted blur of whatever is behind it, a soft see-through tint,
-/// and a thin light edge that is brighter on the top-left and bottom-right corners.
-/// Used by [NxCard], the navigation bars, the selection bar, popups, toasts and the player bars.
+/// The app's one surface: cards, the navigation bars, the selection bar, popups, toasts and the
+/// player bars all use it, so a single switch ([liquid]) decides how all of them look.
+///
+/// Solid (the default, [liquid] = false): an ordinary opaque fill with a thin border. Nothing
+/// is see-through and there is no blur, gradient or sheen.
+///
+/// Liquid ([liquid] = true, the old look): frosted blur of whatever is behind it, a soft
+/// see-through tint, and a thin light edge that is brighter on the top-left and bottom-right.
 ///
 /// Two optional extras make a surface that FLOATS over content feel lifted (see [lifted]).
 /// They are off by default, so every existing use looks exactly as before.
@@ -22,12 +27,18 @@ class NxGlass extends StatelessWidget {
     this.tint,
   });
 
-  /// Switch to false to turn the blur off everywhere. The see-through look stays,
+  /// false = every surface is solid (see above). Set it to true to bring the liquid-glass look
+  /// back everywhere at once: the shapes, sizes and places do not change, only the material.
+  /// (Not const on purpose: the tests switch it.)
+  static bool liquid = false;
+
+  /// Only for the liquid look: switch to false to turn the blur off everywhere. The see-through look stays,
   /// and it is much lighter on old phones.
   static const bool blurEnabled = true;
 
   /// A darker tint for glass that floats over a video or a photo (the player bars): white
-  /// text stays readable even over a bright frame. Pass it as [tint].
+  /// text stays readable even over a bright frame. Pass it as [tint]. Any [tint] also makes
+  /// the solid version a dark, opaque surface, whatever the theme.
   static const List<Color> overMedia = [Color(0x99000000), Color(0x80000000)];
 
   final Widget child;
@@ -48,6 +59,28 @@ class NxGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
+
+    if (!liquid) {
+      // Solid: the theme's own surface color and border (or a dark one over a video).
+      final overMedia = tint != null;
+      final solid = ClipRRect(
+        borderRadius: r,
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: overMedia ? const Color(0xFF14191F) : AppColors.surface,
+            borderRadius: r,
+            border: Border.all(color: overMedia ? const Color(0xFF2A323B) : AppColors.border),
+          ),
+          child: child,
+        ),
+      );
+      if (!lifted) return solid;
+      return CustomPaint(
+        painter: _GlassShadowPainter(radius, AppColors.brightness, shadowDy),
+        child: solid,
+      );
+    }
 
     Widget body = CustomPaint(
       foregroundPainter: _GlassEdgePainter(radius, AppColors.brightness, lifted),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexbyte/shared/widgets/nx_appear.dart';
 import 'package:nexbyte/shared/widgets/nx_backdrop.dart';
 import 'package:nexbyte/shared/widgets/nx_card.dart';
+import 'package:nexbyte/shared/widgets/nx_glass.dart';
 
 Widget host(Widget child) => MaterialApp(home: Scaffold(body: Center(child: child)));
 
@@ -14,9 +15,16 @@ void main() {
       expect(find.text('card'), findsOneWidget);
     });
 
-    testWidgets('a card that floats over scrolling content can ask for the blur', (tester) async {
+    testWidgets('a card that floats over scrolling content can ask for the blur (liquid look)', (tester) async {
+      NxGlass.liquid = true;
+      addTearDown(() => NxGlass.liquid = false);
       await tester.pumpWidget(host(const NxCard(blur: 14, child: Text('bar'))));
       expect(find.byType(BackdropFilter), findsOneWidget);
+    });
+
+    testWidgets('solid cards never blur, even when a blur is asked for', (tester) async {
+      await tester.pumpWidget(host(const NxCard(blur: 14, child: Text('bar'))));
+      expect(find.byType(BackdropFilter), findsNothing);
     });
 
     testWidgets('many cards on one page add no blur passes', (tester) async {

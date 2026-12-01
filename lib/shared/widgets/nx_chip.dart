@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'nx_glass.dart';
 
 /// Pill chip. `active` = lime fill. `onTap` null = display only.
 class NxChip extends StatelessWidget {
@@ -20,9 +21,10 @@ class NxChip extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 36),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: active ? AppColors.lime : null,
-        // Not selected = a light glass tint (no blur: there can be many chips on a page).
-        gradient: active
+        color: active ? AppColors.lime : (NxGlass.liquid ? null : AppColors.surface),
+        // Not selected = a solid surface (or, in the liquid look, a light glass tint without blur:
+        // there can be many chips on a page).
+        gradient: (active || !NxGlass.liquid)
             ? null
             : LinearGradient(
                 begin: Alignment.topLeft,

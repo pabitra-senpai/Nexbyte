@@ -14,7 +14,7 @@ Future<bool> showNxConfirm(
   String cancelLabel = 'Cancel',
   bool destructive = false,
 }) async {
-  // The same liquid-glass popup as every other popup in the app (see showNxPopup).
+  // The same popup as every other popup in the app (see showNxPopup).
   final ok = await showNxPopup<bool>(
     context,
     builder: (ctx) => Padding(

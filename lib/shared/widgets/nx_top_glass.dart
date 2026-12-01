@@ -1,7 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'nx_glass.dart';
 
+/// Solid look (the default, see [NxGlass.liquid]): once the page has scrolled, a solid strip in the
+/// page's own color appears behind the clock and icons, so the content never runs into them.
+/// Nothing is drawn while the page is at the top. The rest of this comment describes the liquid look.
+///
 /// A soft fade over the status bar. The four tab screens scroll UNDER it: nothing shows while a
 /// page is at the top, and as soon as the content moves up beneath the clock a dark veil fades in
 /// along the top edge, so the clock and icons stay readable and the content melts away under them.
@@ -69,7 +74,7 @@ class _NxTopGlassState extends State<NxTopGlass> {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final height = top + NxTopGlass.fadeHeight;
+    final height = top + (NxGlass.liquid ? NxTopGlass.fadeHeight : 0);
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: Stack(
@@ -94,6 +99,12 @@ class _NxTopGlassState extends State<NxTopGlass> {
 
   Widget _strip(double t, double top, double height) {
     if (t <= 0) return const SizedBox.shrink(); // nothing at all while the page is at the top
+    if (!NxGlass.liquid) {
+      return DecoratedBox(
+        key: const ValueKey('nx-top-glass-veil'),
+        decoration: BoxDecoration(color: AppColors.bg.withAlpha((t * 255).round())),
+      );
+    }
     final dark = AppColors.brightness == Brightness.dark;
     // The page's base color; only the alpha changes along the strip.
     final r = dark ? 0x0C : 0xF8;

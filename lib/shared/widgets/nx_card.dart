@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'nx_glass.dart';
 
-/// Surface card: radius 16, liquid-glass look (see [NxGlass]).
+/// Surface card: radius 16, solid by default (see [NxGlass.liquid] for the glass look).
 ///
 /// A card sits on the page background, which is a very soft glow, so blurring it would look
 /// the same as not blurring it. [blur] is therefore 0 by default and the card costs no extra

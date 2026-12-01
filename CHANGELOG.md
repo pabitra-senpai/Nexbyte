@@ -8,6 +8,13 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.148](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.148) - 2026-12-01
+
+- Changed: the whole app now uses plain solid surfaces instead of see-through liquid glass: cards, navigation bar, popups, messages, player controls and chips. Layout and shapes are unchanged
+- Changed: the fade at the top of the screen is now a solid strip behind the clock that appears when a page scrolls
+
+---
+
 ## [1.1.147](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.147) - 2026-12-01
 
 - Fixed: the fade at the top of the screen showed a hard line where its blur ended. It is now a plain soft fade with no blur, so the page melts away under the status bar without any edge

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexbyte/shared/widgets/nx_glass.dart';
 import 'package:nexbyte/shared/widgets/nx_top_glass.dart';
 
 Widget _host(int index, {ScrollController? controller, Axis axis = Axis.vertical}) => MaterialApp(
@@ -79,5 +80,30 @@ void main() {
     await t.pump();
     expect(_veil, findsOneWidget);
     expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('liquid look: the fade is a gradient veil and still has no blur', (t) async {
+    NxGlass.liquid = true;
+    addTearDown(() => NxGlass.liquid = false);
+    final c = ScrollController();
+    await t.pumpWidget(_host(0, controller: c));
+    c.jumpTo(120);
+    await t.pump();
+    await t.pump();
+    final veil = t.widget<DecoratedBox>(_veil);
+    expect((veil.decoration as BoxDecoration).gradient, isNotNull);
+    expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('solid look: the strip behind the clock is one plain color', (t) async {
+    final c = ScrollController();
+    await t.pumpWidget(_host(0, controller: c));
+    c.jumpTo(120);
+    await t.pump();
+    await t.pump();
+    final veil = t.widget<DecoratedBox>(_veil);
+    final d = veil.decoration as BoxDecoration;
+    expect(d.gradient, isNull);
+    expect(d.color, isNotNull);
   });
 }
