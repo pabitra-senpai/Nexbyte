@@ -68,9 +68,9 @@ class NxGlass extends StatelessWidget {
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: overMedia ? const Color(0xFF14191F) : AppColors.surface,
+            color: overMedia ? const Color(0xFF121A29) : AppColors.surface,
             borderRadius: r,
-            border: Border.all(color: overMedia ? const Color(0xFF2A323B) : AppColors.border),
+            border: Border.all(color: overMedia ? const Color(0xFF2A3750) : AppColors.border),
           ),
           child: child,
         ),
@@ -189,7 +189,7 @@ class _GlassShadowPainter extends CustomPainter {
     canvas.drawRRect(
       rrect.shift(Offset(0, dy)),
       Paint()
-        ..color = isDark ? const Color(0x66000000) : const Color(0x330B1405)
+        ..color = isDark ? const Color(0x66000000) : const Color(0x330A0F1A)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
     canvas.restore();

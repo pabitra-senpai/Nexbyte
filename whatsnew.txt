@@ -1,3 +1,3 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
-- Fixed: the Fetch button seemed to vanish when the link was not valid; it now stays visible as a dimmed lime button
+- Improved: a new Midnight Lime colour palette for dark and light mode: ink-navy backgrounds, cleaner cards and borders, and a sharper lime accent
