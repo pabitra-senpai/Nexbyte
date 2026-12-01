@@ -1,7 +1,3 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
-- Improved: popups, confirmations and the Error log use the liquid-glass look
-- Improved: notifications and Undo / View messages are floating glass pills
-- Improved: player controls are glass over the picture, with a glass loading spinner
-- Improved: selection bar and navigation bars have a soft shadow; the selection bar rises into place
-- Improved: filter chips have a light glass tint
+- Improved: scrolling Home, Downloads, Library or Settings now fades in a liquid-glass strip over the status bar

@@ -162,8 +162,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final recent = ref.watch(libraryProvider).where((i) => !i.missing).take(2).toList();
 
     return SafeArea(
+      top: false, // scrolls under the status bar; the glass strip (NxTopGlass) blurs it
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        padding: EdgeInsets.fromLTRB(24, 16 + MediaQuery.paddingOf(context).top, 24, 24),
         children: [
           Row(
             children: [

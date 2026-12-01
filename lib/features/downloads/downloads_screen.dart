@@ -32,8 +32,9 @@ class DownloadsScreen extends ConsumerWidget {
     final batches = BatchSummary.from(tasks);
 
     return SafeArea(
+      top: false, // scrolls under the status bar; the glass strip (NxTopGlass) blurs it
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        padding: EdgeInsets.fromLTRB(24, 16 + MediaQuery.paddingOf(context).top, 24, 24),
         children: [
           Row(
             children: [

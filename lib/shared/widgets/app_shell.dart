@@ -9,6 +9,7 @@ import '../../features/downloads/downloads_provider.dart';
 import '../../features/settings/update_provider.dart';
 import 'nx_backdrop.dart';
 import 'nx_bottom_nav.dart';
+import 'nx_top_glass.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
@@ -53,7 +54,11 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // Wide screen (tablet, or a phone held sideways): tabs on the left and the content
     // in a column of readable width. Narrow screen: exactly as before.
     final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
-    final content = NxContentFrame(child: _TabTransition(index: index, child: widget.shell));
+    // The glass strip over the status bar fades in when a tab scrolls beneath it (see NxTopGlass).
+    final content = NxTopGlass(
+      index: index,
+      child: NxContentFrame(child: _TabTransition(index: index, child: widget.shell)),
+    );
     if (!wide) {
       return Scaffold(
         body: content,
