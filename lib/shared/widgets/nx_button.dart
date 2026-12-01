@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
-/// Primary lime button (52px high, radius 14). Pass `onPressed: null` to disable.
+/// Primary lime button (52px high, radius 14). Pass `onPressed: null` to disable (shown as a faint lime outline button).
 /// Shrinks slightly while pressed and gives a light haptic tap.
 class NxButton extends StatefulWidget {
   const NxButton({super.key, required this.label, required this.onPressed, this.expand = true});
@@ -48,8 +48,11 @@ class _NxButtonState extends State<NxButton> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.lime,
               foregroundColor: AppColors.onLime,
-              disabledBackgroundColor: AppColors.surface,
-              disabledForegroundColor: AppColors.muted,
+              // A disabled button must still read as a button: a faint lime tint with a thin border
+              // (the plain card color made it disappear into the card it sits on).
+              disabledBackgroundColor: AppColors.limeSoft,
+              disabledForegroundColor: AppColors.lime.withAlpha(0x99),
+              side: onPressed == null ? BorderSide(color: AppColors.limeBorder) : null,
               textStyle: AppText.button,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
