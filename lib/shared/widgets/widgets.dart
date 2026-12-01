@@ -1,4 +1,5 @@
 export 'app_shell.dart';
+export 'nx_app_icon.dart';
 export 'nx_bottom_nav.dart';
 export 'nx_brand_mark.dart';
 export 'nx_button.dart';

@@ -1,3 +1,2 @@
-# What's new in the next release.
-# Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
+- New: choose your app icon in Settings > App icon, with six designs to pick from
 - Improved: a new BitChord colour palette in dark and light mode: pure black and white bases, soft neutral greys and a clean white (dark) or black (light) accent

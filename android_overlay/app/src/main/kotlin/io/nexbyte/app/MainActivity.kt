@@ -51,6 +51,19 @@ class MainActivity : FlutterActivity() {
 
         EngineBridge.attach(this, messenger)
 
+        // Settings > App icon: which launcher alias is on, and switching to another one.
+        MethodChannel(messenger, "nexbyte/app_icon").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "get" -> result.success(AppIcon.current(this))
+                "set" -> {
+                    val id = call.argument<String>("id")
+                    if (id != null && AppIcon.set(this, id)) result.success(true)
+                    else result.error("icon", "Could not change the app icon", null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         shareChannel = MethodChannel(messenger, "nexbyte/share").also { channel ->
             channel.setMethodCallHandler { call, result ->
                 when (call.method) {

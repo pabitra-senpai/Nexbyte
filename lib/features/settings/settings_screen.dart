@@ -19,6 +19,8 @@ import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
+import 'app_icon.dart';
+import 'app_icon_picker.dart';
 import 'app_info_provider.dart';
 import 'engine_update_provider.dart';
 import 'error_log_dialog.dart';
@@ -34,6 +36,16 @@ class SettingsScreen extends ConsumerWidget {
     if (u.status == UpdateStatus.error) {
       showToast(u.message ?? 'Could not check for updates');
     }
+  }
+
+  Future<void> _chooseAppIcon(BuildContext context, WidgetRef ref) async {
+    final picked = await showNxPopup<String>(
+      context,
+      builder: (_) => AppIconPicker(selected: ref.read(appIconProvider)),
+    );
+    if (picked == null) return;
+    final ok = await ref.read(appIconProvider.notifier).select(picked);
+    showToast(ok ? 'Icon changed. Your home screen can take a few seconds to show it' : 'Could not change the icon');
   }
 
   Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
@@ -202,6 +214,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
+    final appIcon = ref.watch(appIconProvider);
     final update = ref.watch(updateProvider);
     final engineUpdate = ref.watch(engineUpdateProvider);
     final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
@@ -340,6 +353,13 @@ class SettingsScreen extends ConsumerWidget {
                   );
                   if (v != null) n.setThemeMode(v);
                 },
+              ),
+              _Row(
+                icon: Icons.apps_rounded,
+                title: 'App icon',
+                subtitle: 'Choose the icon on your home screen',
+                value: appIconById(appIcon).label,
+                onTap: () => _chooseAppIcon(context, ref),
               ),
               _Row(
                 icon: Icons.content_paste_rounded,

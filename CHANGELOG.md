@@ -10,6 +10,8 @@ so they have no entry of their own.
 
 ## [1.1.151](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.151) - 2026-12-01
 
+- New: choose the app icon in Settings > App icon. Six icons: Red, Black, White, Red waves, Lime waves and Black and red. The icon on your home screen changes right away (some phones need a few seconds)
+- New: a new default icon (a download arrow and tray on a soft red background) that follows the Android 13 themed-icon setting
 - Improved: a new BitChord colour palette in both dark and light mode: pure black (dark) and white (light) backgrounds, soft neutral grey cards, borders and text fields, and a clean white (dark) or black (light) accent in place of lime
 - Improved: the system navigation bar, the start-up screen and the dark popups over videos match the new palette
 

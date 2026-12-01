@@ -27,10 +27,6 @@
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Receive links from the Share sheet -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -38,6 +34,96 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!--
+          The launcher entries live on aliases, not on MainActivity, so Settings > App icon can
+          swap the home-screen icon by enabling one alias and disabling the others (see
+          AppIcon.kt). Exactly one is enabled at a time; LauncherRedTray is the shipped one.
+          The alias names are listed in AppIcon.kt too: keep both lists the same.
+        -->
+        <activity-alias
+            android:name=".LauncherRedTray"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_red_tray"
+            android:roundIcon="@mipmap/ic_launcher_red_tray"
+            android:label="Nexbyte"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherBlackTray"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_black_tray"
+            android:roundIcon="@mipmap/ic_launcher_black_tray"
+            android:label="Nexbyte"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherWhiteTray"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_white_tray"
+            android:roundIcon="@mipmap/ic_launcher_white_tray"
+            android:label="Nexbyte"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherRedArcs"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_red_arcs"
+            android:roundIcon="@mipmap/ic_launcher_red_arcs"
+            android:label="Nexbyte"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLimeArcs"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_lime_arcs"
+            android:roundIcon="@mipmap/ic_launcher_lime_arcs"
+            android:label="Nexbyte"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherBlackRed"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_black_red"
+            android:roundIcon="@mipmap/ic_launcher_black_red"
+            android:label="Nexbyte"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".DownloadService"
