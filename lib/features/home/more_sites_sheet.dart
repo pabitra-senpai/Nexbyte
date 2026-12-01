@@ -1,0 +1,210 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../data/supported_sites.dart';
+
+/// The size of the list in whole hundreds, for the card on Home: "1,000+".
+String moreSitesCountLabel() {
+  final n = (kMoreSites.length ~/ 100) * 100;
+  if (n < 1000) return '$n+';
+  return '${n ~/ 1000},${(n % 1000).toString().padLeft(3, '0')}+';
+}
+
+/// Bottom sheet with every other site yt-dlp can read, and a search box.
+Future<void> showMoreSitesSheet(BuildContext context) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: AppColors.scrim,
+    transitionDuration: const Duration(milliseconds: 260),
+    pageBuilder: (ctx, _, __) => const _MoreSitesSheet(),
+    transitionBuilder: (ctx, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(curved),
+        child: child,
+      );
+    },
+  );
+}
+
+class _MoreSitesSheet extends StatefulWidget {
+  const _MoreSitesSheet();
+
+  @override
+  State<_MoreSitesSheet> createState() => _MoreSitesSheetState();
+}
+
+class _MoreSitesSheetState extends State<_MoreSitesSheet> {
+  final _controller = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  List<String> get _results {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return kMoreSites;
+    return [for (final s in kMoreSites) if (s.toLowerCase().contains(q)) s];
+  }
+
+  void _clear() => setState(() {
+        _controller.clear();
+        _query = '';
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final inset = media.viewInsets.bottom;
+    final height = math.max(240.0, math.min(media.size.height * 0.78, media.size.height - inset - media.padding.top - 24));
+    final results = _results;
+    final hasText = _query.isNotEmpty;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: inset),
+        child: SizedBox(
+          width: math.min(media.size.width, 560.0),
+          height: height,
+          child: Material(
+            color: AppColors.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              side: BorderSide(color: AppColors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('More sites', style: AppText.title.copyWith(fontSize: 19, letterSpacing: -0.2)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Sites yt-dlp supports. A site can still fail if it needs a login or changes.',
+                    style: AppText.metaSmall,
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
+                    decoration: BoxDecoration(
+                      color: AppColors.field,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Semantics(
+                            label: 'Search sites',
+                            textField: true,
+                            child: TextField(
+                              controller: _controller,
+                              style: AppText.body,
+                              onChanged: (v) => setState(() => _query = v),
+                              decoration: InputDecoration(
+                                hintText: 'Search sites',
+                                hintStyle: AppText.meta,
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (hasText)
+                          IconButton(
+                            tooltip: 'Clear',
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                            onPressed: _clear,
+                            icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    results.isEmpty
+                        ? ' '
+                        : hasText
+                            ? 'Showing ${results.length} of ${kMoreSites.length}'
+                            : '${kMoreSites.length} sites',
+                    style: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Expanded(
+                    child: results.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 18),
+                            child: Text(
+                              'No match here. Paste the link anyway and Nexbyte will try it.',
+                              style: AppText.meta,
+                            ),
+                          )
+                        : ListView.builder(
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.only(bottom: 18 + media.padding.bottom),
+                            itemExtent: 52,
+                            itemCount: results.length,
+                            itemBuilder: (context, i) => _SiteRow(name: results[i]),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SiteRow extends StatelessWidget {
+  const _SiteRow({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(8)),
+            child: Icon(Icons.public_rounded, size: 17, color: AppColors.lime),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(name, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ],
+      ),
+    );
+  }
+}

@@ -1,3 +1,4 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
-- Improved: new Cyber Lime colour theme in both dark and light mode, with softer green glows
+- New: a "1,000+ more sites" card ends the Supported row and opens a searchable list of other sites Nexbyte can try
+- Improved: a short tip on Home says that sites without a card work too

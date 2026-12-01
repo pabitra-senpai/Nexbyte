@@ -18,6 +18,7 @@ import '../downloads/downloads_provider.dart';
 import '../library/library_provider.dart';
 import '../player/open_media.dart';
 import '../settings/settings_provider.dart';
+import 'more_sites_sheet.dart';
 
 /// Turn the Supported row's auto-scroll off (tests set this to false so pumpAndSettle can finish).
 bool kSupportedAutoScroll = true;
@@ -153,6 +154,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final hasText = _controller.text.trim().isNotEmpty;
     final hint = hasText ? result.message : null;
     final soon = result.status == LinkStatus.soon;
+    // With an empty field a short tip says that sites without a card work too.
+    final tip = !hasText && hint == null;
+    final shownHint = hint ?? (tip ? 'Other sites work too. Just paste the link.' : null);
+    final calm = soon || tip;
 
     // Only the count is watched: progress ticks do not change it, so Home is not rebuilt
     // on every percent of a running download (it stays alive behind the other tabs).
@@ -261,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
-            child: hint == null
+            child: shownHint == null
                 ? const SizedBox(width: double.infinity)
                 : Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -269,19 +274,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: soon ? AppColors.surface : AppColors.warnSoft,
+                        color: calm ? AppColors.surface : AppColors.warnSoft,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: soon ? AppColors.border : AppColors.warnBorder),
+                        border: Border.all(color: calm ? AppColors.border : AppColors.warnBorder),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
                             size: 18,
-                            color: soon ? AppColors.muted : AppColors.warn,
+                            color: calm ? AppColors.muted : AppColors.warn,
                           ),
                           const SizedBox(width: 10),
-                          Expanded(child: Text(hint, style: AppText.metaSmall)),
+                          Expanded(child: Text(shownHint, style: AppText.metaSmall)),
                         ],
                       ),
                     ),
@@ -505,7 +510,7 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
           if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
           _extent = extent;
           // Start on a whole cycle so YouTube is the first card.
-          _scroll = ScrollController(initialScrollOffset: extent * items.length * (_cycles ~/ 2));
+          _scroll = ScrollController(initialScrollOffset: extent * (items.length + 1) * (_cycles ~/ 2));
         }
         return ShaderMask(
           blendMode: BlendMode.dstIn,
@@ -543,12 +548,12 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
                   controller: _scroll,
                   scrollDirection: Axis.horizontal,
                   itemExtent: extent,
-                  itemCount: items.length * _cycles,
+                  itemCount: (items.length + 1) * _cycles, // the sites, then the "more sites" card
                   itemBuilder: (context, i) {
-                    final h = items[i % items.length];
+                    final k = i % (items.length + 1);
                     return Padding(
                       padding: const EdgeInsets.only(right: _gap),
-                      child: _SiteCard(handler: h),
+                      child: k == items.length ? const _MoreSitesCard() : _SiteCard(handler: items[k]),
                     );
                   },
                 ),
@@ -557,6 +562,56 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
           ),
         );
       },
+    );
+  }
+}
+
+/// Last card of every round: opens the searchable list of the other sites yt-dlp can read.
+class _MoreSitesCard extends StatelessWidget {
+  const _MoreSitesCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final label = moreSitesCountLabel();
+    return Semantics(
+      button: true,
+      label: '$label more sites',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showMoreSitesSheet(context),
+        child: NxCard(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.add_rounded, size: 22, color: AppColors.lime),
+              ),
+              const SizedBox(height: 10),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(label, style: AppText.bodyStrong.copyWith(fontSize: 14), maxLines: 1),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'more sites',
+                  style: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted),
+                  maxLines: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
