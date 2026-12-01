@@ -8,7 +8,7 @@ so they have no entry of their own.
 
 ---
 
-## [1.1.141](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.141) - 2026-12-01
+## [1.1.144](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.144) - 2026-12-01
 
 - Improved: popups and confirmations (delete, cancel, choices, Error log) now use the same liquid-glass look as the navigation bar
 - Improved: notifications and the Undo / View messages are floating glass pills
@@ -18,7 +18,7 @@ so they have no entry of their own.
 
 ---
 
-## [1.1.140](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.140) - 2026-12-01
+## [1.1.142](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.142) - 2026-12-01
 
 - Fixed: every picture of a post with several photos showed the same thumbnail in the Library. Each card now shows its own saved picture
 - Fixed: the Downloads list shows the first picture you selected instead of the post cover
