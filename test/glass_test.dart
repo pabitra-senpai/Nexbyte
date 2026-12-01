@@ -33,7 +33,7 @@ void main() {
           .map((c) => c.decoration)
           .whereType<BoxDecoration>()
           .first;
-      expect(d.color, const Color(0xFF14191F));
+      expect(d.color, const Color(0xFF121A29));
     });
   });
 
