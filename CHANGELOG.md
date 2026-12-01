@@ -8,6 +8,13 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.150](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.150) - 2026-12-01
+
+- Improved: a new Cyber Lime colour theme in both dark and light mode: green-tinted backgrounds, cards and text fields with softer green glows
+- Improved: the system navigation bar now matches the theme
+
+---
+
 ## [1.1.149](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.149) - 2026-12-01
 
 - Improved: a clearer, less washed-out look in the dark theme: a deeper blue-black background, lighter cards with a visible border, brighter secondary text and a softer green glow
