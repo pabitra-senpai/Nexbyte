@@ -8,10 +8,10 @@ import 'package:nexbyte/shared/widgets/nx_app_icon.dart';
 
 /// Stand-in for the Kotlin side.
 class _FakeIconChannel extends AppIconChannel {
-  _FakeIconChannel({this.id = defaultAppIconId, this.allow = true});
+  _FakeIconChannel({this.id = defaultAppIconId});
 
   String id;
-  bool allow;
+  bool allow = true;
   final calls = <String>[];
 
   @override

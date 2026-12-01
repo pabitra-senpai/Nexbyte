@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Which symbol an app icon shows (drawn by NxAppIcon, and by the vector files in the Android
 /// project for the real launcher icon).
