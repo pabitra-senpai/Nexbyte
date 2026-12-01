@@ -1,80 +1,116 @@
 # Changelog
 
 All notable changes to Nexbyte are listed here, newest version first.
-Each entry lists only what shipped in that version: a line appears once,
-in the release where it first appeared, and is not repeated in later releases.
-Versions 1.1.118 and 1.1.120 only updated the in-app "What's new" notes,
-so they have no entry of their own.
+Each entry matches the notes published on the corresponding
+[GitHub Release](https://github.com/pabitra-senpai/Nexbyte/releases) page.
+
+---
+
+## [1.1.160](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.160) - 2026-12-01
+
+- New: choose your app icon in Settings > App icon, with six designs to pick from
+- Improved: a new BitChord colour palette in dark and light mode: pure black and white bases, soft neutral greys and a clean white (dark) or black (light) accent
+
+---
+
+## [1.1.158](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.158) - 2026-12-01
+
+- Improved: a new BitChord colour palette in dark and light mode: pure black and white bases, soft neutral greys and a clean white (dark) or black (light) accent
+
+---
+
+## [1.1.157](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.157) - 2026-12-01
+
+- Improved: a new Midnight Lime colour palette for dark and light mode: ink-navy backgrounds, cleaner cards and borders, and a sharper lime accent
+
+---
+
+## [1.1.155](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.155) - 2026-12-01
+
+- Fixed: the Fetch button seemed to vanish when the link was not valid; it now stays visible as a dimmed lime button
+
+---
+
+## [1.1.154](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.154) - 2026-12-01
+
+- Improved: a new opening animation where the ring badge and arrow draw themselves in before the app opens
+
+---
+
+## [1.1.153](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.153) - 2026-12-01
+
+- Improved: a new app icon, a lime ring badge with the Nexbyte arrow, used on the home screen, in the app and on the welcome screen
+
+---
+
+## [1.1.152](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.152) - 2026-12-01
+
+- New: a "1,000+ more sites" card ends the Supported row and opens a searchable list of other sites Nexbyte can try
+- Improved: a short tip on Home says that sites without a card work too
 
 ---
 
 ## [1.1.151](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.151) - 2026-12-01
 
-- New: choose the app icon in Settings > App icon. Six icons: Red, Black, White, Red waves, Lime waves and Black and red. The icon on your home screen changes right away (some phones need a few seconds)
-- New: a new default icon (a download arrow and tray on a soft red background) that follows the Android 13 themed-icon setting
-- Improved: a new BitChord colour palette in both dark and light mode: pure black (dark) and white (light) backgrounds, soft neutral grey cards, borders and text fields, and a clean white (dark) or black (light) accent in place of lime
-- Improved: the system navigation bar, the start-up screen and the dark popups over videos match the new palette
+- Improved: new Cyber Lime colour theme in both dark and light mode, with softer green glows
 
 ---
 
 ## [1.1.150](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.150) - 2026-12-01
 
-- Improved: a new Cyber Lime colour theme in both dark and light mode: green-tinted backgrounds, cards and text fields with softer green glows
-- Improved: the system navigation bar now matches the theme
+- Improved: clearer dark theme with lighter cards, brighter text and a softer glow
+- Improved: text fields stand out, and the selected tab is a solid lime pill
+- Improved: Home site cards show the full name and a small lime dot
 
 ---
 
 ## [1.1.149](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.149) - 2026-12-01
 
-- Improved: a clearer, less washed-out look in the dark theme: a deeper blue-black background, lighter cards with a visible border, brighter secondary text and a softer green glow
-- Improved: text fields are now a step lighter than the card they sit on, so they stand out
-- Improved: the selected tab in the navigation bar is a solid lime pill
-- Improved: Home site cards show the whole site name and a small lime dot instead of "Ready" on every card
+- Changed: the app now uses plain solid surfaces instead of see-through glass, everywhere
+- Changed: a solid strip appears behind the clock when a page scrolls
 
 ---
 
 ## [1.1.148](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.148) - 2026-12-01
 
-- Changed: the whole app now uses plain solid surfaces instead of see-through liquid glass: cards, navigation bar, popups, messages, player controls and chips. Layout and shapes are unchanged
-- Changed: the fade at the top of the screen is now a solid strip behind the clock that appears when a page scrolls
+- Fixed: the fade at the top of the screen is now smooth, with no hard line or extra blur
 
 ---
 
 ## [1.1.147](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.147) - 2026-12-01
 
-- Fixed: the fade at the top of the screen showed a hard line where its blur ended. It is now a plain soft fade with no blur, so the page melts away under the status bar without any edge
+- Improved: the glass at the top of the screen is cleaner and melts into the page without any visible edge
 
 ---
 
 ## [1.1.146](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.146) - 2026-12-01
 
-- Fixed: the glass at the top of the screen no longer ends in a hard line; it now fades away smoothly
-- Fixed: the navigation bar is glass only inside its rounded shape; the page continues behind it and shows normally around the rounded corners
+- Fixed: the glass at the top of the screen now fades away smoothly instead of ending in a line
+- Fixed: the navigation bar is glass only inside its rounded shape, and the page shows normally around it
 
 ---
 
 ## [1.1.145](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.145) - 2026-12-01
 
-- Improved: when Home, Downloads, Library or Settings scrolls up, the top of the screen turns into liquid glass over the status bar instead of cutting the content off
-- Improved: the pages now scroll under the status bar; nothing moves while a page is at the top
+- Improved: scrolling Home, Downloads, Library or Settings now fades in a liquid-glass strip over the status bar
 
 ---
 
 ## [1.1.144](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.144) - 2026-12-01
 
-- Improved: popups and confirmations (delete, cancel, choices, Error log) now use the same liquid-glass look as the navigation bar
-- Improved: notifications and the Undo / View messages are floating glass pills
-- Improved: the player's top and bottom controls are glass over the picture, and loading shows a small glass spinner
-- Improved: the selection bar and navigation bars have a soft shadow and a light sheen; the selection bar rises into place
+- Improved: popups, confirmations and the Error log use the liquid-glass look
+- Improved: notifications and Undo / View messages are floating glass pills
+- Improved: player controls are glass over the picture, with a glass loading spinner
+- Improved: selection bar and navigation bars have a soft shadow; the selection bar rises into place
 - Improved: filter chips have a light glass tint
 
 ---
 
 ## [1.1.142](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.142) - 2026-12-01
 
-- Fixed: every picture of a post with several photos showed the same thumbnail in the Library. Each card now shows its own saved picture
+- Fixed: every picture of a post with several photos showed the same thumbnail in the Library. Each card now shows its own picture
 - Fixed: the Downloads list shows the first picture you selected instead of the post cover
-- Improved: picture thumbnails in the Library and on Home work without internet and no longer depend on a site's link
+- Improved: picture thumbnails work without internet
 
 ---
 
@@ -102,6 +138,14 @@ so they have no entry of their own.
 
 ## [1.1.136](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.136) - 2026-11-30
 
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
+- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
+- Fixed: the Subtitle languages setting now says it only preselects languages when you turn on Subtitles
+- Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
+- Fixed: turning on Clipboard suggestion offers a copied link on Home right away
+- Improved: the Wi-Fi only setting now says it applies to new downloads
 - Improved: Settings is tidier, with the yt-dlp options in their own Engine card and clearer names
 - Fixed: raising Max downloads starts waiting downloads right away
 
@@ -109,6 +153,10 @@ so they have no entry of their own.
 
 ## [1.1.135](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.135) - 2026-11-29
 
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
+- New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
+- Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
 - Fixed: the Subtitle languages setting now says it only preselects languages when you turn on Subtitles
 - Fixed: older queued downloads with subtitles use your Subtitle languages from Settings
 - Fixed: turning on Clipboard suggestion offers a copied link on Home right away
@@ -118,6 +166,8 @@ so they have no entry of their own.
 
 ## [1.1.134](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.134) - 2026-11-29
 
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
 - New: links from any website that yt-dlp supports are accepted now, not only the sites on Home
 - Improved: when a site fails, you see yt-dlp's own message and a note that some sites need a login or a region
 
@@ -125,7 +175,8 @@ so they have no entry of their own.
 
 ## [1.1.133](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.133) - 2026-11-29
 
-- Removed: the in-app browser, the Logins screen and website sign-in, including cookies.txt import
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
 
 ---
 
@@ -134,17 +185,29 @@ so they have no entry of their own.
 - New: Browse any site inside Nexbyte (Home > Browse) and download from the page you are on
 - New: sign in on any site in the browser; its login is used automatically for downloads from that site only
 - New: Settings > Advanced > Logins: see, search and sign out of sites; cookies.txt import stays as a backup way
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
 
 ---
 
 ## [1.1.131](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.131) - 2026-11-29
 
+- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
+- New: a "Sign in" button on the login-required error; after signing in the download is tried again
+- New: a list of signed-in sites with Sign out
+- Improved: cookies.txt import stays as another way to sign in
+- Improved: new loading screen while a link is read: the address, a scanning preview and a step label
+- Fixed: the loading status text no longer overlaps itself when it changes
 - Improved: the sign-in browser is now a sheet over the app: site name and address, a privacy note, a rounded page and a big "I'm signed in" button
 
 ---
 
 ## [1.1.130](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.130) - 2026-11-29
 
+- New: sign in to a site inside Nexbyte (Settings > Advanced > Sign in with browser) for age-restricted or login-only links
+- New: a "Sign in" button on the login-required error; after signing in the download is tried again
+- New: a list of signed-in sites with Sign out
+- Improved: cookies.txt import stays as another way to sign in
 - Improved: new loading screen while a link is read: the address, a scanning preview and a step label
 - Fixed: the loading status text no longer overlaps itself when it changes
 
@@ -161,6 +224,11 @@ so they have no entry of their own.
 
 ## [1.1.128](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.128) - 2026-11-29
 
+- New: failed downloads are retried automatically, with longer waits between tries
+- New: back up and restore your settings and Library list (Settings > Backup & logs)
+- New: an on-phone Error log you can copy to report a problem
+- Improved: a failed yt-dlp update explains why and keeps using your current version
+- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
 - Improved: smoother scrolling and animations, and 90 / 120 Hz screens are used when available
 
 ---
@@ -171,6 +239,7 @@ so they have no entry of their own.
 - New: back up and restore your settings and Library list (Settings > Backup & logs)
 - New: an on-phone Error log you can copy to report a problem
 - Improved: a failed yt-dlp update explains why and keeps using your current version
+- New: tablet and landscape layout, a built-in player and "Paste & Download" on Home
 
 ---
 
@@ -197,6 +266,13 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.120](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.120) - 2026-11-28
+
+- New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
+- Improved: caption files show a subtitles icon in the Library and in Downloads
+
+---
+
 ## [1.1.119](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.119) - 2026-11-28
 
 - New: the Library has a Subtitle filter that lists your saved caption files (.srt / .vtt)
@@ -204,10 +280,18 @@ so they have no entry of their own.
 
 ---
 
-## [1.1.117](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.117) - 2026-11-28
+## [1.1.118](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.118) - 2026-11-28
 
 - Improved: the "How it works" guide is removed from Home, so Home stays clean until your first download
 - New: the four steps now appear on the "Before you start" screen as a numbered timeline, with a tip about playlists and channels
+
+---
+
+## [1.1.117](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.117) - 2026-11-28
+
+- New: the size is now shown for video, audio and image options on every site, also for sites that do not report it
+- New: the Download button shows the size, for example "Download · ≈ 1.8 GB"
+- New: a warning when the phone has little free space, and a question before a big download over mobile data
 
 ---
 
@@ -245,6 +329,7 @@ so they have no entry of their own.
 - New: Threads is now supported - public video posts
 - New: Snapchat is now supported - Spotlight videos, public stories and short links
 - New: LinkedIn is now supported - public video posts and lnkd.in links
+- Improved: tracking parts are removed from these links automatically
 
 ---
 
@@ -289,6 +374,8 @@ so they have no entry of their own.
 
 ## [1.1.104](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.104) - 2026-11-26
 
+- New: Facebook is now supported - save public videos, Reels and Watch videos (fb.watch short links too)
+- Improved: Facebook videos that need a login now show a clear message
 - Fixed: Public Facebook videos that showed "needs a login" now try the share link's real address and other forms of the link before giving up
 
 ---
@@ -327,6 +414,7 @@ so they have no entry of their own.
 - New: Optional login cookies (Settings > Advanced) - import a cookies.txt from your own account so age-restricted and login-only links can work
 - Improved: Login errors now offer a shortcut to the cookies setting
 - Private by design: the file stays on your phone, is off by default and can be removed anytime
+
 
 ---
 
