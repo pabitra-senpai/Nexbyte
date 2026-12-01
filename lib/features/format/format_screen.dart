@@ -1651,7 +1651,7 @@ class _SearchBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.field,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
@@ -1721,7 +1721,7 @@ class _RangeDialogState extends State<_RangeDialog> {
           const SizedBox(height: 6),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.bg,
+              color: AppColors.field,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.border),
             ),

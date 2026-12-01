@@ -7,6 +7,7 @@ class AppPalette {
     required this.bg,
     required this.surface,
     required this.surfaceNav,
+    required this.field,
     required this.border,
     required this.lime,
     required this.onLime,
@@ -30,6 +31,9 @@ class AppPalette {
 
   final Brightness brightness;
   final Color bg, surface, surfaceNav, border;
+
+  /// Fill of text inputs: a step lighter than the card they sit on, so a field stands out.
+  final Color field;
 
   /// The accent: buttons, selected states, links. Bright lime on dark, deeper green on light
   /// (bright lime is unreadable on white).
@@ -57,14 +61,15 @@ class AppPalette {
 
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    bg: Color(0xFF090C10),
-    surface: Color(0xFF12171E),
-    surfaceNav: Color(0xFF0C1015),
-    border: Color(0xFF1F2730),
+    bg: Color(0xFF0A101A),
+    surface: Color(0xFF172131),
+    surfaceNav: Color(0xFF121A27),
+    field: Color(0xFF243247),
+    border: Color(0xFF2E3D52),
     lime: Color(0xFFC6FF3D),
     onLime: Color(0xFF090C10),
     text: Color(0xFFF2F5F7),
-    muted: Color(0xFF8A96A3),
+    muted: Color(0xFFA7B4C2),
     radioOff: Color(0xFF3A4552),
     error: Color(0xFFFF6B6B),
     limeSoft: Color(0x1FC6FF3D),
@@ -74,11 +79,11 @@ class AppPalette {
     warn: Color(0xFFFFC45A),
     warnSoft: Color(0x14FFC45A),
     warnBorder: Color(0x33FFC45A),
-    skeleton: Color(0xFF1B2330),
+    skeleton: Color(0xFF243247),
     glassTop: Color(0x2EFFFFFF),
     glassBottom: Color(0x0AFFFFFF),
     glassEdge: [Color(0x8CFFFFFF), Color(0x14FFFFFF), Color(0x14FFFFFF), Color(0x47FFFFFF)],
-    glow: [Color(0x4AC6FF3D), Color(0x422DD4BF), Color(0x14C6FF3D), Color(0x308B5CF6)],
+    glow: [Color(0x24C6FF3D), Color(0x362DD4BF), Color(0x0FC6FF3D), Color(0x248B5CF6)],
   );
 
   /// Light mirrors [dark] token by token: same roles, same lime hue, same lime / teal / violet
@@ -91,6 +96,7 @@ class AppPalette {
     bg: Color(0xFFEDF1F5),
     surface: Color(0xFFFFFFFF),
     surfaceNav: Color(0xFFF8FAFC),
+    field: Color(0xFFEDF1F5),
     border: Color(0xFFD5DDE6),
     lime: Color(0xFF3F7000),
     onLime: Color(0xFFFFFFFF),
@@ -128,6 +134,7 @@ abstract final class AppColors {
   static Color get bg => _p.bg;
   static Color get surface => _p.surface;
   static Color get surfaceNav => _p.surfaceNav;
+  static Color get field => _p.field;
   static Color get border => _p.border;
   static Color get lime => _p.lime;
   static Color get onLime => _p.onLime;

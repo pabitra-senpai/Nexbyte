@@ -19,7 +19,7 @@ void main() {
     final name = p.brightness.name;
 
     test('$name palette: text and accents stay readable', () {
-      for (final surface in [p.bg, p.surface]) {
+      for (final surface in [p.bg, p.surface, p.field]) {
         expect(contrast(p.text, surface), greaterThanOrEqualTo(7), reason: 'text');
         expect(contrast(p.muted, surface), greaterThanOrEqualTo(4.5), reason: 'muted');
         expect(contrast(p.lime, surface), greaterThanOrEqualTo(4.5), reason: 'lime');

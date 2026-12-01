@@ -77,7 +77,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
           const SizedBox(height: 14),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.bg,
+              color: AppColors.field,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.border),
             ),

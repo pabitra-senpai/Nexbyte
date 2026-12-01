@@ -1,4 +1,5 @@
 # What's new in the next release.
 # Write one line per change, starting with "- ". Only these "- " lines are shown in the app's update screen (max 10).
-- Changed: the app now uses plain solid surfaces instead of see-through glass, everywhere
-- Changed: a solid strip appears behind the clock when a page scrolls
+- Improved: clearer dark theme with lighter cards, brighter text and a softer glow
+- Improved: text fields stand out, and the selected tab is a solid lime pill
+- Improved: Home site cards show the full name and a small lime dot

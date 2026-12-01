@@ -46,7 +46,7 @@ class NxBottomNav extends StatelessWidget {
                     height: 30,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.limeBorder,
+                        color: AppColors.lime,
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
@@ -110,13 +110,14 @@ class NxSideNav extends StatelessWidget {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         decoration: BoxDecoration(
-                          color: i == currentIndex ? AppColors.limeBorder : const Color(0x00000000),
+                          color: i == currentIndex ? AppColors.lime : const Color(0x00000000),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: _NavItem(
                           icon: NxBottomNav._items[i].$1,
                           label: NxBottomNav._items[i].$2,
                           selected: i == currentIndex,
+                          filled: true,
                           onTap: () {
                             if (i != currentIndex) HapticFeedback.selectionClick();
                             onTap(i);
@@ -135,15 +136,27 @@ class NxSideNav extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.filled = false,
+  });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
+  /// true = the whole item sits on the lime pill (side bar), so its label is dark too.
+  /// false = only the icon sits on the pill (bottom bar); the label below it stays lime.
+  final bool filled;
+
   @override
   Widget build(BuildContext context) {
+    final iconColor = selected ? AppColors.onLime : AppColors.muted;
+    final labelColor = selected ? (filled ? AppColors.onLime : AppColors.lime) : AppColors.muted;
     return Semantics(
       button: true,
       selected: selected,
@@ -154,36 +167,40 @@ class _NavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
-          child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: selected ? AppColors.lime : AppColors.muted),
-            duration: const Duration(milliseconds: 220),
-            builder: (context, color, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: 30,
-                  child: Center(
-                    child: AnimatedScale(
-                      scale: selected ? 1.1 : 1.0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                height: 30,
+                child: Center(
+                  child: AnimatedScale(
+                    scale: selected ? 1.1 : 1.0,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: iconColor),
                       duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutBack,
-                      child: Icon(icon, size: 22, color: color),
+                      builder: (context, color, _) => Icon(icon, size: 22, color: color),
                     ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                // The tab names are short single words in a fixed-width slot: with a very large
-                // system font they would run into the next tab, so only these labels are capped.
-                Text(
+              ),
+              const SizedBox(height: 2),
+              // The tab names are short single words in a fixed-width slot: with a very large
+              // system font they would run into the next tab, so only these labels are capped.
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: labelColor),
+                duration: const Duration(milliseconds: 220),
+                builder: (context, color, _) => Text(
                   label,
                   maxLines: 1,
                   softWrap: false,
                   textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
                   style: AppText.nav.copyWith(color: color),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

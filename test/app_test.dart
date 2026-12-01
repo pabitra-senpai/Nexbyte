@@ -84,7 +84,7 @@ void main() {
     expect(find.text('SUPPORTED'), findsOneWidget);
     expect(find.text('YouTube'), findsOneWidget);
     expect(find.text('Instagram'), findsOneWidget);
-    expect(find.text('Ready'), findsWidgets); // YouTube, Instagram and Facebook are on
+    expect(find.byKey(const ValueKey('site-ready')), findsWidgets); // YouTube, Instagram and Facebook are on
     // Empty field: the button pastes from the clipboard, so it is enabled
     expect(find.text('Paste & fetch'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);

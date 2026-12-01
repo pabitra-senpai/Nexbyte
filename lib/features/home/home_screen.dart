@@ -206,7 +206,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   constraints: const BoxConstraints(minHeight: 48),
                   padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
                   decoration: BoxDecoration(
-                    color: AppColors.bg,
+                    color: AppColors.field,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border),
                   ),
@@ -511,7 +511,7 @@ class _SupportedRowState extends State<_SupportedRow> with SingleTickerProviderS
           blendMode: BlendMode.dstIn,
           shaderCallback: (r) => const LinearGradient(
             colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-            stops: [0, 0.05, 0.95, 1],
+            stops: [0, 0.03, 0.97, 1],
           ).createShader(r),
           child: Listener(
             onPointerDown: (_) {
@@ -593,21 +593,34 @@ class _SiteCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(
-            handler.displayName,
-            style: AppText.bodyStrong.copyWith(fontSize: 14),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            on ? 'Ready' : 'Soon',
-            style: AppText.metaSmall.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: on ? AppColors.lime : AppColors.muted,
+          // The whole name always shows: a long one shrinks a little instead of ending in "…".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              handler.displayName,
+              style: AppText.bodyStrong.copyWith(fontSize: 14),
+              maxLines: 1,
             ),
           ),
+          const SizedBox(height: 6),
+          if (on)
+            // A small lime dot says "ready" without repeating a word on every card.
+            Semantics(
+              label: 'Ready',
+              excludeSemantics: true,
+              child: Container(
+                key: const ValueKey('site-ready'),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
+              ),
+            )
+          else
+            Text(
+              'Soon',
+              style: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted),
+            ),
         ],
       ),
     );

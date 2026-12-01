@@ -8,6 +8,15 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.149](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.149) - 2026-12-01
+
+- Improved: a clearer, less washed-out look in the dark theme: a deeper blue-black background, lighter cards with a visible border, brighter secondary text and a softer green glow
+- Improved: text fields are now a step lighter than the card they sit on, so they stand out
+- Improved: the selected tab in the navigation bar is a solid lime pill
+- Improved: Home site cards show the whole site name and a small lime dot instead of "Ready" on every card
+
+---
+
 ## [1.1.148](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.148) - 2026-12-01
 
 - Changed: the whole app now uses plain solid surfaces instead of see-through liquid glass: cards, navigation bar, popups, messages, player controls and chips. Layout and shapes are unchanged
