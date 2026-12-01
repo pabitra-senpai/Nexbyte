@@ -1,11 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
-import 'nx_brand_mark.dart';
 
-/// App-open animation. Plays once per app launch on top of the whole app, then removes itself.
+/// App-open animation ("Draw"). Plays once per app launch on top of the whole app, then removes itself.
+/// The ring badge traces itself in, then the "n" and its arrow, then the name fades up.
 /// The Android launch screen already uses the same background color, so the hand-off is seamless.
 ///
 /// To change it: edit [_total] (length) and the Interval values in [build].
@@ -20,7 +22,7 @@ class NxSplash extends StatefulWidget {
 }
 
 class _NxSplashState extends State<NxSplash> with SingleTickerProviderStateMixin {
-  static const _total = Duration(milliseconds: 2000);
+  static const _total = Duration(milliseconds: 2400);
 
   late final AnimationController _c;
   bool _done = false;
@@ -53,12 +55,12 @@ class _NxSplashState extends State<NxSplash> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     if (_done) return const SizedBox.shrink();
 
-    final glow = _step(0.0, 0.5);
-    final logo = _step(0.05, 0.5, Curves.easeOutBack);
-    final logoFade = _step(0.05, 0.35);
-    final name = _step(0.35, 0.65);
-    final bar = _step(0.40, 0.82, Curves.easeInOut);
-    final exit = _step(0.85, 1.0, Curves.easeIn);
+    final glow = _step(0.0, 0.45);
+    final ring = _step(0.0, 0.375, Curves.easeOut);
+    final body = _step(0.29, 0.625, Curves.easeInOut);
+    final head = _step(0.583, 0.75, Curves.easeOut);
+    final name = _step(0.667, 0.875);
+    final exit = _step(0.90, 1.0, Curves.easeIn);
 
     return Positioned.fill(
       child: AnimatedBuilder(
@@ -89,16 +91,25 @@ class _NxSplashState extends State<NxSplash> with SingleTickerProviderStateMixin
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: RadialGradient(
-                                    colors: [AppColors.lime.withAlpha(0x40), AppColors.lime.withAlpha(0)],
+                                    colors: [AppColors.lime.withAlpha(0x30), AppColors.lime.withAlpha(0)],
                                   ),
                                 ),
                               ),
                             ),
-                            Opacity(
-                              opacity: logoFade.value,
-                              child: Transform.scale(
-                                scale: (0.6 + 0.4 * logo.value) * (1 + 0.05 * leaving),
-                                child: const NxBrandMark(size: 96),
+                            Transform.scale(
+                              scale: 1 + 0.05 * leaving,
+                              child: Semantics(
+                                image: true,
+                                label: AppConfig.appName,
+                                child: CustomPaint(
+                                  size: const Size(150, 150),
+                                  painter: _BadgePainter(
+                                    color: AppColors.lime,
+                                    ring: ring.value,
+                                    body: body.value,
+                                    head: head.value,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -114,28 +125,6 @@ class _NxSplashState extends State<NxSplash> with SingleTickerProviderStateMixin
                           ),
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      Opacity(
-                        opacity: name.value,
-                        child: Container(
-                          width: 56,
-                          height: 3,
-                          decoration: BoxDecoration(
-                            color: AppColors.border,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: bar.value,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.lime,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -146,4 +135,69 @@ class _NxSplashState extends State<NxSplash> with SingleTickerProviderStateMixin
       ),
     );
   }
+}
+
+/// Draws the ring badge (ring + "n" turning into a download arrow) on a 512-unit grid,
+/// each part drawn up to its own progress value (0 = nothing, 1 = complete).
+class _BadgePainter extends CustomPainter {
+  const _BadgePainter({required this.color, required this.ring, required this.body, required this.head});
+
+  final Color color;
+  final double ring, body, head;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 512;
+    canvas.scale(s);
+
+    if (ring > 0) {
+      final p = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14;
+      canvas.drawArc(
+        Rect.fromCircle(center: const Offset(256, 256), radius: 182),
+        -math.pi / 2,
+        2 * math.pi * ring,
+        false,
+        p,
+      );
+    }
+
+    canvas.translate(256, 256);
+    canvas.scale(0.78);
+    canvas.translate(-256, -250);
+
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 46
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (body > 0) {
+      final path = Path()
+        ..moveTo(155, 345)
+        ..lineTo(155, 190)
+        ..quadraticBezierTo(155, 160, 190, 160)
+        ..lineTo(255, 160)
+        ..quadraticBezierTo(300, 160, 300, 205)
+        ..lineTo(300, 300);
+      final m = path.computeMetrics().first;
+      canvas.drawPath(m.extractPath(0, m.length * body), stroke);
+    }
+
+    if (head > 0) {
+      final path = Path()
+        ..moveTo(240, 270)
+        ..lineTo(300, 330)
+        ..lineTo(360, 270);
+      final m = path.computeMetrics().first;
+      canvas.drawPath(m.extractPath(0, m.length * head), stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BadgePainter old) =>
+      old.color != color || old.ring != ring || old.body != body || old.head != head;
 }
