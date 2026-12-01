@@ -383,12 +383,10 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     final router = GoRouter.of(context);
     router.pop();
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(added ? 'Added to downloads' : 'Already in your downloads'),
-        // With an action the snackbar would never go away on its own.
-        persist: false,
-        duration: const Duration(seconds: 4),
-        action: SnackBarAction(label: 'View', textColor: AppColors.lime, onPressed: () => router.go('/downloads')),
+      nxSnackBar(
+        message: added ? 'Added to downloads' : 'Already in your downloads',
+        actionLabel: 'View',
+        onAction: () => router.go('/downloads'),
       ),
     );
   }
@@ -1266,14 +1264,12 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
     final router = GoRouter.of(context);
     router.pop();
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(added == 0
+      nxSnackBar(
+        message: added == 0
             ? 'Already in your downloads'
-            : 'Added $added ${_isAudio ? 'audio file' : 'video'}${added == 1 ? '' : 's'} to downloads'),
-        // With an action the snackbar would never go away on its own.
-        persist: false,
-        duration: const Duration(seconds: 4),
-        action: SnackBarAction(label: 'View', textColor: AppColors.lime, onPressed: () => router.go('/downloads')),
+            : 'Added $added ${_isAudio ? 'audio file' : 'video'}${added == 1 ? '' : 's'} to downloads',
+        actionLabel: 'View',
+        onAction: () => router.go('/downloads'),
       ),
     );
   }

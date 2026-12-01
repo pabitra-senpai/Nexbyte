@@ -8,6 +8,16 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.141](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.141) - 2026-12-01
+
+- Improved: popups and confirmations (delete, cancel, choices, Error log) now use the same liquid-glass look as the navigation bar
+- Improved: notifications and the Undo / View messages are floating glass pills
+- Improved: the player's top and bottom controls are glass over the picture, and loading shows a small glass spinner
+- Improved: the selection bar and navigation bars have a soft shadow and a light sheen; the selection bar rises into place
+- Improved: filter chips have a light glass tint
+
+---
+
 ## [1.1.140](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.140) - 2026-12-01
 
 - Fixed: every picture of a post with several photos showed the same thumbnail in the Library. Each card now shows its own saved picture

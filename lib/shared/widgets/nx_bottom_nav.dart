@@ -29,6 +29,8 @@ class NxBottomNav extends StatelessWidget {
         child: NxGlass(
           radius: 26,
           blur: 20,
+          lifted: true,
+          shadowDy: -4, // the bar sits at the bottom, so its shadow falls upward onto the page
           padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
           child: LayoutBuilder(
             builder: (context, box) {
@@ -96,6 +98,7 @@ class NxSideNav extends StatelessWidget {
           child: NxGlass(
             radius: 26,
             blur: 20,
+            lifted: true,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: SingleChildScrollView(
               child: Column(

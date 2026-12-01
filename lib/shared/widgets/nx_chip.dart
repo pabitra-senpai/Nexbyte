@@ -20,7 +20,15 @@ class NxChip extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 36),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: active ? AppColors.lime : AppColors.surface,
+        color: active ? AppColors.lime : null,
+        // Not selected = a light glass tint (no blur: there can be many chips on a page).
+        gradient: active
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.glassTop, AppColors.glassBottom],
+              ),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: active ? AppColors.lime : AppColors.border),
       ),

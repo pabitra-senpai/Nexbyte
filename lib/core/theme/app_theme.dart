@@ -38,7 +38,9 @@ ThemeData buildTheme(AppPalette p) {
       trackOutlineColor: WidgetStateProperty.all(p.border),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: p.surface,
+      // Transparent: the liquid-glass pill is drawn by nxSnackBar (core/messenger.dart).
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       contentTextStyle: TextStyle(color: p.text, fontFamily: 'Manrope'),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

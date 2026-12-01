@@ -8,6 +8,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../shared/widgets/nx_appear.dart';
+import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
 import '../player/open_media.dart';
 import 'library_provider.dart';
@@ -286,8 +287,18 @@ class _SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NxCard(
-      blur: 14, // floats over the list, so the frosted look is kept here
+    // Floats over the list: frosted, lifted by a soft shadow, and it rises into place.
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(offset: Offset(0, (1 - t) * 14), child: child),
+      ),
+      child: NxGlass(
+      blur: 14,
+      lifted: true,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
@@ -316,6 +327,7 @@ class _SelectionBar extends StatelessWidget {
             onPressed: onDelete,
           ),
         ],
+      ),
       ),
     );
   }

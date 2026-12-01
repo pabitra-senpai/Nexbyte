@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show BlurStyle, ImageFilter, MaskFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,7 +6,10 @@ import '../../core/theme/app_colors.dart';
 
 /// Liquid-glass surface: frosted blur of whatever is behind it, a soft see-through tint,
 /// and a thin light edge that is brighter on the top-left and bottom-right corners.
-/// Used by [NxCard] and the bottom navigation bar.
+/// Used by [NxCard], the navigation bars, the selection bar, popups, toasts and the player bars.
+///
+/// Two optional extras make a surface that FLOATS over content feel lifted (see [lifted]).
+/// They are off by default, so every existing use looks exactly as before.
 class NxGlass extends StatelessWidget {
   const NxGlass({
     super.key,
@@ -14,23 +17,40 @@ class NxGlass extends StatelessWidget {
     this.radius = 16,
     this.blur = 14,
     this.padding = EdgeInsets.zero,
+    this.lifted = false,
+    this.shadowDy = 6,
+    this.tint,
   });
 
   /// Switch to false to turn the blur off everywhere. The see-through look stays,
   /// and it is much lighter on old phones.
   static const bool blurEnabled = true;
 
+  /// A darker tint for glass that floats over a video or a photo (the player bars): white
+  /// text stays readable even over a bright frame. Pass it as [tint].
+  static const List<Color> overMedia = [Color(0x99000000), Color(0x80000000)];
+
   final Widget child;
   final double radius;
   final double blur;
   final EdgeInsetsGeometry padding;
+
+  /// true = a soft shadow around the outside (never inside, the glass stays clear) and a light
+  /// sheen along the top. For bars, popups and toasts that float above the page.
+  final bool lifted;
+
+  /// Vertical offset of the shadow. A bar at the bottom of the screen uses a negative value.
+  final double shadowDy;
+
+  /// Replaces the two fill colors (top-left, bottom-right). null = the palette's glass colors.
+  final List<Color>? tint;
 
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
 
     Widget body = CustomPaint(
-      foregroundPainter: _GlassEdgePainter(radius, AppColors.brightness),
+      foregroundPainter: _GlassEdgePainter(radius, AppColors.brightness, lifted),
       child: Container(
         padding: padding,
         decoration: BoxDecoration(
@@ -38,7 +58,7 @@ class NxGlass extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.glassTop, AppColors.glassBottom],
+            colors: tint ?? [AppColors.glassTop, AppColors.glassBottom],
           ),
         ),
         child: child,
@@ -55,22 +75,45 @@ class NxGlass extends StatelessWidget {
       );
     }
 
-    return ClipRRect(borderRadius: r, child: body);
+    final glass = ClipRRect(borderRadius: r, child: body);
+    if (!lifted) return glass;
+    return CustomPaint(
+      painter: _GlassShadowPainter(radius, AppColors.brightness, shadowDy),
+      child: glass,
+    );
   }
 }
 
 class _GlassEdgePainter extends CustomPainter {
-  const _GlassEdgePainter(this.radius, this.brightness);
+  const _GlassEdgePainter(this.radius, this.brightness, this.sheen);
 
   final double radius;
 
   /// Only here so the edge is repainted when the theme changes.
   final Brightness brightness;
 
+  /// A light streak along the top, like light catching the rim of the glass.
+  final bool sheen;
+
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect.deflate(0.6), Radius.circular(radius));
+
+    if (sheen && size.height > 0) {
+      final isDark = brightness == Brightness.dark;
+      final top = Rect.fromLTWH(0, 0, size.width, size.height * 0.5);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [isDark ? const Color(0x24FFFFFF) : const Color(0x80FFFFFF), const Color(0x00FFFFFF)],
+          ).createShader(top),
+      );
+    }
+
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
@@ -84,5 +127,42 @@ class _GlassEdgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GlassEdgePainter old) => old.radius != radius || old.brightness != brightness;
+  bool shouldRepaint(_GlassEdgePainter old) =>
+      old.radius != radius || old.brightness != brightness || old.sheen != sheen;
+}
+
+/// The shadow of a lifted glass surface. It is painted only OUTSIDE the shape: a shadow behind
+/// see-through glass would show through it and make it look dirty.
+class _GlassShadowPainter extends CustomPainter {
+  const _GlassShadowPainter(this.radius, this.brightness, this.dy);
+
+  final double radius;
+  final Brightness brightness;
+  final double dy;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final outside = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(rect.inflate(64)),
+      Path()..addRRect(rrect),
+    );
+    final isDark = brightness == Brightness.dark;
+    canvas.save();
+    canvas.clipPath(outside);
+    canvas.drawRRect(
+      rrect.shift(Offset(0, dy)),
+      Paint()
+        ..color = isDark ? const Color(0x66000000) : const Color(0x331B2733)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GlassShadowPainter old) =>
+      old.radius != radius || old.brightness != brightness || old.dy != dy;
 }

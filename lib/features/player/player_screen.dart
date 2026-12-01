@@ -12,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
+import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
 import 'open_media.dart';
 
@@ -204,7 +205,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
 
   Widget _surface(PlayerArgs args, VideoPlayerController? c, bool ready) {
     if (_error != null) return _errorView();
-    if (!ready || c == null) return const CircularProgressIndicator();
+    if (!ready || c == null) return _spinner();
     if (args.isAudio) return _audioCover(args);
     return ValueListenableBuilder<VideoPlayerValue>(
       valueListenable: c,
@@ -215,8 +216,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
             aspectRatio: v.aspectRatio > 0 ? v.aspectRatio : 16 / 9,
             child: VideoPlayer(c),
           ),
-          if (v.isBuffering) const CircularProgressIndicator(),
+          if (v.isBuffering) _spinner(),
         ],
+      ),
+    );
+  }
+
+  /// Loading / buffering: a small glass puck instead of a bare spinner.
+  Widget _spinner() {
+    return NxGlass(
+      radius: 28,
+      blur: 12,
+      tint: NxGlass.overMedia,
+      padding: const EdgeInsets.all(14),
+      child: SizedBox(
+        width: 28,
+        height: 28,
+        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.limeBright),
       ),
     );
   }
@@ -254,18 +270,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
   }
 
   Widget _topBar(PlayerArgs args) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xB3000000), Color(0x00000000)],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+    // A floating glass pill over the picture (darker tint, so white text stays readable).
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: NxGlass(
+          radius: 24,
+          blur: 16,
+          lifted: true,
+          tint: NxGlass.overMedia,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: Row(
             children: [
               IconButton(
@@ -296,18 +311,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
   }
 
   Widget _bottomBar(VideoPlayerController c) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x00000000), Color(0xCC000000)],
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: NxGlass(
+          radius: 28,
+          blur: 16,
+          lifted: true,
+          shadowDy: -4,
+          tint: NxGlass.overMedia,
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
           child: ValueListenableBuilder<VideoPlayerValue>(
             valueListenable: c,
             builder: (context, v, _) {

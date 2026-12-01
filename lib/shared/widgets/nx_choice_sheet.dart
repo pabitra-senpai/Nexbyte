@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'nx_glass.dart';
 import 'nx_radio_row.dart';
 
-/// The app's popup card: centered, rounded, with the same surface and border as the other cards.
+/// The app's popup card: centered, rounded liquid glass (blur, tint, light edge, soft shadow).
 /// It fades and scales in (and out). Returns whatever the card pops with, or null if dismissed.
 Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}) {
   return showGeneralDialog<T>(
@@ -19,14 +20,16 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
-            child: Material(
-              color: AppColors.surface,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: AppColors.border),
+            // Liquid glass over the dimmed page. The Material is transparent: it is only here
+            // so the rows inside can show their ink splash.
+            child: NxGlass(
+              radius: 20,
+              blur: 22,
+              lifted: true,
+              child: Material(
+                color: Colors.transparent,
+                child: SingleChildScrollView(child: builder(ctx)),
               ),
-              child: SingleChildScrollView(child: builder(ctx)),
             ),
           ),
         ),

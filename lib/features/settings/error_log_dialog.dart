@@ -6,6 +6,7 @@ import '../../core/app_log.dart';
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../shared/widgets/nx_choice_sheet.dart';
 
 /// Shows the on-phone error log. The person can copy it (to paste into a GitHub issue or a chat),
 /// open the issues page, or clear it. Nothing is ever sent by the app itself.
@@ -15,59 +16,73 @@ Future<void> showErrorLogDialog(
   required String engineVersion,
   required Future<void> Function(String url) openUrl,
 }) {
-  return showDialog<void>(
-    context: context,
+  return showNxPopup<void>(
+    context,
     builder: (ctx) {
       return StatefulBuilder(
         builder: (ctx, setState) {
           final text = AppLog.export(appVersion: appVersion, engineVersion: engineVersion);
-          return AlertDialog(
-            backgroundColor: AppColors.surface,
-            title: Text('Error log', style: AppText.itemTitle),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.5),
-                child: SingleChildScrollView(
-                  child: SelectableText(text, style: AppText.metaSmall),
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Error log', style: AppText.itemTitle),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.5),
+                    child: SingleChildScrollView(
+                      child: SelectableText(text, style: AppText.metaSmall),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: AppLog.isEmpty
+                            ? null
+                            : () async {
+                                await AppLog.clear();
+                                setState(() {});
+                              },
+                        child: Text('Clear', style: TextStyle(color: AppLog.isEmpty ? AppColors.muted : AppColors.error)),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          // The log is too long for a link, so it goes to the clipboard and the person pastes it.
+                          await Clipboard.setData(ClipboardData(text: text));
+                          showToast('Log copied. Paste it into the issue');
+                          final url = Uri.parse('${AppConfig.repoUrl}/issues/new').replace(queryParameters: {
+                            'title': 'Problem with Nexbyte $appVersion',
+                            'body': 'The error log is copied to the clipboard \u2014 paste it here.',
+                          });
+                          try {
+                            await openUrl(url.toString());
+                          } catch (_) {
+                            showToast('Could not open the link');
+                          }
+                        },
+                        child: Text('GitHub issues', style: TextStyle(color: AppColors.muted)),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: text));
+                          showToast('Copied. Paste it where you want to send it');
+                        },
+                        child: Text('Copy', style: TextStyle(color: AppColors.lime)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: AppLog.isEmpty
-                    ? null
-                    : () async {
-                        await AppLog.clear();
-                        setState(() {});
-                      },
-                child: Text('Clear', style: TextStyle(color: AppLog.isEmpty ? AppColors.muted : AppColors.error)),
-              ),
-              TextButton(
-                onPressed: () async {
-                  // The log is too long for a link, so it goes to the clipboard and the person pastes it.
-                  await Clipboard.setData(ClipboardData(text: text));
-                  showToast('Log copied. Paste it into the issue');
-                  final url = Uri.parse('${AppConfig.repoUrl}/issues/new').replace(queryParameters: {
-                    'title': 'Problem with Nexbyte $appVersion',
-                    'body': 'The error log is copied to the clipboard \u2014 paste it here.',
-                  });
-                  try {
-                    await openUrl(url.toString());
-                  } catch (_) {
-                    showToast('Could not open the link');
-                  }
-                },
-                child: Text('GitHub issues', style: TextStyle(color: AppColors.muted)),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: text));
-                  showToast('Copied. Paste it where you want to send it');
-                },
-                child: Text('Copy', style: TextStyle(color: AppColors.lime)),
-              ),
-            ],
           );
         },
       );
