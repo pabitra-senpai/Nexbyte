@@ -8,6 +8,17 @@ so they have no entry of their own.
 
 ---
 
+## [1.1.139](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.139) - 2026-12-01
+
+- Fixed: downloading a playlist now keeps site settings and asks before using mobile data or a nearly full phone
+- New: save subtitles for every video of a playlist (uses your Subtitle languages from Settings)
+- Fixed: two downloads with the same name finishing together no longer clash in Download/Nexbyte
+- Fixed: canceling an image download now also removes its leftover partial files
+- Fixed: the download notification keeps running reliably during long downloads
+- Improved: Library and Downloads load and save faster; your existing list moves over automatically
+
+---
+
 ## [1.1.138](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.138) - 2026-11-30
 
 - Improved: updating yt-dlp asks before using mobile data, and the automatic update only runs on Wi-Fi

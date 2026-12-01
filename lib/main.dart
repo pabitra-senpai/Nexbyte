@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/app_log.dart';
 import 'data/repositories/prefs.dart';
+import 'data/repositories/record_store.dart';
+import 'data/repositories/sqlite_record_db.dart';
 import 'features/home/share_intake.dart';
 import 'features/onboarding/welcome_screen.dart';
 
@@ -42,10 +44,42 @@ Future<void> main() async {
     systemNavigationBarIconBrightness: Brightness.light,
   ));
 
+  // Library and download queue live in SQLite. The first launch after this change imports the old
+  // JSON lists (the old copy is kept). If the database cannot be used for any reason, the app
+  // falls back to the old SharedPreferences lists, so nothing is ever lost or blocked.
+  final RecordStore records = await _openRecordStore(prefs);
+  // Pending writes are flushed whenever the app leaves the screen.
+  WidgetsBinding.instance.addObserver(_FlushOnPause(records));
+
   runApp(ProviderScope(
-    overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      recordStoreProvider.overrideWithValue(records),
+    ],
     child: const NexbyteApp(),
   ));
 
   ShareIntake.init();
+}
+
+Future<RecordStore> _openRecordStore(SharedPreferences prefs) async {
+  try {
+    return await DbRecordStore.open(await SqliteRecordDb.open(), prefs);
+  } catch (e) {
+    AppLog.add('storage', 'SQLite not used, kept the old storage: $e');
+    return PrefsRecordStore(prefs);
+  }
+}
+
+class _FlushOnPause with WidgetsBindingObserver {
+  _FlushOnPause(this._store);
+
+  final RecordStore _store;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached || state == AppLifecycleState.inactive) {
+      _store.flush();
+    }
+  }
 }

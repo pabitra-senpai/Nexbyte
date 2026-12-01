@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 
 /**
@@ -21,12 +22,22 @@ class DownloadService : Service() {
         val percent = intent?.getIntExtra("percent", 0) ?: 0
         val text = intent?.getStringExtra("text") ?: "Downloading"
         val notification = Notifier.progress(this, text, percent, count)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(Notifier.PROGRESS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(Notifier.PROGRESS_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(Notifier.PROGRESS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(Notifier.PROGRESS_ID, notification)
+            }
+            // Only now is the service really in the foreground.
+            foreground = true
+            startRequestedAt = 0L
+        } catch (e: Exception) {
+            // The system refused (for example a background start limit). Say so, so the next
+            // update asks again instead of believing the service is running.
+            foreground = false
+            startRequestedAt = 0L
+            stopSelf()
         }
-        running = true
         return START_NOT_STICKY
     }
 
@@ -40,32 +51,45 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
-        running = false
+        foreground = false
+        startRequestedAt = 0L
         super.onDestroy()
     }
 
     companion object {
+        /** True only between a successful startForeground() and onDestroy() / stop(). */
         @Volatile
-        private var running = false
+        private var foreground = false
+
+        /** Uptime (ms) of the last startForegroundService() call that has not arrived yet; 0 = none. */
+        @Volatile
+        private var startRequestedAt = 0L
 
         fun update(ctx: Context, count: Int, percent: Int, text: String) {
             try {
-                if (running) {
-                    Notifier.notifyProgress(ctx, text, percent, count)
-                } else {
-                    val intent = Intent(ctx, DownloadService::class.java)
-                        .putExtra("count", count)
-                        .putExtra("percent", percent)
-                        .putExtra("text", text)
-                    ContextCompat.startForegroundService(ctx, intent)
+                val now = SystemClock.elapsedRealtime()
+                when (decideServiceAction(foreground, startRequestedAt, now)) {
+                    ServiceAction.UPDATE_NOTIFICATION -> Notifier.notifyProgress(ctx, text, percent, count)
+                    ServiceAction.WAIT -> Unit
+                    ServiceAction.START -> {
+                        startRequestedAt = now
+                        val intent = Intent(ctx, DownloadService::class.java)
+                            .putExtra("count", count)
+                            .putExtra("percent", percent)
+                            .putExtra("text", text)
+                        ContextCompat.startForegroundService(ctx, intent)
+                    }
                 }
             } catch (e: Exception) {
                 // Starting a foreground service can be refused by the system; downloads keep running.
+                // The request is forgotten so the next update tries again.
+                startRequestedAt = 0L
             }
         }
 
         fun stop(ctx: Context) {
-            running = false
+            foreground = false
+            startRequestedAt = 0L
             try {
                 ctx.stopService(Intent(ctx, DownloadService::class.java))
             } catch (e: Exception) {

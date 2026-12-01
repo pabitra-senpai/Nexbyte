@@ -10,10 +10,16 @@ The version is computed, not typed by hand: the workflow takes `MAJOR.MINOR` fro
 `version:` in `pubspec.yaml` (currently `1.1`) and appends the GitHub Actions run number,
 so run 91 publishes `v1.1.91`, run 92 publishes `v1.1.92`, and so on. A normal release
 therefore needs **no manual version bump**. Change `MAJOR.MINOR` in `pubspec.yaml` only
-when you want a new series such as `1.2.x`.
+when you want a new series such as `1.2.x`. The full version in `pubspec.yaml` (`1.1.0`) is
+only used by local and CI debug builds; release builds override it with `--build-name` and
+`--build-number`.
 
-Only the current release is kept: older releases and tags are intentionally removed.
-As of this writing the only published release and tag is `v1.1.90`.
+Older releases and tags are **kept**: nothing in the workflow deletes them, so the
+[Releases](https://github.com/pabitra-senpai/Nexbyte/releases) page lists every published build
+and the list grows with each push. Only the newest one is marked `Latest` (test builds are
+pre-releases and never `Latest`). Run numbers also count manual and failed runs, so the
+published version numbers can skip values; this is normal. If you ever want to remove old
+releases, do it by hand on GitHub (and delete the matching tags).
 
 To publish a release:
 

@@ -298,8 +298,14 @@ object EngineBridge {
 
     private var pendingStop: Runnable? = null
 
+    /**
+     * Deletes every temporary file of one download, in both places: yt-dlp leftovers
+     * ("<id>.…") in the temp folder, and partly downloaded pictures ("<id>_<n>.part") in the
+     * cache folder. The old pattern only knew the first kind.
+     */
     private fun cleanTemp(taskId: String) {
-        tempDir().listFiles { f -> f.name.startsWith("$taskId.") }?.forEach { it.delete() }
+        tempDir().listFiles { f -> TempFileNames.isTaskTemp(f.name, taskId) }?.forEach { it.delete() }
+        appContext.cacheDir.listFiles { f -> f.isFile && TempFileNames.isImagePart(f.name, taskId) }?.forEach { it.delete() }
     }
 
     /**

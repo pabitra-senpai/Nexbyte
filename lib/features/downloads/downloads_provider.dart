@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +13,7 @@ import '../../data/engine/engine_errors.dart';
 import '../../data/engine/info_parser.dart';
 import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
-import '../../data/repositories/prefs.dart';
+import '../../data/repositories/record_store.dart';
 import '../library/library_provider.dart';
 import '../settings/engine_busy_provider.dart';
 import '../settings/settings_provider.dart';
@@ -22,8 +21,6 @@ import '../settings/settings_provider.dart';
 /// Queue + progress + saving. Video/audio run in yt-dlp (native);
 /// images are fetched over HTTP here and saved with MediaStore (native).
 class DownloadsNotifier extends Notifier<List<DownloadTask>> {
-  static const _key = 'downloads_v1';
-
   StreamSubscription<Map<String, dynamic>>? _sub;
   StreamSubscription<NetworkState>? _netSub;
   Timer? _retryTimer;
@@ -147,12 +144,9 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   // ---------- storage ----------
 
   List<DownloadTask> _load() {
-    final raw = ref.read(sharedPrefsProvider).getString(_key);
-    if (raw == null) return const [];
+    final rows = ref.read(recordStoreProvider).load(kDownloadsCollection);
     try {
-      final list = [
-        for (final e in jsonDecode(raw) as List) DownloadTask.fromJson(Map<String, dynamic>.from(e as Map)),
-      ];
+      final list = [for (final e in rows) DownloadTask.fromJson(e)];
       // The app was closed while these were running: let the user resume them.
       return [
         for (final t in list)
@@ -173,7 +167,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       }
       keep.add(t);
     }
-    ref.read(sharedPrefsProvider).setString(_key, jsonEncode([for (final t in keep) t.toJson()]));
+    ref.read(recordStoreProvider).save(kDownloadsCollection, [for (final t in keep) t.toJson()]);
   }
 
   // ---------- public actions ----------

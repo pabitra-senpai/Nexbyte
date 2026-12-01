@@ -1,7 +1,7 @@
 name: nexbyte
 description: Download videos, audio, images and thumbnails from share links.
 publish_to: 'none'
-version: 1.1.99+99
+version: 1.1.0
 
 environment:
   sdk: ^3.4.0
@@ -13,6 +13,7 @@ dependencies:
   flutter_riverpod: ^2.5.1
   go_router: ^18.1.0
   shared_preferences: ^2.2.3
+  sqflite: ^2.3.3 # Library + download queue (see data/repositories/record_store.dart)
   crypto: ^3.0.3
   video_player: ^2.9.2 # built-in player in the Library
 

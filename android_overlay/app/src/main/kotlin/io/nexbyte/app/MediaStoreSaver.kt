@@ -5,9 +5,11 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
@@ -45,66 +47,87 @@ object MediaStoreSaver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) saveQ(ctx, src, name, mime)
         else saveLegacy(ctx, src, name, mime)
 
-    /** "name.ext" -> "name (1).ext" -> "name (2).ext", the first one that is not in [taken] (lower case). */
-    internal fun uniqueName(name: String, taken: Set<String>): String {
-        if (name.lowercase() !in taken) return name
-        val dot = name.lastIndexOf('.')
-        val hasExt = dot > 0 && name.length - dot <= 9
-        val base = if (hasExt) name.substring(0, dot) else name
-        val ext = if (hasExt) name.substring(dot) else ""
-        var n = 1
-        while (true) {
-            val candidate = "$base ($n)$ext"
-            if (candidate.lowercase() !in taken) return candidate
-            n++
-        }
-    }
+    /**
+     * Names promised to downloads that are still being saved. Several downloads can finish at the
+     * same moment; without this they would all pick the same free name (see [NameReservations]).
+     */
+    private val reservations = NameReservations()
 
     // ------------------------------------------------------------ Download/Nexbyte (Android 10+)
 
     private fun saveQ(ctx: Context, src: File, name: String, mime: String): Map<String, Any?> {
         val resolver = ctx.contentResolver
         val relative = "${Environment.DIRECTORY_DOWNLOADS}/Nexbyte"
-        val finalName = uniqueName(name, namesInDownloads(resolver, "$relative/"))
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, finalName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relative)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw IOException("Cannot create the file")
+        val dirKey = "mediastore:$relative"
+        val finalName = reservations.reserve(dirKey, name) { namesInDownloads(resolver, relative) }
         try {
-            resolver.openOutputStream(uri)!!.use { out ->
-                src.inputStream().use { it.copyTo(out) }
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, finalName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relative)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-        } catch (e: Throwable) {
-            resolver.delete(uri, null, null)
-            throw e
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Cannot create the file")
+            try {
+                resolver.openOutputStream(uri)!!.use { out ->
+                    src.inputStream().use { it.copyTo(out) }
+                }
+            } catch (e: Throwable) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            // MediaStore renames a clash by itself, so the name it really used is read back.
+            val savedName = displayNameOf(resolver, uri) ?: finalName
+            return mapOf("uri" to uri.toString(), "path" to "", "name" to savedName, "mime" to mime, "size" to src.length())
+        } finally {
+            reservations.release(dirKey, finalName)
         }
-        values.clear()
-        values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
-        val savedName = displayNameOf(resolver, uri) ?: finalName
-        return mapOf("uri" to uri.toString(), "path" to "", "name" to savedName, "mime" to mime, "size" to src.length())
     }
 
-    private fun namesInDownloads(resolver: ContentResolver, relativeWithSlash: String): Set<String> {
+    /**
+     * Lower-case names already in [relative] (e.g. "Download/Nexbyte"), including files that are
+     * still being written (IS_PENDING). RELATIVE_PATH is matched with and without the trailing
+     * slash, because a query with the wrong form silently returns nothing.
+     */
+    private fun namesInDownloads(resolver: ContentResolver, relative: String): Set<String> {
         val out = HashSet<String>()
         try {
-            resolver.query(
-                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
-                "${MediaStore.MediaColumns.RELATIVE_PATH}=?",
-                arrayOf(relativeWithSlash),
-                null,
-            )?.use { c ->
+            val variants = relativePathVariants(relative)
+            val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} IN (${variants.joinToString(",") { "?" }})"
+            val args = variants.toTypedArray()
+            val projection = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME)
+            val base = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val cursor: Cursor? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val extras = Bundle().apply {
+                    putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+                    putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args)
+                    putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                }
+                resolver.query(base, projection, extras, null)
+            } else {
+                queryIncludingPendingQ(resolver, base, projection, selection, args)
+            }
+            cursor?.use { c ->
                 while (c.moveToNext()) c.getString(0)?.let { out.add(it.lowercase()) }
             }
         } catch (_: Exception) {
         }
         return out
     }
+
+    /** Android 10 only: setIncludePending() is the way to see files that are still being written. */
+    @Suppress("DEPRECATION")
+    private fun queryIncludingPendingQ(
+        resolver: ContentResolver,
+        base: Uri,
+        projection: Array<String>,
+        selection: String,
+        args: Array<String>,
+    ): Cursor? = resolver.query(MediaStore.setIncludePending(base), projection, selection, args, null)
 
     // ------------------------------------------------------------ Download/Nexbyte (Android 7-9)
 
@@ -116,9 +139,14 @@ object MediaStoreSaver {
         }
         val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Nexbyte")
         dir.mkdirs()
-        val taken = dir.list()?.map { it.lowercase() }?.toSet() ?: emptySet()
-        val dest = File(dir, uniqueName(name, taken))
-        src.copyTo(dest)
+        val dirKey = "file:${dir.absolutePath}"
+        val finalName = reservations.reserve(dirKey, name) { dir.list()?.map { it.lowercase() }?.toSet() ?: emptySet() }
+        val dest = File(dir, finalName)
+        try {
+            src.copyTo(dest)
+        } finally {
+            reservations.release(dirKey, finalName)
+        }
         MediaScannerConnection.scanFile(ctx, arrayOf(dest.absolutePath), arrayOf(mime), null)
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", dest)
         return mapOf("uri" to uri.toString(), "path" to dest.absolutePath, "name" to dest.name, "mime" to mime, "size" to dest.length())
@@ -133,22 +161,27 @@ object MediaStoreSaver {
 
         val parentId = DocumentsContract.getTreeDocumentId(tree)
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentId)
-        val finalName = uniqueName(name, childNames(resolver, tree, parentId))
-        val doc = DocumentsContract.createDocument(resolver, parent, mime, finalName)
-            ?: throw IOException("Cannot create the file")
+        val dirKey = "tree:$tree"
+        val finalName = reservations.reserve(dirKey, name) { childNames(resolver, tree, parentId) }
         try {
-            resolver.openOutputStream(doc)!!.use { out ->
-                src.inputStream().use { it.copyTo(out) }
-            }
-        } catch (e: Throwable) {
+            val doc = DocumentsContract.createDocument(resolver, parent, mime, finalName)
+                ?: throw IOException("Cannot create the file")
             try {
-                DocumentsContract.deleteDocument(resolver, doc)
-            } catch (_: Exception) {
+                resolver.openOutputStream(doc)!!.use { out ->
+                    src.inputStream().use { it.copyTo(out) }
+                }
+            } catch (e: Throwable) {
+                try {
+                    DocumentsContract.deleteDocument(resolver, doc)
+                } catch (_: Exception) {
+                }
+                throw e
             }
-            throw e
+            val savedName = displayNameOf(resolver, doc) ?: finalName
+            return mapOf("uri" to doc.toString(), "path" to "", "name" to savedName, "mime" to mime, "size" to src.length())
+        } finally {
+            reservations.release(dirKey, finalName)
         }
-        val savedName = displayNameOf(resolver, doc) ?: finalName
-        return mapOf("uri" to doc.toString(), "path" to "", "name" to savedName, "mime" to mime, "size" to src.length())
     }
 
     private fun childNames(resolver: ContentResolver, tree: Uri, parentId: String): Set<String> {

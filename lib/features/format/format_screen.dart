@@ -17,6 +17,7 @@ import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../settings/settings_provider.dart';
+import 'download_request_builder.dart';
 import 'media_info_provider.dart';
 
 /// Preview + choose Video / Audio / Image + quality, then Download.
@@ -108,7 +109,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   bool _onWifi = true;
 
   /// A download over mobile data asks first from this size on.
-  static const _bigOnMobile = 500 * 1024 * 1024;
+  static const _bigOnMobile = kBigOnMobileBytes;
 
   @override
   void initState() {
@@ -348,14 +349,12 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
       if (!go || !mounted) return;
     }
 
-    DownloadRequest request({String? label, List<String> subLangs = const [], bool only = false}) => DownloadRequest(
-          url: info.sourceUrl,
-          title: info.title,
-          platformId: info.platformId,
-          platformName: info.platformName,
+    DownloadRequest request({String? label, List<String> subLangs = const [], bool only = false}) =>
+        buildDownloadRequest(
+          info: info,
+          handler: handler,
           kind: kind,
           optionLabel: label ?? opt.label,
-          thumbnailUrl: info.thumbnailUrl,
           height: only ? null : opt.height,
           audioFormat: opt.audioFormat,
           audioQuality: opt.audioQuality,
@@ -363,10 +362,6 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
               ? [for (final i in indexes) info.images[i].urlFor(opt.imageQuality ?? ImageQuality.original)]
               : const [],
           isThumbnail: info.hasVideo,
-          extraArgs: handler?.downloadArgs ?? const [],
-          httpHeaders: handler?.requestHeaders ?? const {},
-          userAgent: handler?.userAgent,
-          subtitles: subLangs.isNotEmpty,
           subtitleLangs: subLangs,
           subtitlesOnly: only,
         );
@@ -1034,6 +1029,14 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
 
   late bool _hasMore = info.hasMore;
   bool _loadingMore = false;
+
+  /// Free space and connection, for the confirmations before a big download.
+  int? _freeBytes;
+  bool _onWifi = true;
+
+  /// Also save the captions with every selected video (Video mode only). The languages come
+  /// from Settings (Subtitle languages); nothing is probed per video.
+  bool _subs = false;
   int _pages = 1;
 
   String _query = '';
@@ -1073,6 +1076,22 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   void initState() {
     super.initState();
     _searchFocus.addListener(() => setState(() {}));
+    _loadDevice();
+  }
+
+  Future<void> _loadDevice() async {
+    final engine = ref.read(engineProvider);
+    try {
+      final free = await engine.freeBytes();
+      final net = await engine.networkState();
+      if (!mounted) return;
+      setState(() {
+        _freeBytes = free;
+        _onWifi = net.wifi;
+      });
+    } catch (_) {
+      // Unknown: no warnings, never blocks a download.
+    }
   }
 
   @override
@@ -1180,30 +1199,59 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
     });
   }
 
-  void _download() {
+  Future<void> _download() async {
     final opt = _options[_choice];
     final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
     final notifier = ref.read(downloadsProvider.notifier);
+    final picked = [..._selected]..sort();
+
+    // Captions: the languages from Settings (no per-video probing). None set = no captions.
+    final wantSubs = !_isAudio && _subs;
+    final subLangs = wantSubs ? ref.read(settingsProvider).subLangs : const <String>[];
+
+    // Same two questions as a single download. A playlist has no known total size, so the
+    // size rules use a rough estimate and the mobile-data rule counts videos instead.
+    final estimate = playlistEstimateBytes(count: picked.length, audio: _isAudio);
+    if (playlistLowSpace(freeBytes: _freeBytes, estimateBytes: estimate)) {
+      final go = await showNxConfirm(
+        context,
+        title: 'Low storage',
+        message: 'Your phone has ${formatBytes(_freeBytes!)} free. ${picked.length} '
+            '${_isAudio ? 'audio files' : 'videos'} need roughly ${formatBytes(estimate!)} '
+            'and room for temporary copies while they are saved. Some may fail.',
+        confirmLabel: 'Download anyway',
+      );
+      if (!go || !mounted) return;
+    } else if (playlistNeedsMobileConfirm(count: picked.length, onWifi: _onWifi)) {
+      final go = await showNxConfirm(
+        context,
+        title: 'Use mobile data?',
+        message: 'You are about to download ${picked.length} '
+            '${_isAudio ? 'audio files' : 'videos'} and you are not on Wi-Fi. This can use a lot of data.',
+        confirmLabel: 'Download',
+      );
+      if (!go || !mounted) return;
+    }
+
     final batchId = DateTime.now().microsecondsSinceEpoch.toString();
     var added = 0;
-    for (final i in [..._selected]..sort()) {
+    for (final i in picked) {
       final e = _entries[i];
       final own = _isAudio ? null : _itemFormat[i];
       final use = own ?? opt;
       final ok = notifier.add(
-        DownloadRequest(
+        buildDownloadRequest(
+          info: info,
+          handler: handler,
+          kind: _kind,
           url: e.url,
           title: e.title,
-          platformId: info.platformId,
-          platformName: info.platformName,
-          kind: _kind,
+          thumbnailUrl: e.thumbnailUrl,
           optionLabel: use.label,
-          thumbnailUrl: e.thumbnailUrl ?? info.thumbnailUrl,
           height: _isAudio ? null : use.height,
           audioFormat: _isAudio ? opt.audioFormat : null,
           audioQuality: _isAudio ? opt.audioQuality : null,
-          isThumbnail: false,
-          extraArgs: handler?.downloadArgs ?? const [],
+          subtitleLangs: subLangs,
           batchId: batchId,
           batchTitle: info.title,
         ),
@@ -1225,6 +1273,14 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
         action: SnackBarAction(label: 'View', textColor: AppColors.lime, onPressed: () => router.go('/downloads')),
       ),
     );
+  }
+
+  String get _playlistSubsHint {
+    if (!_subs) return 'Save captions with each video';
+    final langs = ref.read(settingsProvider).subLangs;
+    return langs.isEmpty
+        ? 'No subtitle languages are set in Settings'
+        : 'Your Settings languages (${langs.map((c) => c.toUpperCase()).join(', ')}), where a video has them';
   }
 
   String _countLabel() {
@@ -1308,6 +1364,38 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                 if (!_isAudio) ...[
                   const SizedBox(height: 8),
                   Text('Tap the tune icon on a video to give it its own quality.', style: AppText.metaSmall),
+                ],
+                if (!_isAudio) ...[
+                  const SizedBox(height: 16),
+                  NxCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    child: InkWell(
+                      onTap: () => setState(() => _subs = !_subs),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 52),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text('Subtitles', style: AppText.body),
+                                  const SizedBox(height: 2),
+                                  Text(_playlistSubsHint, style: AppText.metaSmall),
+                                ],
+                              ),
+                            ),
+                            NxToggle(
+                              label: 'Subtitles',
+                              value: _subs,
+                              onChanged: (v) => setState(() => _subs = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 20),
                 Row(

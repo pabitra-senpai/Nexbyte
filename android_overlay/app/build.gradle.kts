@@ -83,4 +83,8 @@ dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:$youtubedl")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedl")
     implementation("androidx.core:core-ktx:1.13.1")
+
+    // Plain JVM unit tests for the pure logic (file naming, temp file patterns):
+    //   cd android && ./gradlew :app:testDebugUnitTest
+    testImplementation("junit:junit:4.13.2")
 }

@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../data/repositories/prefs.dart';
+import '../../data/repositories/record_store.dart';
 
 /// How the Library list is ordered. [newest] keeps the list's own order (newest saved first).
 enum LibrarySort { newest, oldest, title, size, kind }
@@ -48,8 +48,6 @@ List<LibraryItem> sortLibrary(List<LibraryItem> items, LibrarySort sort) {
 }
 
 class LibraryNotifier extends Notifier<List<LibraryItem>> {
-  static const _key = 'library_v1';
-
   /// Deleted items stay on the phone for this long so Undo can bring them back.
   static const undoWindow = Duration(seconds: 6);
   final Map<String, _PendingDelete> _pending = {};
@@ -62,12 +60,9 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
       }
       _pending.clear();
     });
-    final raw = ref.read(sharedPrefsProvider).getString(_key);
-    if (raw == null) return const [];
+    final rows = ref.read(recordStoreProvider).load(kLibraryCollection);
     try {
-      return [
-        for (final e in jsonDecode(raw) as List) LibraryItem.fromJson(Map<String, dynamic>.from(e as Map)),
-      ];
+      return [for (final e in rows) LibraryItem.fromJson(e)];
     } catch (_) {
       return const [];
     }
@@ -75,9 +70,9 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
 
   /// Items waiting for their undo window are still saved, so if the app is
   /// closed meanwhile they come back instead of being lost with the file kept.
-  void _save() => ref.read(sharedPrefsProvider).setString(
-        _key,
-        jsonEncode([for (final i in state) i.toJson(), for (final p in _pending.values) p.item.toJson()]),
+  void _save() => ref.read(recordStoreProvider).save(
+        kLibraryCollection,
+        [for (final i in state) i.toJson(), for (final p in _pending.values) p.item.toJson()],
       );
 
   void add(LibraryItem item) {
