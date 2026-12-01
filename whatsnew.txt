@@ -1,2 +1,1 @@
-- New: choose your app icon in Settings > App icon, with six designs to pick from
-- Improved: a new BitChord colour palette in dark and light mode: pure black and white bases, soft neutral greys and a clean white (dark) or black (light) accent
+- Improved: removed the opening animation, so the app now opens straight to the first screen

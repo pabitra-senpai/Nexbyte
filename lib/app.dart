@@ -12,7 +12,6 @@ import 'features/settings/engine_boot_provider.dart';
 import 'features/settings/settings_provider.dart';
 import 'features/settings/update_provider.dart';
 import 'shared/widgets/nx_backdrop.dart';
-import 'shared/widgets/nx_splash.dart';
 import 'shared/widgets/update_gate.dart';
 
 class NexbyteApp extends ConsumerStatefulWidget {
@@ -120,7 +119,6 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
                   onDismiss: () => ref.read(updateProvider.notifier).dismiss(),
                 ),
               ),
-            const NxSplash(key: ValueKey('nx-splash')),
           ],
           ),
         ),

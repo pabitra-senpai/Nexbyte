@@ -6,6 +6,12 @@ Each entry matches the notes published on the corresponding
 
 ---
 
+## [1.1.161](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.161) - 2026-12-02
+
+- Improved: removed the opening animation, so the app now opens straight to the first screen
+
+---
+
 ## [1.1.160](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.160) - 2026-12-01
 
 - New: choose your app icon in Settings > App icon, with six designs to pick from
