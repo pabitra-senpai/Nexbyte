@@ -224,11 +224,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
 
   /// Loading / buffering: a small glass puck instead of a bare spinner.
   Widget _spinner() {
-    return NxGlass(
+    return const NxGlass(
       radius: 28,
       blur: 12,
       tint: NxGlass.overMedia,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       child: SizedBox(
         width: 28,
         height: 28,
