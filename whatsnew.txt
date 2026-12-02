@@ -2,3 +2,4 @@
 - Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
 - Improved: Home is simpler now. The Recent list and its See all button are gone
 - Fixed: the More sites list can now be closed by pulling its top bar down
+- Improved: the empty Downloads and Library screens have a new look, with a button that takes you to Home or Downloads

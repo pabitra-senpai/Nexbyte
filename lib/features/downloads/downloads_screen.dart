@@ -3,6 +3,7 @@ import 'dart:ui' as ui show FontFeature;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
@@ -59,10 +60,13 @@ class DownloadsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           if (tasks.isEmpty)
-            const NxEmptyState(
-              icon: Icons.download_outlined,
+            NxEmptyState(
+              icon: Icons.arrow_circle_down_outlined,
               title: 'No downloads yet',
               subtitle: 'Paste a link on Home to start.',
+              actionLabel: 'Paste a link',
+              onAction: () => context.go('/'),
+              aboveHeight: 55,
             ),
           if (active.isNotEmpty)
             Padding(

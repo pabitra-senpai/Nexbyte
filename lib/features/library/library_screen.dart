@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
@@ -220,9 +221,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
             const SizedBox(height: 8),
             if (items.isEmpty)
               NxEmptyState(
-                icon: Icons.video_library_outlined,
+                icon: all.isEmpty ? Icons.play_arrow_outlined : Icons.video_library_outlined,
                 title: all.isEmpty ? 'Nothing saved yet' : 'No matches',
                 subtitle: all.isEmpty ? 'Finished downloads appear here.' : 'Try another search or filter.',
+                // Only when the Library itself is empty; "No matches" has nothing to go and do.
+                actionLabel: all.isEmpty ? 'See downloads' : null,
+                onAction: all.isEmpty ? () => context.go('/downloads') : null,
+                aboveHeight: 225,
               ),
             for (var i = 0; i < items.length; i++)
               NxAppear(
