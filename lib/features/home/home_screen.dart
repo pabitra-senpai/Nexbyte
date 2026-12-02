@@ -14,8 +14,6 @@ import '../../data/platforms/platform_handler.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
-import '../library/library_provider.dart';
-import '../player/open_media.dart';
 import '../settings/settings_provider.dart';
 import 'more_sites_sheet.dart';
 
@@ -148,18 +146,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     context.push('/format', extra: r.uri.toString());
   }
 
-  Future<void> _openRecent(LibraryItem item) async {
-    await openSavedFile(
-      context,
-      ref,
-      uri: item.uri,
-      mime: item.mime,
-      title: item.title,
-      kind: item.kind,
-      thumbnailUrl: item.thumbnailUrl,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // Turning the Clipboard suggestion switch on looks at the clipboard right away (off hides the offer).
@@ -184,7 +170,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final activeCount = ref.watch(downloadsProvider.select((tasks) => tasks
         .where((t) => t.status == DownloadStatus.downloading || t.status == DownloadStatus.queued)
         .length));
-    final recent = ref.watch(libraryProvider).where((i) => !i.missing).take(2).toList();
 
     // bottom: false = the list runs behind the glass navigation bar; its bottom padding carries
     // the bar's height instead, so the last item can still scroll clear of it.
@@ -292,41 +277,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               Text('SUPPORTED', style: AppText.sectionLabel),
               const SizedBox(height: 12),
               _SupportedChips(handlers: platformRegistry.listed),
-              // Recent appears after the first download, below everything else, so nothing
-              // above it moves. The step-by-step guide lives on the first-run "Before you start"
-              // screen, so Home stays empty until then.
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                // Keep full width and top alignment while the two sections cross-fade.
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.topCenter,
-                  fit: StackFit.passthrough,
-                  children: [...previous, if (current != null) current],
-                ),
-                child: recent.isEmpty
-                    ? const SizedBox(key: ValueKey('empty'), width: double.infinity)
-                    : Column(
-                        key: const ValueKey('recent'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(child: Text('RECENT', style: AppText.sectionLabel)),
-                              TextButton(
-                                onPressed: () => context.go('/library'),
-                                style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-                                child: const Text('See all'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          for (final item in recent) _RecentRow(item: item, onTap: () => _openRecent(item)),
-                        ],
-                      ),
-              ),
             ],
           ),
         ),
@@ -602,68 +552,6 @@ class _SiteChip extends StatelessWidget {
             Text('Soon', style: AppText.metaSmall.copyWith(fontSize: 11, color: AppColors.muted)),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _RecentRow extends StatelessWidget {
-  const _RecentRow({required this.item, required this.onTap});
-
-  final LibraryItem item;
-  final VoidCallback onTap;
-
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-  static String _when(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(d.year, d.month, d.day);
-    final diff = today.difference(day).inDays;
-    if (diff <= 0) return 'Today';
-    if (diff == 1) return 'Yesterday';
-    return '${d.day} ${_months[d.month - 1]}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            NxThumb(
-              width: 44,
-              height: 44,
-              kind: item.kind,
-              url: item.thumbnailUrl,
-              localUri: item.uri,
-              localPath: item.path,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: AppText.bodyStrong.copyWith(fontSize: 14.5),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${item.meta} · ${_when(item.createdAt)}',
-                    style: AppText.metaSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
