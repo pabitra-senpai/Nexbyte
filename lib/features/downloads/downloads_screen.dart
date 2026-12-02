@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui show FontFeature;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,7 +16,10 @@ import '../player/open_media.dart';
 import 'download_details.dart';
 import 'downloads_provider.dart';
 
-/// Downloads, grouped: In progress / Needs attention / Completed.
+/// Digits of equal width, so a speed or a percent that changes does not make its text jump.
+const _tabular = [ui.FontFeature.tabularFigures()];
+
+/// Downloads, grouped: In progress / Needs attention / Completed, with a live speed card on top.
 class DownloadsScreen extends ConsumerWidget {
   const DownloadsScreen({super.key});
 
@@ -44,10 +50,10 @@ class DownloadsScreen extends ConsumerWidget {
             children: [
               Expanded(child: Text('Downloads', style: AppText.title)),
               if (done.isNotEmpty)
-                TextButton(
+                _GlassIconButton(
+                  icon: Icons.done_all_rounded,
+                  tooltip: 'Clear finished',
                   onPressed: () => ref.read(downloadsProvider.notifier).clearFinished(),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
-                  child: const Text('Clear finished'),
                 ),
             ],
           ),
@@ -58,9 +64,14 @@ class DownloadsScreen extends ConsumerWidget {
               title: 'No downloads yet',
               subtitle: 'Paste a link on Home to start.',
             ),
+          if (active.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _SpeedCard(tasks: active),
+            ),
           if (batches.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
+              padding: const EdgeInsets.fromLTRB(4, 18, 0, 10),
               child: Text('PLAYLISTS · ${batches.length}', style: AppText.sectionLabel),
             ),
             for (final b in batches) _BatchCard(batch: b),
@@ -90,7 +101,425 @@ class DownloadsScreen extends ConsumerWidget {
   }
 }
 
-/// One card per playlist / channel download: total progress, counts and controls for the whole list.
+// ---------------------------------------------------------------- shared look
+
+/// A layered glass card: a faint white gradient with a thin light edge (a plain surface in the
+/// light theme). The same language as the glass navigation bar.
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.child, this.radius = 20, this.padding = EdgeInsets.zero, this.borderColor});
+
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  /// Replaces the thin edge color (a failed download gets a faint red one).
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.brightness == Brightness.dark;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: isDark ? null : AppColors.surface,
+        gradient: isDark
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x13FFFFFF), Color(0x06FFFFFF)], // white 7.5% -> 2.5%
+              )
+            : null,
+        border: Border.all(color: borderColor ?? (isDark ? const Color(0x1AFFFFFF) : AppColors.border)),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// 3 px progress line with a soft glow at its tip (a plain accent line in the light theme).
+class _GlowBar extends StatelessWidget {
+  const _GlowBar({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0.0, 1.0);
+    final isDark = AppColors.brightness == Brightness.dark;
+    return Semantics(
+      label: 'Progress',
+      value: '${(v * 100).round()}%',
+      child: Container(
+        height: 3,
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0x1AFFFFFF) : AppColors.border,
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: v),
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+            builder: (context, w, _) => FractionallySizedBox(
+              widthFactor: w.clamp(0.0, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  color: isDark ? null : AppColors.lime,
+                  gradient: isDark ? const LinearGradient(colors: [Color(0xFF8E8E93), Color(0xFFFFFFFF)]) : null,
+                  boxShadow: isDark ? const [BoxShadow(color: Color(0x73FFFFFF), blurRadius: 10)] : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round glass icon button (44 px touch area, 38 px circle).
+class _GlassIconButton extends StatelessWidget {
+  const _GlassIconButton({required this.icon, required this.tooltip, required this.onPressed, this.color});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  /// Defaults to the page's text color.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      padding: EdgeInsets.zero,
+      onPressed: onPressed,
+      icon: Container(
+        width: 38,
+        height: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.brightness == Brightness.dark ? const Color(0x0DFFFFFF) : AppColors.surface,
+          border: Border.all(color: AppColors.brightness == Brightness.dark ? const Color(0x1AFFFFFF) : AppColors.border),
+        ),
+        child: Icon(icon, size: 18, color: color ?? AppColors.text),
+      ),
+    );
+  }
+}
+
+/// Plain round icon button without the glass circle (for the quiet "cancel" cross).
+class _QuietIconButton extends StatelessWidget {
+  const _QuietIconButton({required this.icon, required this.tooltip, required this.onPressed});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+      padding: EdgeInsets.zero,
+      icon: Icon(icon, size: 20, color: AppColors.muted),
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// Small outlined label, like "1080p · MP4".
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 120),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          text,
+          style: AppText.metaSmall.copyWith(fontSize: 11),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- speed card
+
+/// "4.20MiB/s" or "850KiB/s" (what the engine reports) as bytes per second. 0 when unknown.
+double _bytesPerSecond(String? text) {
+  if (text == null) return 0;
+  final m = RegExp(r'([\d.]+)\s?([KMGT]?)(i?)B/s', caseSensitive: false).firstMatch(text);
+  if (m == null) return 0;
+  final n = double.tryParse(m.group(1)!) ?? 0;
+  final base = m.group(3)!.isEmpty ? 1000.0 : 1024.0;
+  final power = switch (m.group(2)!.toUpperCase()) {
+    'K' => 1,
+    'M' => 2,
+    'G' => 3,
+    'T' => 4,
+    _ => 0,
+  };
+  return n * math.pow(base, power).toDouble();
+}
+
+double _totalSpeed(List<DownloadTask> tasks) {
+  var sum = 0.0;
+  for (final t in tasks) {
+    if (t.status == DownloadStatus.downloading) sum += _bytesPerSecond(t.speed);
+  }
+  return sum;
+}
+
+/// "4.2" + "MB/s", or "850" + "KB/s". A dash while there is no speed yet.
+(String, String) _speedParts(double bps) {
+  if (bps <= 0) return ('—', '');
+  final mb = bps / 1048576;
+  if (mb >= 1) return (mb.toStringAsFixed(1), 'MB/s');
+  return ((bps / 1024).round().toString(), 'KB/s');
+}
+
+String _shortEta(int seconds) {
+  if (seconds < 60) return '$seconds sec';
+  final m = seconds ~/ 60;
+  if (m < 60) return '$m min';
+  final h = m ~/ 60;
+  final rest = m % 60;
+  return rest == 0 ? '$h hr' : '$h hr $rest min';
+}
+
+/// The big card on top: the speed of everything that is downloading now, a small graph of the
+/// recent speed, the time left, and pause / cancel for all of it.
+class _SpeedCard extends ConsumerStatefulWidget {
+  const _SpeedCard({required this.tasks});
+
+  final List<DownloadTask> tasks;
+
+  @override
+  ConsumerState<_SpeedCard> createState() => _SpeedCardState();
+}
+
+class _SpeedCardState extends ConsumerState<_SpeedCard> {
+  static const _keep = 40;
+
+  /// The total speed each time it changed; drawn as the graph. Starts empty with the card.
+  final _samples = <double>[];
+  double _last = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _record();
+  }
+
+  @override
+  void didUpdateWidget(_SpeedCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _record();
+  }
+
+  void _record() {
+    final v = _totalSpeed(widget.tasks);
+    if (v == _last) return;
+    _last = v;
+    _samples.add(v);
+    if (_samples.length > _keep) _samples.removeAt(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tasks = widget.tasks;
+    final notifier = ref.read(downloadsProvider.notifier);
+    final downloading = tasks.where((t) => t.status == DownloadStatus.downloading).length;
+    final queued = tasks.where((t) => t.status == DownloadStatus.queued).length;
+    final paused = tasks.where((t) => t.status == DownloadStatus.paused).length;
+    final running = downloading + queued > 0;
+
+    var eta = 0;
+    for (final t in tasks) {
+      final s = t.etaSeconds;
+      if (t.status == DownloadStatus.downloading && s != null && s > eta) eta = s;
+    }
+    final (speedNumber, speedUnit) = _speedParts(_last);
+    final summary = [
+      if (downloading > 0) '$downloading downloading',
+      if (queued > 0) '$queued queued',
+      if (paused > 0) '$paused paused',
+    ].join(' · ');
+    final label = AppText.sectionLabel.copyWith(fontSize: 11);
+    const buttonShape = StadiumBorder();
+
+    return _GlassCard(
+      radius: 26,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('SPEED', style: label),
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          speedNumber,
+                          style: AppText.title.copyWith(
+                            fontSize: 44,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -2,
+                            height: 1,
+                            fontFeatures: _tabular,
+                          ),
+                        ),
+                        if (speedUnit.isNotEmpty) ...[
+                          const SizedBox(width: 4),
+                          Text(speedUnit, style: AppText.meta.copyWith(fontSize: 15)),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('LEFT', style: label),
+                  const SizedBox(height: 6),
+                  Text(
+                    eta > 0 ? _shortEta(eta) : '—',
+                    style: AppText.bodyStrong.copyWith(fontSize: 20, fontFeatures: _tabular),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 44,
+            width: double.infinity,
+            child: Semantics(
+              label: 'Download speed over the last few moments',
+              child: CustomPaint(painter: _SparkPainter(List<double>.of(_samples), AppColors.text)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(summary, style: AppText.metaSmall.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => running ? notifier.pauseAll() : notifier.resumeAll(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.onLime,
+                    minimumSize: const Size(0, 40),
+                    shape: buttonShape,
+                    textStyle: AppText.button.copyWith(fontSize: 13),
+                  ),
+                  child: Text(running ? 'Pause all' : 'Resume all'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  // One Undo in the snackbar brings them all back (same as a playlist's "Cancel all").
+                  onPressed: () => notifier.cancelBatch([for (final t in tasks) t.id]),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.text,
+                    side: BorderSide(color: AppColors.border),
+                    minimumSize: const Size(0, 40),
+                    shape: buttonShape,
+                    textStyle: AppText.button.copyWith(fontSize: 13),
+                  ),
+                  child: const Text('Cancel all'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The speed graph: a smooth line with a soft fade under it. Before there are two samples it is
+/// a flat line at the bottom.
+class _SparkPainter extends CustomPainter {
+  const _SparkPainter(this.samples, this.color);
+
+  final List<double> samples;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final pts = samples.length < 2 ? <double>[0, 0] : samples;
+    final top = pts.fold<double>(1, math.max);
+    final dx = size.width / (pts.length - 1);
+    double yOf(double v) => size.height - 2 - (v / top) * (size.height - 6);
+
+    final line = Path()..moveTo(0, yOf(pts.first));
+    for (var i = 1; i < pts.length; i++) {
+      final x0 = (i - 1) * dx;
+      final x1 = i * dx;
+      final mid = (x0 + x1) / 2;
+      line.cubicTo(mid, yOf(pts[i - 1]), mid, yOf(pts[i]), x1, yOf(pts[i]));
+    }
+
+    final fill = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withAlpha(0x47), color.withAlpha(0)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => true;
+}
+
+// ---------------------------------------------------------------- playlists
+
 class _BatchCard extends ConsumerWidget {
   const _BatchCard({required this.batch});
 
@@ -102,92 +531,114 @@ class _BatchCard extends ConsumerWidget {
     final notifier = ref.read(downloadsProvider.notifier);
     final pct = ((b.isFinished ? 1.0 : b.progress) * 100).round();
     final stat = AppText.metaSmall;
+    final isDark = AppColors.brightness == Brightness.dark;
     final buttonStyle = TextButton.styleFrom(
       foregroundColor: AppColors.lime,
       minimumSize: const Size(44, 40),
       padding: const EdgeInsets.symmetric(horizontal: 10),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: NxCard(
-        padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Row(
-                children: [
-                  Expanded(child: Text(b.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: 8),
-                  Text('$pct%', style: stat),
-                ],
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // A faint second layer under the card: this is a collection of downloads.
+          Positioned(
+            left: 10,
+            right: 10,
+            bottom: -5,
+            height: 22,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
+                color: isDark ? const Color(0x05FFFFFF) : null,
+                border: Border.all(color: isDark ? const Color(0x12FFFFFF) : AppColors.border),
               ),
             ),
-            const SizedBox(height: 3),
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Text.rich(
-                TextSpan(
+          ),
+          _GlassCard(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(b.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      const SizedBox(width: 8),
+                      Text('$pct%', style: stat.copyWith(fontFeatures: _tabular)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: 'Completed ${b.completed}/${b.total}'),
+                        TextSpan(text: ' · Downloading ${b.downloading}'),
+                        TextSpan(text: ' · Waiting ${b.queued}'),
+                        if (b.paused > 0) TextSpan(text: ' · Paused ${b.paused}'),
+                        if (b.failed > 0)
+                          TextSpan(text: ' · Failed ${b.failed}', style: TextStyle(color: AppColors.error)),
+                      ],
+                    ),
+                    style: stat,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _GlowBar(value: b.isFinished ? 1 : b.progress),
+                ),
+                Wrap(
                   children: [
-                    TextSpan(text: 'Completed ${b.completed}/${b.total}'),
-                    TextSpan(text: ' · Downloading ${b.downloading}'),
-                    TextSpan(text: ' · Waiting ${b.queued}'),
-                    if (b.paused > 0) TextSpan(text: ' · Paused ${b.paused}'),
+                    if (b.hasActive)
+                      TextButton(
+                        onPressed: () => notifier.pauseAll(only: {...b.downloadingIds, ...b.queuedIds}),
+                        style: buttonStyle,
+                        child: const Text('Pause all'),
+                      )
+                    else if (b.paused > 0)
+                      TextButton(
+                        onPressed: () => notifier.resumeAll(only: b.pausedIds.toSet()),
+                        style: buttonStyle,
+                        child: const Text('Resume all'),
+                      ),
+                    if (b.cancelableIds.isNotEmpty)
+                      TextButton(
+                        onPressed: () => notifier.cancelBatch(b.cancelableIds),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          minimumSize: const Size(44, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        child: const Text('Cancel all'),
+                      ),
                     if (b.failed > 0)
-                      TextSpan(text: ' · Failed ${b.failed}', style: TextStyle(color: AppColors.error)),
+                      TextButton(
+                        onPressed: () {
+                          for (final id in b.failedIds) {
+                            notifier.retry(id);
+                          }
+                        },
+                        style: buttonStyle,
+                        child: const Text('Retry failed'),
+                      ),
                   ],
                 ),
-                style: stat,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: NxProgressBar(value: b.isFinished ? 1 : b.progress),
-            ),
-            Wrap(
-              children: [
-                if (b.hasActive)
-                  TextButton(
-                    onPressed: () => notifier.pauseAll(only: {...b.downloadingIds, ...b.queuedIds}),
-                    style: buttonStyle,
-                    child: const Text('Pause all'),
-                  )
-                else if (b.paused > 0)
-                  TextButton(
-                    onPressed: () => notifier.resumeAll(only: b.pausedIds.toSet()),
-                    style: buttonStyle,
-                    child: const Text('Resume all'),
-                  ),
-                if (b.cancelableIds.isNotEmpty)
-                  TextButton(
-                    onPressed: () => notifier.cancelBatch(b.cancelableIds),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      minimumSize: const Size(44, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: const Text('Cancel all'),
-                  ),
-                if (b.failed > 0)
-                  TextButton(
-                    onPressed: () {
-                      for (final id in b.failedIds) {
-                        notifier.retry(id);
-                      }
-                    },
-                    style: buttonStyle,
-                    child: const Text('Retry failed'),
-                  ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
+
+// ---------------------------------------------------------------- sections and rows
 
 class _Section extends StatelessWidget {
   const _Section({required this.label, required this.tasks, this.actions = const []});
@@ -211,34 +662,27 @@ class _Section extends StatelessWidget {
             ],
           ),
         ),
-        NxCard(
-          child: Column(
-            children: [
-              for (var i = 0; i < tasks.length; i++)
-                NxAppear(
-                  key: ValueKey(tasks[i].id),
-                  index: i,
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    // Own layer: a progress update repaints this row, not the whole card.
-                    child: RepaintBoundary(child: _TaskRow(task: tasks[i], isLast: i == tasks.length - 1)),
-                  ),
-                ),
-            ],
+        for (var i = 0; i < tasks.length; i++)
+          NxAppear(
+            key: ValueKey(tasks[i].id),
+            index: i,
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              // Own layer: a progress update repaints this row, not the whole list.
+              child: RepaintBoundary(child: _TaskRow(task: tasks[i])),
+            ),
           ),
-        ),
       ],
     );
   }
 }
 
 class _TaskRow extends ConsumerWidget {
-  const _TaskRow({required this.task, required this.isLast});
+  const _TaskRow({required this.task});
 
   final DownloadTask task;
-  final bool isLast;
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final uri = task.outputUri;
@@ -287,19 +731,21 @@ class _TaskRow extends ConsumerWidget {
     final pct = (task.progress * 100).round();
 
     Widget leading = NxThumb(
-      width: 48,
-      height: 48,
+      width: 52,
+      height: 52,
+      radius: 16,
       kind: task.kind,
       url: thumbUrl,
       icon: task.request.subtitlesOnly ? Icons.subtitles_rounded : null,
     );
+    String? tag;
     String sub = '';
     Color subColor = AppColors.muted;
     var showBar = false;
     var actions = const <Widget>[];
     VoidCallback? onTap;
 
-    final cancelAction = _IconAction(
+    final cancelAction = _QuietIconButton(
       icon: Icons.close_rounded,
       tooltip: 'Cancel',
       onPressed: () => _cancel(notifier),
@@ -307,7 +753,7 @@ class _TaskRow extends ConsumerWidget {
 
     switch (task.status) {
       case DownloadStatus.downloading:
-        final parts = <String>[task.formatLabel, '$pct%'];
+        final parts = <String>['$pct%'];
         if ((task.message?.isNotEmpty ?? false)) {
           parts.add(task.message!);
         } else if (task.speed != null) {
@@ -315,22 +761,23 @@ class _TaskRow extends ConsumerWidget {
         }
         final eta = formatEta(task.etaSeconds == -1 ? null : task.etaSeconds);
         if (eta != null) parts.add(eta);
+        tag = task.formatLabel;
         sub = parts.join(' · ');
         showBar = true;
         onTap = () => showDownloadDetails(context, task.id);
         actions = [
-          _IconAction(icon: Icons.pause_rounded, tooltip: 'Pause', onPressed: () => notifier.togglePause(task.id)),
+          _GlassIconButton(icon: Icons.pause_rounded, tooltip: 'Pause', onPressed: () => notifier.togglePause(task.id)),
           cancelAction,
         ];
       case DownloadStatus.paused:
-        sub = '${task.formatLabel} · $pct% · Paused';
+        tag = task.formatLabel;
+        sub = '$pct% · Paused';
         showBar = true;
         onTap = () => showDownloadDetails(context, task.id);
         actions = [
-          _IconAction(
+          _GlassIconButton(
             icon: Icons.play_arrow_rounded,
             tooltip: 'Resume',
-            color: AppColors.lime,
             onPressed: () => notifier.togglePause(task.id),
           ),
           cancelAction,
@@ -341,9 +788,13 @@ class _TaskRow extends ConsumerWidget {
         actions = [cancelAction];
       case DownloadStatus.completed:
         leading = Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(12)),
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: AppColors.bg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: 1),
             duration: const Duration(milliseconds: 500),
@@ -352,10 +803,11 @@ class _TaskRow extends ConsumerWidget {
             child: Icon(Icons.check_rounded, color: AppColors.lime),
           ),
         );
+        tag = task.formatLabel;
         sub = 'Saved · Tap to open';
         onTap = () => _open(context, ref);
         actions = [
-          _IconAction(
+          _GlassIconButton(
             icon: Icons.share_rounded,
             tooltip: 'Share',
             onPressed: () => _share(ref),
@@ -365,71 +817,76 @@ class _TaskRow extends ConsumerWidget {
         sub = task.error ?? 'Download failed';
         subColor = AppColors.error;
         actions = [
-          _IconAction(
-            icon: Icons.refresh_rounded,
-            tooltip: 'Retry',
-            color: AppColors.lime,
-            onPressed: () => notifier.retry(task.id),
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton(
+              onPressed: () => notifier.retry(task.id),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.lime,
+                foregroundColor: AppColors.onLime,
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: const StadiumBorder(),
+                textStyle: AppText.button.copyWith(fontSize: 13),
+              ),
+              child: const Text('Retry'),
+            ),
           ),
         ];
     }
 
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          border: isLast ? null : Border(bottom: BorderSide(color: AppColors.border)),
-        ),
-        padding: EdgeInsets.fromLTRB(14, 12, actions.isEmpty ? 14 : 4, 12),
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(task.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 3),
-                  Text(
-                    sub,
-                    style: AppText.metaSmall.copyWith(color: subColor),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (showBar) ...[
-                    const SizedBox(height: 8),
-                    NxProgressBar(value: task.progress),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _GlassCard(
+        borderColor: task.status == DownloadStatus.failed ? AppColors.error.withAlpha(0x59) : null,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, 12, actions.isEmpty ? 12 : 4, 12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    leading,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(task.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              if (tag != null) ...[
+                                _Tag(tag),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  sub,
+                                  style: AppText.metaSmall.copyWith(fontSize: 12, color: subColor, fontFeatures: _tabular),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    ...actions,
                   ],
+                ),
+                if (showBar) ...[
+                  const SizedBox(height: 10),
+                  _GlowBar(value: task.progress),
                 ],
-              ),
+              ],
             ),
-            ...actions,
-          ],
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _IconAction extends StatelessWidget {
-  const _IconAction({required this.icon, required this.tooltip, required this.onPressed, this.color});
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  /// Defaults to the muted theme color.
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      padding: EdgeInsets.zero,
-      icon: Icon(icon, color: color ?? AppColors.muted),
-      onPressed: onPressed,
     );
   }
 }
