@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/motion.dart';
 import '../../core/messenger.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
@@ -14,6 +15,7 @@ import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
 import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
+import '../../data/platforms/platform_handler.dart';
 import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
@@ -695,36 +697,59 @@ class _Skeleton extends StatefulWidget {
   State<_Skeleton> createState() => _SkeletonState();
 }
 
-/// What the person sees while the link is read: the address that is being read, a preview of the
-/// screen that is coming (a picture with a scanning line, then two format rows), and a step label that
-/// changes with the waiting time, so a slow link still feels alive.
+/// What the person sees while the link is read ("bare icon" look, like the empty screens): the
+/// address that is being read, the site's own icon in the middle with a soft ring that spreads
+/// from it, a title and one line that changes with the waiting time, so a slow link still feels
+/// alive. Nothing else is drawn: no grey placeholder blocks.
 class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
-  // Moving highlight on the placeholders and the scanning line.
-  late final AnimationController _shimmer =
+  // The ring around the icon.
+  late final AnimationController _pulse =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
   // Counts the seconds of waiting (stops counting after 90 s; the last message stays).
   late final AnimationController _clock =
       AnimationController(vsync: this, duration: const Duration(seconds: 90))..forward();
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // "Remove animations" on the phone: the ring stays still.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
+  }
+
+  @override
   void dispose() {
-    _shimmer.dispose();
+    _pulse.dispose();
     _clock.dispose();
     super.dispose();
   }
 
-  /// The step shown on the picture.
-  String _step(int seconds) {
-    if (seconds < 3) return 'Reading details…';
-    if (seconds < 6) return 'Finding formats…';
-    return 'Preparing your options…';
-  }
-
-  /// A longer note under the card once the wait is no longer short.
-  String? _hint(int seconds) {
-    if (seconds < 10) return null;
+  /// The line under the title. A longer note appears once the wait is no longer short.
+  String _line(int seconds) {
+    if (seconds < 10) return 'This usually takes a few seconds.';
     if (seconds < 30) return 'Still working. Big playlists can take a minute.';
     return 'This is taking longer than usual. You can keep waiting or cancel.';
+  }
+
+  PlatformHandler? get _handler {
+    final uri = Uri.tryParse((widget.url ?? '').trim());
+    return uri == null ? null : platformRegistry.find(uri);
+  }
+
+  /// "Reading Instagram link". A site without its own handler is just "Reading link".
+  String get _title {
+    final h = _handler;
+    return (h == null || h.isGeneric) ? 'Reading link' : 'Reading ${h.displayName} link';
+  }
+
+  /// The site's own icon, or a globe when the site has no icon of its own.
+  Widget _siteIcon(double size) {
+    final h = _handler;
+    if (h == null || h.isGeneric) return Icon(Icons.public_rounded, size: size, color: AppColors.muted);
+    return NxPlatformIcon(platformId: h.id, fallbackLabel: h.displayName, size: size);
   }
 
   /// The link without "https://www." so that it fits on one line.
@@ -734,34 +759,7 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
     return short.isEmpty ? 'Reading link…' : short;
   }
 
-  /// A placeholder block with the moving highlight. Drawn from the text colour at a low alpha, so it
-  /// sits softly on the glass in both themes.
-  Widget _box({required double height, double? width, double radius = 10, Widget? child}) {
-    final base = AppColors.text.withAlpha(26);
-    final shine = AppColors.text.withAlpha(51);
-    return AnimatedBuilder(
-      animation: _shimmer,
-      builder: (context, child) {
-        final t = _shimmer.value;
-        return Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            gradient: LinearGradient(
-              begin: Alignment(-2 + 4 * t, 0),
-              end: Alignment(-1 + 4 * t, 0),
-              colors: [base, shine, base],
-            ),
-          ),
-          child: child,
-        );
-      },
-      child: child,
-    );
-  }
-
-  /// The address pill at the top, with a small spinner.
+  /// The address pill at the top.
   Widget _linkPill() {
     return NxGlass(
       radius: 26,
@@ -771,8 +769,9 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
           Container(
             width: 32,
             height: 32,
+            alignment: Alignment.center,
             decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.limeSoft),
-            child: Icon(Icons.public_rounded, size: 18, color: AppColors.lime),
+            child: _siteIcon(18),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -783,103 +782,58 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
               style: AppText.bodyStrong.copyWith(fontSize: 14),
             ),
           ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(color: AppColors.lime, strokeWidth: 3),
-          ),
         ],
       ),
     );
   }
 
-  /// The step label on the picture. The old label goes at once and the new one fades in, so two
-  /// labels are never drawn on top of each other.
-  Widget _stepChip() {
-    return AnimatedBuilder(
-      animation: _clock,
-      builder: (context, _) {
-        final text = _step((_clock.value * 90).floor());
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          layoutBuilder: (current, previous) => current ?? const SizedBox.shrink(),
-          child: Container(
-            key: ValueKey(text),
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.photoPill, borderRadius: BorderRadius.circular(16)),
-            child: Text(text, style: AppText.bodyStrong.copyWith(color: AppColors.limeBright, fontSize: 13)),
-          ),
-        );
-      },
-    );
-  }
-
-  /// The picture placeholder: a lime line sweeps down it, and the step label sits in the corner.
-  Widget _picture() {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: _box(
-        height: double.infinity,
-        radius: 12,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _shimmer,
-                builder: (context, _) => Align(
-                  alignment: Alignment(0, -1 + 2 * _shimmer.value),
+  /// The big icon with a thin ring that spreads out from it and fades.
+  Widget _icon() {
+    return SizedBox(
+      width: 88,
+      height: 88,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, _) {
+              final t = _pulse.isAnimating ? _pulse.value : 0.0;
+              return Opacity(
+                opacity: (1 - t) * 0.5,
+                child: Transform.scale(
+                  scale: 1 + 0.55 * t,
                   child: Container(
-                    height: 3,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.lime.withAlpha(0), AppColors.lime, AppColors.lime.withAlpha(0)],
-                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.lime, width: 1.5),
                     ),
                   ),
                 ),
-              ),
-            ),
-            Positioned(left: 12, bottom: 12, child: _stepChip()),
-          ],
-        ),
+              );
+            },
+          ),
+          _siteIcon(40),
+        ],
       ),
     );
   }
 
-  /// A placeholder in the shape of one format row.
-  Widget _row(double opacity) {
-    return Opacity(
-      opacity: opacity,
-      child: Container(
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.text.withAlpha(15),
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            _box(height: 36, width: 36, radius: 18),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _box(height: 11, width: 140, radius: 6),
-                  const SizedBox(height: 8),
-                  _box(height: 9, width: 90, radius: 5),
-                ],
-              ),
-            ),
-            _box(height: 28, width: 56, radius: 14),
-          ],
-        ),
-      ),
+  /// The line under the title. The old text goes at once and the new one fades in, so two
+  /// texts are never drawn on top of each other.
+  Widget _lineText() {
+    return AnimatedBuilder(
+      animation: _clock,
+      builder: (context, _) {
+        final text = _line((_clock.value * 90).floor());
+        return AnimatedSwitcher(
+          duration: nxMotion(context, 250),
+          layoutBuilder: (current, previous) => current ?? const SizedBox.shrink(),
+          child: Text(text, key: ValueKey(text), style: AppText.metaSmall, textAlign: TextAlign.center),
+        );
+      },
     );
   }
 
@@ -887,51 +841,40 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Loading',
-      child: ListView(
-        physics: const NeverScrollableScrollPhysics(),
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-        children: [
-          _linkPill(),
-          const SizedBox(height: 16),
-          NxCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _picture(),
-                const SizedBox(height: 14),
-                _box(height: 18, width: 240),
-                const SizedBox(height: 10),
-                _box(height: 14, width: 130),
-              ],
-            ),
-          ),
-          // A longer note appears here after about ten seconds.
-          AnimatedBuilder(
-            animation: _clock,
-            builder: (context, _) {
-              final hint = _hint((_clock.value * 90).floor());
-              return AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                alignment: Alignment.topLeft,
-                child: hint == null
-                    ? const SizedBox(width: double.infinity)
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-                        child: Text(hint, style: AppText.meta),
+        child: Column(
+          children: [
+            _linkPill(),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _icon(),
+                      const SizedBox(height: 10),
+                      Text(
+                        _title,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppText.display,
+                          fontSize: 18,
+                          height: 1.3,
+                          letterSpacing: -0.2,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.text,
+                        ),
                       ),
-              );
-            },
-          ),
-          const SizedBox(height: 22),
-          Text('FORMATS', style: AppText.sectionLabel),
-          const SizedBox(height: 12),
-          _row(1),
-          const SizedBox(height: 10),
-          _row(0.7),
-          const SizedBox(height: 16),
-          Center(
-            child: TextButton(
+                      const SizedBox(height: 6),
+                      _lineText(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            TextButton(
               onPressed: () {
                 if (context.canPop()) {
                   context.pop();
@@ -939,11 +882,18 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
                   context.go('/');
                 }
               },
-              style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.text,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                shape: const StadiumBorder(),
+                side: BorderSide(color: AppColors.border),
+                textStyle: AppText.chip.copyWith(fontSize: 14),
+              ),
               child: const Text('Cancel'),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
