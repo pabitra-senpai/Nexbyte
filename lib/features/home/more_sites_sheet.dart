@@ -47,6 +47,42 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
   final _controller = TextEditingController();
   String _query = '';
 
+  /// How far the sheet has been pulled down with a finger on its top part (handle and title).
+  double _drag = 0;
+  bool _dragging = false;
+
+  /// Pulled down further than this, or flicked down, closes the sheet. Otherwise it springs back.
+  static const _closeDistance = 120.0;
+  static const _closeVelocity = 700.0;
+
+  void _dragStart(DragStartDetails _) => FocusScope.of(context).unfocus();
+
+  void _dragUpdate(DragUpdateDetails d) {
+    setState(() {
+      _dragging = true;
+      _drag = math.max(0, _drag + d.delta.dy);
+    });
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    if ((d.primaryVelocity ?? 0) > _closeVelocity || _drag > _closeDistance) {
+      Navigator.of(context).maybePop(); // _dragging stays true, so it does not spring back while closing
+      return;
+    }
+    setState(() {
+      _dragging = false;
+      _drag = 0;
+    });
+  }
+
+  void _dragCancel() {
+    if (_drag == 0) return;
+    setState(() {
+      _dragging = false;
+      _drag = 0;
+    });
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -76,7 +112,11 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
       alignment: Alignment.bottomCenter,
       child: Padding(
         padding: EdgeInsets.only(bottom: inset),
-        child: SizedBox(
+        child: AnimatedContainer(
+          duration: _dragging ? Duration.zero : const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, _drag, 0),
+          child: SizedBox(
           width: math.min(media.size.width, 560.0),
           height: height,
           child: Material(
@@ -87,25 +127,41 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
               side: BorderSide(color: AppColors.border),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                  // The top part (handle, title, note) can be pulled down to close the sheet.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragStart: _dragStart,
+                    onVerticalDragUpdate: _dragUpdate,
+                    onVerticalDragEnd: _dragEnd,
+                    onVerticalDragCancel: _dragCancel,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text('More sites', style: AppText.title.copyWith(fontSize: 19, letterSpacing: -0.2)),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Sites yt-dlp supports. A site can still fail if it needs a login or changes.',
+                            style: AppText.metaSmall,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text('More sites', style: AppText.title.copyWith(fontSize: 19, letterSpacing: -0.2)),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sites yt-dlp supports. A site can still fail if it needs a login or changes.',
-                    style: AppText.metaSmall,
-                  ),
-                  const SizedBox(height: 14),
                   Container(
                     constraints: const BoxConstraints(minHeight: 48),
                     padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
@@ -177,6 +233,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

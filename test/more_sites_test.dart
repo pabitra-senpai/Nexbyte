@@ -54,4 +54,37 @@ void main() {
     await tester.pump();
     expect(find.textContaining('No match here'), findsOneWidget);
   });
+
+  testWidgets('pulling the top of the sheet down closes it, a short pull springs back', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showMoreSitesSheet(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('More sites'), findsOneWidget);
+
+    // A short, slow pull: the sheet stays open.
+    final gesture = await tester.startGesture(tester.getCenter(find.text('More sites')));
+    await gesture.moveBy(const Offset(0, 60));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('More sites'), findsOneWidget);
+
+    // A long pull closes it.
+    await tester.drag(find.text('More sites'), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('More sites'), findsNothing);
+  });
 }
