@@ -1,6 +1,2 @@
-- New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
-- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
-- Improved: Home is simpler now. The Recent list and its See all button are gone
-- Fixed: the More sites list can now be closed by pulling its top bar down
-- Improved: the empty Downloads and Library screens have a new look, with a button that takes you to Home or Downloads
-- Improved: the screen that shows while a link is being read has a new, calmer look: the site's icon, a soft ring and a short line, instead of grey blocks
+- New: a new app icon, the Nexbyte cube with a notch, in all six colors (Settings > App icon)
+- Changed: the "Red waves" icon is now called "Crimson" and "Lime waves" is now "Lime"

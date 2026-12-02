@@ -1,11 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Which symbol an app icon shows (drawn by NxAppIcon, and by the vector files in the Android
-/// project for the real launcher icon).
-enum AppIconGlyph { tray, arcs }
-
 /// One of the app icons the user can pick in Settings > App icon.
+///
+/// Every icon shows the same symbol, the Nexbyte cube with a notch (drawn by NxAppIcon, and by the
+/// vector files in the Android project for the real launcher icon). The icons differ in colors.
 ///
 /// [id] is shared with the Kotlin side (AppIcon.kt) and decides which launcher alias is on.
 /// Add a new icon in all three places: here, AppIcon.kt and AndroidManifest.xml.
@@ -13,22 +12,25 @@ class AppIconChoice {
   const AppIconChoice({
     required this.id,
     required this.label,
-    required this.glyph,
     required this.bgTop,
     required this.bgBottom,
-    required this.fg,
+    required this.top,
+    required this.left,
+    required this.right,
   });
 
   final String id;
   final String label;
-  final AppIconGlyph glyph;
 
   /// The background is a soft top-to-bottom gradient (same color twice = a flat color).
   final Color bgTop;
   final Color bgBottom;
 
-  /// Color of the symbol.
-  final Color fg;
+  /// The three faces of the cube: the top one and the left and right sides.
+  /// A face may be translucent, so it takes a shade of the background.
+  final Color top;
+  final Color left;
+  final Color right;
 }
 
 const defaultAppIconId = 'red_tray';
@@ -37,50 +39,56 @@ const appIconChoices = <AppIconChoice>[
   AppIconChoice(
     id: 'red_tray',
     label: 'Red',
-    glyph: AppIconGlyph.tray,
     bgTop: Color(0xFFFF5D74),
     bgBottom: Color(0xFFFB2640),
-    fg: Color(0xFFFFFFFF),
+    top: Color(0xFFFFFFFF),
+    left: Color(0x8CFFFFFF),
+    right: Color(0xCCFFFFFF),
   ),
   AppIconChoice(
     id: 'black_tray',
     label: 'Black',
-    glyph: AppIconGlyph.tray,
     bgTop: Color(0xFF000000),
     bgBottom: Color(0xFF000000),
-    fg: Color(0xFFFFFFFF),
+    top: Color(0xFFFFFFFF),
+    left: Color(0xFFA3162B),
+    right: Color(0xFFFB2640),
   ),
   AppIconChoice(
     id: 'white_tray',
     label: 'White',
-    glyph: AppIconGlyph.tray,
     bgTop: Color(0xFFFFFFFF),
     bgBottom: Color(0xFFFFFFFF),
-    fg: Color(0xFF000000),
+    top: Color(0xFF000000),
+    left: Color(0x80000000),
+    right: Color(0xBF000000),
   ),
   AppIconChoice(
     id: 'red_arcs',
-    label: 'Red waves',
-    glyph: AppIconGlyph.arcs,
-    bgTop: Color(0xFFFF5D74),
-    bgBottom: Color(0xFFFB2640),
-    fg: Color(0xFFFFFFFF),
+    label: 'Crimson',
+    bgTop: Color(0xFFC8203A),
+    bgBottom: Color(0xFF8B1124),
+    top: Color(0xFFFFFFFF),
+    left: Color(0x8CFFFFFF),
+    right: Color(0xCCFFFFFF),
   ),
   AppIconChoice(
     id: 'lime_arcs',
-    label: 'Lime waves',
-    glyph: AppIconGlyph.arcs,
+    label: 'Lime',
     bgTop: Color(0xFFDCFF72),
     bgBottom: Color(0xFFB8F200),
-    fg: Color(0xFF0A0F1A),
+    top: Color(0xFF0A0F1A),
+    left: Color(0x800A0F1A),
+    right: Color(0xBF0A0F1A),
   ),
   AppIconChoice(
     id: 'black_red',
     label: 'Black and red',
-    glyph: AppIconGlyph.tray,
     bgTop: Color(0xFF000000),
     bgBottom: Color(0xFF000000),
-    fg: Color(0xFFFA2D48),
+    top: Color(0xFFFA2D48),
+    left: Color(0x8CFA2D48),
+    right: Color(0xCCFA2D48),
   ),
 ];
 

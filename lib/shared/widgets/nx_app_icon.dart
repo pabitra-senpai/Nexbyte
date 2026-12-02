@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/settings/app_icon.dart';
 
 /// Draws one of the app icons (Settings > App icon). Same shape as the real launcher icon:
-/// rounded square, soft gradient, one bold round-ended symbol. [size] null = fill the width.
+/// rounded square, soft gradient, the Nexbyte cube with a notch. [size] null = fill the width.
 class NxAppIcon extends StatelessWidget {
   const NxAppIcon({super.key, required this.choice, this.size});
 
@@ -22,27 +22,37 @@ class _AppIconPainter extends CustomPainter {
 
   final AppIconChoice choice;
 
-  // The symbols are drawn on a 512 x 512 canvas, the same numbers as the vector files of the
-  // Android launcher icons, so the preview and the real icon match.
-  static Path _tray() => Path()
-    ..moveTo(256, 120)
-    ..lineTo(256, 300)
-    ..moveTo(186, 236)
-    ..lineTo(256, 306)
-    ..lineTo(326, 236)
-    ..moveTo(142, 372)
-    ..quadraticBezierTo(256, 424, 370, 372);
+  // The cube is drawn on a 512 x 512 canvas, the same numbers as the vector files of the
+  // Android launcher icons, so the preview and the real icon match. Each face already has its
+  // gap to the next one and the V notch cut out, so the background shows through them.
+  static Path _top() => Path()
+    ..moveTo(103.8, 162.9)
+    ..lineTo(256, 251.4)
+    ..lineTo(408.2, 162.9)
+    ..lineTo(256, 70.7)
+    ..close();
 
-  static Path _arcs() => Path()
-    ..moveTo(256, 96)
-    ..lineTo(256, 236)
-    ..moveTo(192, 180)
-    ..lineTo(256, 244)
-    ..lineTo(320, 180)
-    ..moveTo(148, 316)
-    ..quadraticBezierTo(256, 366, 364, 316)
-    ..moveTo(196, 388)
-    ..quadraticBezierTo(256, 416, 316, 388);
+  static Path _left() => Path()
+    ..moveTo(100, 346.7)
+    ..lineTo(252, 438.9)
+    ..lineTo(252, 389.1)
+    ..lineTo(141.4, 276.4)
+    ..lineTo(158.6, 259.6)
+    ..lineTo(252, 354.8)
+    ..lineTo(252, 258.3)
+    ..lineTo(100, 170)
+    ..close();
+
+  static Path _right() => Path()
+    ..moveTo(260, 354.8)
+    ..lineTo(353.4, 259.6)
+    ..lineTo(370.6, 276.4)
+    ..lineTo(260, 389.1)
+    ..lineTo(260, 438.9)
+    ..lineTo(412, 346.7)
+    ..lineTo(412, 170)
+    ..lineTo(260, 258.3)
+    ..close();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -72,18 +82,11 @@ class _AppIconPainter extends CustomPainter {
       );
     }
 
-    final tray = choice.glyph == AppIconGlyph.tray;
     canvas.save();
     canvas.scale(k);
-    canvas.drawPath(
-      tray ? _tray() : _arcs(),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = tray ? 40 : 36
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = choice.fg,
-    );
+    canvas.drawPath(_top(), Paint()..color = choice.top);
+    canvas.drawPath(_left(), Paint()..color = choice.left);
+    canvas.drawPath(_right(), Paint()..color = choice.right);
     canvas.restore();
   }
 
