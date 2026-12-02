@@ -9,6 +9,57 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.171](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.171) - 2026-12-02
+
+- New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
+- Improved: Home is simpler now. The Recent list and its See all button are gone
+- Fixed: the More sites list can now be closed by pulling its top bar down
+- Improved: the empty Downloads and Library screens have a new look, with a button that takes you to Home or Downloads
+- Improved: the screen that shows while a link is being read has a new, calmer look: the site's icon, a soft ring and a short line, instead of grey blocks
+
+---
+
+## [1.1.170](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.170) - 2026-12-02
+
+- New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
+- Improved: Home is simpler now. The Recent list and its See all button are gone
+- Fixed: the More sites list can now be closed by pulling its top bar down
+- Improved: the empty Downloads and Library screens have a new look, with a button that takes you to Home or Downloads
+
+---
+
+## [1.1.169](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.169) - 2026-12-02
+
+- New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
+- Improved: Home is simpler now. The Recent list and its See all button are gone
+- Fixed: the More sites list can now be closed by pulling its top bar down
+
+---
+
+## [1.1.168](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.168) - 2026-12-02
+
+- New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
+- Improved: Home is simpler now. The Recent list and its See all button are gone
+
+---
+
+## [1.1.167](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.167) - 2026-12-02
+
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app: buttons, segmented tabs, search fields, cards, popups, sheets and toasts are all rounder
+- Improved: Home is simpler now. The Recent list and its See all button are gone
+
+---
+
+## [1.1.166](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.166) - 2026-12-02
+
+- Improved: Home is simpler now. The Recent list and its See all button are gone, so Home only shows the link bar and the supported sites
+
+---
+
 ## [1.1.165](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.165) - 2026-12-02
 
 - Improved: a new Downloads screen with a live speed card (speed, time left and a small graph) and glass cards for every download
