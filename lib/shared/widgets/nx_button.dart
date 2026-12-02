@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
-/// Primary lime button (52px high, radius 14). Pass `onPressed: null` to disable (shown as a faint lime outline button).
+/// Primary lime button (52px high, fully rounded pill). Pass `onPressed: null` to disable (shown as a faint lime outline button).
 /// Shrinks slightly while pressed and gives a light haptic tap.
 class NxButton extends StatefulWidget {
   const NxButton({super.key, required this.label, required this.onPressed, this.expand = true});
@@ -54,7 +54,7 @@ class _NxButtonState extends State<NxButton> {
               disabledForegroundColor: AppColors.lime.withAlpha(0x99),
               side: onPressed == null ? BorderSide(color: AppColors.limeBorder) : null,
               textStyle: AppText.button,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
             ),
             child: Text(widget.label),
           ),

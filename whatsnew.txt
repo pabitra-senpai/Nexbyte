@@ -1,1 +1,2 @@
-- Improved: Home is simpler now. The Recent list and its See all button are gone, so Home only shows the link bar and the supported sites
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app: buttons, segmented tabs, search fields, cards, popups, sheets and toasts are all rounder
+- Improved: Home is simpler now. The Recent list and its See all button are gone

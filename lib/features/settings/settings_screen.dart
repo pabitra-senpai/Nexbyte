@@ -234,7 +234,7 @@ class SettingsScreen extends ConsumerWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(24)),
                 child: const Center(child: NxBrandMark(size: 28)),
               ),
               const SizedBox(width: 12),
@@ -606,7 +606,7 @@ class _Row extends StatelessWidget {
             height: 34,
             decoration: BoxDecoration(
               color: danger ? AppColors.error.withAlpha(0x1F) : AppColors.limeSoft,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(17),
             ),
             child: Icon(icon, color: accent, size: 18),
           ),

@@ -297,6 +297,7 @@ class _SelectionBar extends StatelessWidget {
         child: Transform.translate(offset: Offset(0, (1 - t) * 14), child: child),
       ),
       child: NxGlass(
+      radius: 28,
       blur: 14,
       lifted: true,
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -510,7 +511,7 @@ class _LibraryRow extends ConsumerWidget {
         child: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(24),
             border: selected ? Border.all(color: AppColors.lime, width: 1.5) : null,
           ),
           child: card,

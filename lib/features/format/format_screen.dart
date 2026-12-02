@@ -601,7 +601,7 @@ class _Preview extends StatelessWidget {
                 bottom: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xCC0A0F1A), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: const Color(0xCC0A0F1A), borderRadius: BorderRadius.circular(999)),
                   child: Text(
                     formatDuration(info.duration!),
                     style: AppText.chip.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPhoto),
@@ -1482,7 +1482,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                         foregroundColor: AppColors.lime,
                         minimumSize: const Size(200, 48),
                         side: BorderSide(color: AppColors.limeBorder),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       ),
                       child: _loadingMore
                           ? SizedBox(
@@ -1652,7 +1652,7 @@ class _SearchBox extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.field,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppColors.border),
       ),
       child: TextField(
@@ -1722,7 +1722,7 @@ class _RangeDialogState extends State<_RangeDialog> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.field,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.border),
             ),
             child: TextField(

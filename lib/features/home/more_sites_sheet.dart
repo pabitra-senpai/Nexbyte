@@ -83,7 +83,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
             color: AppColors.surface,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               side: BorderSide(color: AppColors.border),
             ),
             child: Padding(
@@ -111,7 +111,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                     padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
                     decoration: BoxDecoration(
                       color: AppColors.field,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Row(

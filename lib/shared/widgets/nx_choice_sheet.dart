@@ -24,7 +24,7 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
             // Liquid glass over the dimmed page. The Material is transparent: it is only here
             // so the rows inside can show their ink splash.
             child: NxGlass(
-              radius: 20,
+              radius: 28,
               blur: 22,
               lifted: true,
               child: Material(

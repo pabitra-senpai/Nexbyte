@@ -60,13 +60,13 @@ class _TemplateDialogState extends State<_TemplateDialog> {
             children: [
               for (final t in kNameTokens)
                 InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(999),
                   onTap: () => _insert(t),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppColors.limeSoft,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: AppColors.limeBorder),
                     ),
                     child: Text(t, style: AppText.chip.copyWith(color: AppColors.lime)),
@@ -78,7 +78,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.field,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.border),
             ),
             child: TextField(

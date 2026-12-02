@@ -76,7 +76,7 @@ class UpdateGate extends StatelessWidget {
                     color: AppColors.surface,
                     clipBehavior: Clip.antiAlias,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(28),
                       side: BorderSide(color: AppColors.border),
                     ),
                     child: Column(

@@ -27,7 +27,7 @@ SnackBar nxSnackBar({
     persist: false,
     duration: duration,
     content: NxGlass(
-      radius: 16,
+      radius: 28,
       blur: 14,
       lifted: true,
       padding: EdgeInsets.fromLTRB(16, 10, actionLabel == null ? 16 : 8, 10),

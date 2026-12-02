@@ -43,7 +43,7 @@ ThemeData buildTheme(AppPalette p) {
       elevation: 0,
       contentTextStyle: TextStyle(color: p.text, fontFamily: 'Manrope'),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
   );
 }
