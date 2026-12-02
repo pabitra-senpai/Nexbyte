@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
+import 'nx_pressable.dart';
 
 /// Pill chip. `active` = lime fill. `onTap` null = display only.
 class NxChip extends StatelessWidget {
@@ -40,14 +41,14 @@ class NxChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      child: InkWell(
+      child: NxPressable(child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Center(widthFactor: 1, child: pill),
         ),
-      ),
+      )),
     );
   }
 }

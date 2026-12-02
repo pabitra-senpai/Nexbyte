@@ -1,2 +1,3 @@
-- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app: buttons, segmented tabs, search fields, cards, popups, sheets and toasts are all rounder
+- New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
+- Improved: the rounded, pill-shaped look of the navigation bar now runs through the whole app
 - Improved: Home is simpler now. The Recent list and its See all button are gone

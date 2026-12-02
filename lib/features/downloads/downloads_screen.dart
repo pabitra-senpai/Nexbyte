@@ -381,8 +381,9 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          speedNumber,
+                        NxAnimatedNumber(
+                          key: ValueKey(speedUnit),
+                          text: speedNumber,
                           style: AppText.title.copyWith(
                             fontSize: 44,
                             fontWeight: FontWeight.w500,
@@ -564,7 +565,7 @@ class _BatchCard extends ConsumerWidget {
                     children: [
                       Expanded(child: Text(b.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
                       const SizedBox(width: 8),
-                      Text('$pct%', style: stat.copyWith(fontFeatures: _tabular)),
+                      NxAnimatedNumber(text: '$pct', suffix: '%', style: stat.copyWith(fontFeatures: _tabular)),
                     ],
                   ),
                 ),
