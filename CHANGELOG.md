@@ -9,6 +9,20 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.165](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.165) - 2026-12-02
+
+- Improved: a new Downloads screen with a live speed card (speed, time left and a small graph) and glass cards for every download
+- Improved: playlists show as a stacked card, progress lines glow softly, and failed downloads have a clear Retry button
+
+---
+
+## [1.1.163](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.163) - 2026-12-02
+
+- Improved: a new Home screen. The link field is one round bar with a paste/fetch button, and the supported sites are now still chips
+- Improved: the "Link copied" offer now floats above the navigation bar and hides itself after a few seconds, so nothing on Home moves
+
+---
+
 ## [1.1.162](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.162) - 2026-12-01
 
 - Improved: a new floating glass-pill navigation bar. The selected tab shows its name next to the icon, the other tabs show only their icon
