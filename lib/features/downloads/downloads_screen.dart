@@ -182,14 +182,11 @@ class _GlowBar extends StatelessWidget {
 
 /// Round glass icon button (44 px touch area, 38 px circle).
 class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({required this.icon, required this.tooltip, required this.onPressed, this.color});
+  const _GlassIconButton({required this.icon, required this.tooltip, required this.onPressed});
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
-
-  /// Defaults to the page's text color.
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +204,7 @@ class _GlassIconButton extends StatelessWidget {
           color: AppColors.brightness == Brightness.dark ? const Color(0x0DFFFFFF) : AppColors.surface,
           border: Border.all(color: AppColors.brightness == Brightness.dark ? const Color(0x1AFFFFFF) : AppColors.border),
         ),
-        child: Icon(icon, size: 18, color: color ?? AppColors.text),
+        child: Icon(icon, size: 18, color: AppColors.text),
       ),
     );
   }
