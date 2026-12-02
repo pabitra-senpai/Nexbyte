@@ -1,1 +1,2 @@
-- Improved: a new floating glass-pill navigation bar. The selected tab shows its name next to the icon, the other tabs show only their icon
+- Improved: a new Home screen. The link field is one round bar with a paste/fetch button, and the supported sites are now still chips
+- Improved: the "Link copied" offer now floats above the navigation bar and hides itself after a few seconds, so nothing on Home moves

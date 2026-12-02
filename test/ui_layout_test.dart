@@ -97,7 +97,7 @@ void main() {
     await start(tester, clipboard: 'https://youtu.be/dQw4w9WgXcQ');
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Link copied'), findsOneWidget);
-    expect(find.text('Paste & Download'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
 
     // Dismissing hides it.
     await tester.tap(find.byTooltip('Dismiss'));
