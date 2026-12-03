@@ -28,6 +28,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/icon.png
+    # Packed copies of the pages under Settings > About (shown when GitHub cannot be reached).
+    - CHANGELOG.md
+    - NOTICE
+    - LICENSE
+    - docs/HELP.md
+    - docs/PRIVACY.md
+    - docs/TERMS.md
   fonts:
     # Sora: headings, buttons, brand. Manrope: body text, labels, navigation.
     - family: Sora

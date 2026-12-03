@@ -234,7 +234,7 @@ Nexbyte cannot sign in for you. It will show a short message explaining why the 
 
 - No account, no ads, no analytics, no tracking.
 - Home can look at your clipboard for a supported link when the app opens. The text stays in memory only and is never stored or sent. Turn it off in **Settings → Clipboard suggestion**.
-- Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates.
+- Links are sent only to the site you are downloading from. The app also talks to GitHub to look for updates and to load the pages under **Settings → About**. The full text is in [docs/PRIVACY.md](docs/PRIVACY.md).
 - Your history, download queue and settings stay on your phone (settings in Android's app preferences, Library and
   queue in a local database). Clear history in **Settings** at any time.
 - Android's cloud backup is off on purpose. **Settings → Backup & logs → Back up** saves a file only when you ask, and you decide where it goes.

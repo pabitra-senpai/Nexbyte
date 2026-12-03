@@ -11,6 +11,8 @@ abstract final class AppConfig {
   static const repoName = 'Nexbyte';
 
   static const repoUrl = 'https://github.com/$repoOwner/$repoName';
+  /// Where the text of the pages under Settings > About is read from.
+  static const rawBaseUrl = 'https://raw.githubusercontent.com/$repoOwner/$repoName/main';
   static const latestReleaseApi =
       'https://api.github.com/repos/$repoOwner/$repoName/releases/latest';
   static bool get repoConfigured => repoOwner != 'OWNER';

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'motion.dart';
+import '../data/repositories/docs_repository.dart';
+import '../features/about/doc_screen.dart';
 import '../features/downloads/downloads_screen.dart';
 import '../features/format/format_screen.dart';
 import '../features/home/home_screen.dart';
@@ -15,7 +17,8 @@ import '../shared/widgets/nx_backdrop.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
-/// Tabs: Home, Downloads, Library, Settings. Format and Welcome are full-screen routes.
+/// Tabs: Home, Downloads, Library, Settings. Format, Player, Welcome and the About pages are
+/// full-screen routes.
 final appRouter = GoRouter(
   navigatorKey: _rootKey,
   initialLocation: '/',
@@ -58,6 +61,13 @@ final appRouter = GoRouter(
       path: '/format',
       parentNavigatorKey: _rootKey,
       pageBuilder: (c, s) => _slideUpPage(c, s, FormatScreen(url: (s.extra as String?) ?? '')),
+    ),
+    GoRoute(
+      path: '/about/:doc',
+      parentNavigatorKey: _rootKey,
+      // An unknown page name goes back to Settings.
+      redirect: (c, s) => AppDoc.bySlug(s.pathParameters['doc']) == null ? '/settings' : null,
+      pageBuilder: (c, s) => _slideUpPage(c, s, DocScreen(doc: AppDoc.bySlug(s.pathParameters['doc'])!)),
     ),
     GoRoute(
       path: '/player',

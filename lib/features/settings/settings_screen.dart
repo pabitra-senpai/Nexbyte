@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/app_config.dart';
 import '../../core/app_log.dart';
@@ -15,6 +16,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/engine/engine_errors.dart';
+import '../../data/repositories/docs_repository.dart';
 import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
@@ -226,6 +228,22 @@ class SettingsScreen extends ConsumerWidget {
       showToast(e is EngineException ? e.message : 'Could not read this file');
     }
   }
+
+  Future<void> _openLink(WidgetRef ref, String url) async {
+    try {
+      await ref.read(engineProvider).openUrl(url);
+    } catch (_) {
+      showToast('Could not open the link');
+    }
+  }
+
+  /// A row that opens one of the pages under About.
+  Widget _docRow(BuildContext context, AppDoc doc, IconData icon, String subtitle) => _Row(
+        icon: icon,
+        title: doc.title,
+        subtitle: subtitle,
+        onTap: () => context.push('/about/${doc.slug}'),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -480,22 +498,29 @@ class SettingsScreen extends ConsumerWidget {
         NxCard(
           child: Column(
             children: [
+              _docRow(context, AppDoc.whatsNew, Icons.auto_awesome_rounded, 'Changes in recent versions'),
+              _docRow(context, AppDoc.help, Icons.help_outline_rounded, 'Fix common problems'),
+              _docRow(context, AppDoc.privacy, Icons.shield_outlined, 'What stays on your phone'),
+              _docRow(context, AppDoc.terms, Icons.description_outlined, 'Download only what you may'),
+              _docRow(context, AppDoc.licenses, Icons.balance_rounded, 'Nexbyte and the software it uses'),
+              _Row(
+                icon: Icons.flag_outlined,
+                title: 'Report a problem',
+                subtitle: 'Opens GitHub issues',
+                onTap: () => _openLink(ref, '${AppConfig.repoUrl}/issues'),
+              ),
               _Row(
                 icon: Icons.code_rounded,
                 title: 'Source code',
                 subtitle: 'View the project on GitHub',
                 divider: false,
-                onTap: () async {
-                  try {
-                    await ref.read(engineProvider).openUrl(AppConfig.repoUrl);
-                  } catch (_) {
-                    showToast('Could not open the link');
-                  }
-                },
+                onTap: () => _openLink(ref, AppConfig.repoUrl),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        Text('${AppConfig.appName} $version · GPL-3.0', style: AppText.metaSmall, textAlign: TextAlign.center),
       ],
     );
   }
