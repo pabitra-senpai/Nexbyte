@@ -9,6 +9,21 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.178](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.178) - 2026-12-03
+
+- Improved: Downloads: "Clear" is now a button with a name in the Completed header, and "Retry" shows whenever a download failed
+- Improved: Downloads: "Slowest ETA" says what the time on the speed card means; the speed graph can be read aloud
+- Improved: tap a download to see its card: finished ones have Open and Share, failed ones have Retry and Remove (with Undo)
+- Improved: the automatic retry message counts down every second; the Completed list says that it keeps the latest 20
+- Improved: Library: the search box has a clear button, "All shown / None shown" and "2 of 9 selected", and a hint about touch and hold
+- Improved: Library: sharing more than 50 files asks first; a missing file is marked with a warning and a red edge instead of being faded
+- Improved: Library: checking which files still exist is faster and does not make the list flicker
+- Improved: Settings: updating yt-dlp shows a spinner; "Clear history" is red; going back to the default folder says so
+- Improved: Settings: an empty file name is not saved; clearing the error log asks first; "Copy log & open GitHub" says what it does
+- Improved: the app icon list fits any width and large fonts; switch rows give the same light tick as the switch
+
+---
+
 ## [1.1.176](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.176) - 2026-12-03
 
 - Improved: the "added to downloads" message now always shows after you start a download (it could be lost when the screen closed)
