@@ -15,11 +15,8 @@ import '../../data/platforms/platform_registry.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../settings/settings_provider.dart';
+import 'home_prefill.dart';
 import 'more_sites_sheet.dart';
-
-/// Not used any more: the Supported list is a still set of chips now and no longer scrolls on its
-/// own. The flag stays so that tests which still set it keep compiling.
-bool kSupportedAutoScroll = true;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -33,29 +30,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   LinkResult get _result => resolveLink(_controller.text);
 
-  /// A supported link found on the clipboard, offered above the input field.
+  /// A supported link found on the clipboard, offered above the input field. It stays until the
+  /// person uses it, closes it, or starts typing; a link that was closed is not offered again.
   String? _clipLink;
 
-  /// The last clipboard text that was offered or dismissed, so it is not offered again.
+  /// The last clipboard text that was offered, used or dismissed, so it is not offered again.
   String? _clipSeen;
 
   Timer? _clipTimer;
-
-  /// Hides the copied-link popup by itself after a while (see [_showClip]).
-  Timer? _clipHideTimer;
-  static const _clipHideAfter = Duration(seconds: 8);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    homePrefill.addListener(_takePrefill);
+    // A link that was shared into the app before Home was built is waiting in [homePrefill].
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takePrefill());
     _scheduleClipCheck();
   }
 
   @override
   void dispose() {
     _clipTimer?.cancel();
-    _clipHideTimer?.cancel();
+    homePrefill.removeListener(_takePrefill);
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
@@ -66,6 +63,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     if (state == AppLifecycleState.resumed) _scheduleClipCheck();
   }
 
+  /// Puts text that was shared into the app (but is not a usable link) in the field, so it can be
+  /// fixed or checked. See share_intake.dart.
+  void _takePrefill() {
+    final text = homePrefill.value;
+    if (text == null || !mounted) return;
+    homePrefill.value = null;
+    setState(() {
+      _clipLink = null;
+      _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    });
+  }
+
   /// Android only lets an app read the clipboard once its window has focus, which happens a
   /// moment after the app opens, so the check waits a little.
   void _scheduleClipCheck() {
@@ -73,39 +82,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _clipTimer = Timer(const Duration(milliseconds: 400), _checkClipboard);
   }
 
+  /// Reads the clipboard. [failed] means the system did not allow it right now (as opposed to an
+  /// empty clipboard). Both clipboard paths on this screen go through here.
+  Future<({String? text, bool failed})> _readClipboard() async {
+    try {
+      final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+      return (text: text, failed: false);
+    } catch (_) {
+      return (text: null, failed: true);
+    }
+  }
+
   /// Looks at the clipboard when the app opens or comes back. Only a link of a supported
   /// site is offered, and only while the field is empty. The text is kept in memory only.
   Future<void> _checkClipboard() async {
     if (!mounted || !ref.read(settingsProvider).clipboardSuggest) {
-      _clipHideTimer?.cancel();
       if (mounted && _clipLink != null) setState(() => _clipLink = null);
       return;
     }
-    String? text;
-    try {
-      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
-    } catch (_) {
-      return; // the system did not allow reading it right now
-    }
-    if (!mounted) return;
+    final read = await _readClipboard();
+    if (!mounted || read.failed) return; // nothing to say: the person did not ask for this
+    final text = read.text;
     if (text == null || text.isEmpty || text == _clipSeen || _controller.text.trim().isNotEmpty) return;
     // Only the curated sites are suggested; any other web link is still accepted when pasted.
     final r = resolveLink(text);
-    if (r.isOk && !(r.handler?.isGeneric ?? false)) _showClip(text);
-  }
-
-  /// Floats the copied-link popup up. It hides itself after [_clipHideAfter] unless the person
-  /// uses or closes it first; a link that was hidden is not offered again.
-  void _showClip(String text) {
-    _clipHideTimer?.cancel();
-    setState(() => _clipLink = text);
-    _clipHideTimer = Timer(_clipHideAfter, () {
-      if (mounted) _dismissClip();
-    });
+    if (r.isOk && !(r.handler?.isGeneric ?? false)) setState(() => _clipLink = text);
   }
 
   void _dismissClip() {
-    _clipHideTimer?.cancel();
     setState(() {
       _clipSeen = _clipLink;
       _clipLink = null;
@@ -115,7 +119,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void _useClip() {
     final link = _clipLink;
     if (link == null) return;
-    _clipHideTimer?.cancel();
     setState(() {
       _clipSeen = link;
       _clipLink = null;
@@ -124,11 +127,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _fetch();
   }
 
+  /// "Don't show again" on the copied-link offer: turns the Settings switch off and says where it is.
+  void _stopClipSuggestions() {
+    ref.read(settingsProvider.notifier).setClipboardSuggest(false);
+    _dismissClip();
+    showToast('Copied-link offers are off. You can turn them on in Settings.');
+  }
+
   /// Empty field: paste from the clipboard and fetch right away if it is a supported link.
   Future<void> _pasteAndFetch() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text?.trim();
+    final read = await _readClipboard();
     if (!mounted) return;
+    if (read.failed) {
+      showToast("Couldn't read the clipboard. Paste the link into the field instead.");
+      return;
+    }
+    final text = read.text;
     if (text == null || text.isEmpty) {
       showToast('Clipboard is empty');
       return;
@@ -143,7 +157,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final r = _result;
     if (!r.isOk) return;
     FocusScope.of(context).unfocus();
+    // The link is on its way to the Format screen, so the field is empty when the person comes
+    // back. It is marked as seen so the same link is not offered again as a "copied link".
+    _clipSeen = _controller.text.trim();
     context.push('/format', extra: r.uri.toString());
+    setState(() => _controller.clear());
   }
 
   @override
@@ -155,15 +173,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final result = _result;
     final hasText = _controller.text.trim().isNotEmpty;
     final soon = result.status == LinkStatus.soon;
-    // The line under the field always takes the same space, so nothing below it ever moves:
-    // an empty field shows a tip, a valid link names its site, a bad one says what is wrong.
+    // The line under the field always takes at least the same space, so nothing below it moves
+    // for a short text: an empty field shows a tip, a valid link names its site, a bad one says what is wrong.
     final hint = hasText ? (result.message ?? _detectedText(result)) : 'Other sites work too. Just paste the link.';
     final calm = !hasText || result.status == LinkStatus.ok || soon;
     final showHintIcon = hasText && result.status != LinkStatus.ok;
     // The copied-link offer floats over the page; it never takes room in the layout.
     final showClip = _clipLink != null && !hasText;
-    // A big system font makes the line taller, but always by the same amount, so it still never moves.
-    final hintHeight = 20 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    // The line keeps room for one line of the (scaled) system font, and grows to two when the text needs it.
+    final hintMinHeight = 20 * MediaQuery.textScalerOf(context).scale(1);
 
     // Only the count is watched: progress ticks do not change it, so Home is not rebuilt
     // on every percent of a running download (it stays alive behind the other tabs).
@@ -247,17 +265,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 ),
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                height: hintHeight,
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: hintMinHeight),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (showHintIcon) ...[
-                        Icon(
-                          soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
-                          size: 14,
-                          color: calm ? AppColors.muted : AppColors.warn,
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
+                            size: 14,
+                            color: calm ? AppColors.muted : AppColors.warn,
+                          ),
                         ),
                         const SizedBox(width: 6),
                       ],
@@ -265,7 +287,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                         child: Text(
                           hint,
                           style: AppText.metaSmall.copyWith(fontSize: 12, color: calm ? AppColors.muted : AppColors.warn),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -276,7 +298,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               const SizedBox(height: 22),
               Text('SUPPORTED', style: AppText.sectionLabel),
               const SizedBox(height: 12),
-              _SupportedChips(handlers: platformRegistry.listed),
+              _SupportedChips(handlers: platformRegistry.listed, onPasteLink: _pasteAndFetch),
             ],
           ),
         ),
@@ -302,6 +324,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     link: _clipLink!,
                     onUse: _useClip,
                     onDismiss: _dismissClip,
+                    onNever: _stopClipSuggestions,
                   )
                 : const SizedBox.shrink(key: ValueKey('no-clip')),
           ),
@@ -356,14 +379,21 @@ class _GoButton extends StatelessWidget {
   }
 }
 
-/// "Link copied" offer. It floats above the navigation bar and hides itself after a few seconds;
-/// the close button hides it for this link.
+/// "Link copied" offer. It floats above the navigation bar and stays until the person uses it or
+/// closes it; the close button hides it for this link and "Don't show again" turns the offer off.
 class _ClipboardPopup extends StatelessWidget {
-  const _ClipboardPopup({super.key, required this.link, required this.onUse, required this.onDismiss});
+  const _ClipboardPopup({
+    super.key,
+    required this.link,
+    required this.onUse,
+    required this.onDismiss,
+    required this.onNever,
+  });
 
   final String link;
   final VoidCallback onUse;
   final VoidCallback onDismiss;
+  final VoidCallback onNever;
 
   @override
   Widget build(BuildContext context) {
@@ -372,53 +402,80 @@ class _ClipboardPopup extends StatelessWidget {
       liveRegion: true,
       container: true,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF141416) : AppColors.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: isDark ? const Color(0x52FFFFFF) : AppColors.border),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.field, shape: BoxShape.circle),
-              child: Icon(Icons.content_paste_rounded, size: 18, color: AppColors.text),
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AppColors.field, shape: BoxShape.circle),
+                  child: Icon(Icons.content_paste_rounded, size: 18, color: AppColors.text),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  // One label with the whole link, so a screen reader reads it all (the text is cut short on screen).
+                  child: Semantics(
+                    label: 'Link copied. $link',
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Link copied', style: AppText.bodyStrong.copyWith(fontSize: 13)),
+                        Text(link, style: AppText.metaSmall.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // "Continue", not "Download": this opens the Format screen; nothing is downloaded yet.
+                FilledButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    onUse();
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.onLime,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: const StadiumBorder(),
+                    textStyle: AppText.button.copyWith(fontSize: 13),
+                  ),
+                  child: const Text('Continue'),
+                ),
+                IconButton(
+                  tooltip: 'Dismiss',
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                  onPressed: onDismiss,
+                  icon: Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Link copied', style: AppText.bodyStrong.copyWith(fontSize: 13)),
-                  Text(link, style: AppText.metaSmall.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: TextButton(
+                  onPressed: onNever,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.muted,
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  child: const Text("Don't show again"),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onUse();
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.lime,
-                foregroundColor: AppColors.onLime,
-                minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: const StadiumBorder(),
-                textStyle: AppText.button.copyWith(fontSize: 13),
-              ),
-              child: const Text('Download'),
-            ),
-            IconButton(
-              tooltip: 'Dismiss',
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
-              onPressed: onDismiss,
-              icon: Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
             ),
           ],
         ),
@@ -465,26 +522,54 @@ class _ActivePill extends StatelessWidget {
 
 /// The supported sites as a still set of chips, ending with the "1,000+ more" chip.
 class _SupportedChips extends StatelessWidget {
-  const _SupportedChips({required this.handlers});
+  const _SupportedChips({required this.handlers, required this.onPasteLink});
 
   final List<PlatformHandler> handlers;
 
+  /// The "Paste a link" button of the More sites sheet asks Home to paste from the clipboard.
+  final VoidCallback onPasteLink;
+
   @override
   Widget build(BuildContext context) {
+    // Every chip sits in a 44 high touch area (_ChipArea), so the rows need no extra gap.
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
       children: [
         for (final h in handlers) _SiteChip(handler: h),
-        const _MoreSitesChip(),
+        _MoreSitesChip(onPasteLink: onPasteLink),
       ],
+    );
+  }
+}
+
+/// Gives a chip a touch area at least 44 high without changing how the chip looks. With [onTap]
+/// it also shrinks a little while pressed.
+class _ChipArea extends StatelessWidget {
+  const _ChipArea({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final area = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Center(widthFactor: 1, child: child),
+    );
+    if (onTap == null) return area;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: NxPressable(child: area),
     );
   }
 }
 
 /// Last chip: opens the searchable list of the other sites yt-dlp can read.
 class _MoreSitesChip extends StatelessWidget {
-  const _MoreSitesChip();
+  const _MoreSitesChip({required this.onPasteLink});
+
+  final VoidCallback onPasteLink;
 
   @override
   Widget build(BuildContext context) {
@@ -493,9 +578,12 @@ class _MoreSitesChip extends StatelessWidget {
       button: true,
       label: '$label more sites',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => showMoreSitesSheet(context),
+      child: _ChipArea(
+        onTap: () async {
+          HapticFeedback.selectionClick();
+          final paste = await showMoreSitesSheet(context);
+          if (paste == true) onPasteLink();
+        },
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
           decoration: BoxDecoration(
@@ -524,7 +612,7 @@ class _SiteChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = handler.enabled;
-    return Container(
+    final chip = Container(
       // A site that is ready carries this key (tests look for it).
       key: on ? const ValueKey('site-ready') : null,
       padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
@@ -553,6 +641,15 @@ class _SiteChip extends StatelessWidget {
           ],
         ],
       ),
+    );
+    if (on) return _ChipArea(child: chip);
+    // A site that is not ready yet: tapping it says so, and a screen reader hears the same.
+    final name = handler.displayName;
+    return Semantics(
+      button: true,
+      label: '$name, coming soon',
+      excludeSemantics: true,
+      child: _ChipArea(onTap: () => showToast('$name support is coming soon'), child: chip),
     );
   }
 }

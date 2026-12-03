@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 
+import '../../core/app_log.dart';
 import '../../core/messenger.dart';
 import '../../core/router.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../onboarding/welcome_screen.dart';
+import 'home_prefill.dart';
 
 /// Receives links shared from other apps (Android Share sheet -> Nexbyte).
 /// Kotlin side: MainActivity.kt, channel "nexbyte/share".
@@ -27,8 +29,11 @@ class ShareIntake {
     });
     try {
       handle(await _channel.invokeMethod<String>('getInitialText'));
-    } catch (_) {
-      // Not running on Android (tests / desktop).
+    } on MissingPluginException {
+      // Not running on Android (tests / desktop): there is no shared text to read.
+    } catch (e) {
+      // A real channel error: the app goes on, but it is written to the error log.
+      AppLog.add('share', 'Could not read the shared text: $e');
     }
   }
 
@@ -42,6 +47,9 @@ class ShareIntake {
     if (result.isOk) {
       appRouter.push('/format', extra: result.uri.toString());
     } else {
+      // Home's link field gets what was shared, so it can be fixed or checked, then the reason is shown.
+      homePrefill.value = text.trim();
+      appRouter.go('/');
       showToast(result.message ?? 'Unsupported link');
     }
   }

@@ -1,6 +1,7 @@
-- Improved: a playlist now starts with nothing selected, so one tap can no longer queue hundreds of downloads. Use "Select all" when you want everything
-- Improved: long playlists scroll smoother and use less memory
-- Improved: adding 20 or more videos asks once, with the number and a rough total size
-- Improved: "Clear" on finished and failed downloads asks first, and you can undo it for a few seconds
-- Improved: tap a failed download to read the full error
-- Fixed: the Undo button now stays exactly as long as Undo works
+- Improved: the copied-link offer on Home now says "Continue" (it opens the format choice, nothing downloads yet), stays until you use or close it, and has "Don't show again"
+- Improved: the line under the link field can use two lines, and follows a large system font fully
+- Improved: after you continue with a link, the link field on Home is empty again
+- Improved: a link or text shared into Nexbyte that cannot be used is placed in the Home field so you can fix it
+- Improved: "1,000+ more" sheet fits short and landscape screens; when nothing matches it offers "Paste a link"
+- Improved: the site chips on Home are easier to tap and have clearer labels for screen readers
+- Fixed: a clipboard that cannot be read right now now shows a message instead of failing silently

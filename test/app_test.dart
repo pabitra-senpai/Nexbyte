@@ -17,7 +17,6 @@ import 'support/fakes.dart';
 
 void main() {
   testWidgets('Welcome -> Home link validation -> tabs', (tester) async {
-    kSupportedAutoScroll = false; // keep pumpAndSettle finite
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     firstRunAccepted.value = false;
@@ -125,7 +124,6 @@ void main() {
 
   // The whole app on a fake engine: screen -> DownloadsNotifier -> (fake) native side.
   testWidgets('Downloads tab: pause, resume, cancel and undo reach the engine', (tester) async {
-    kSupportedAutoScroll = false; // keep pumpAndSettle finite
     SharedPreferences.setMockInitialValues({'auto_update_engine': false}); // no 8 s yt-dlp update timer
     final prefs = await SharedPreferences.getInstance();
     firstRunAccepted.value = true; // skip the welcome notice

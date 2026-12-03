@@ -6,7 +6,7 @@ import 'package:nexbyte/app.dart';
 import 'package:nexbyte/core/router.dart';
 import 'package:nexbyte/core/layout.dart';
 import 'package:nexbyte/data/repositories/prefs.dart';
-import 'package:nexbyte/features/home/home_screen.dart';
+import 'package:nexbyte/features/home/share_intake.dart';
 import 'package:nexbyte/features/onboarding/welcome_screen.dart';
 import 'package:nexbyte/features/player/open_media.dart';
 import 'package:nexbyte/shared/widgets/widgets.dart';
@@ -18,7 +18,6 @@ Future<void> start(
   Map<String, Object> saved = const {},
   String? clipboard,
 }) async {
-  kSupportedAutoScroll = false; // keep pumpAndSettle finite
   SharedPreferences.setMockInitialValues({'auto_update_engine': false, ...saved});
   final prefs = await SharedPreferences.getInstance();
   firstRunAccepted.value = true; // go straight to Home
@@ -97,12 +96,48 @@ void main() {
     await start(tester, clipboard: 'https://youtu.be/dQw4w9WgXcQ');
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Link copied'), findsOneWidget);
-    expect(find.text('Download'), findsOneWidget);
+    // The button opens the Format screen, so it does not promise a download.
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
 
     // Dismissing hides it.
     await tester.tap(find.byTooltip('Dismiss'));
     await tester.pumpAndSettle();
     expect(find.text('Link copied'), findsNothing);
+  });
+
+  testWidgets('the copied-link offer stays until it is used or closed', (tester) async {
+    await start(tester, clipboard: 'https://youtu.be/dQw4w9WgXcQ');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Link copied'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.text('Link copied'), findsOneWidget);
+  });
+
+  testWidgets("\"Don't show again\" turns the copied-link offers off", (tester) async {
+    await start(tester, clipboard: 'https://youtu.be/dQw4w9WgXcQ');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Link copied'), findsOneWidget);
+
+    await tester.tap(find.text("Don't show again"));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Link copied'), findsNothing);
+    expect(find.textContaining('Copied-link offers are off'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('shared text that is not a link is put in the Home field', (tester) async {
+    await start(tester);
+    ShareIntake.handle('look at this one');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'look at this one');
+    expect(find.text("That doesn't look like a link"), findsWidgets);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Home ignores the clipboard when it holds no supported link or the setting is off', (tester) async {

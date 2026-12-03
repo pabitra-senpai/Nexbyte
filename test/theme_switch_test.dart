@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexbyte/app.dart';
 import 'package:nexbyte/core/theme/app_colors.dart';
 import 'package:nexbyte/data/repositories/prefs.dart';
-import 'package:nexbyte/features/home/home_screen.dart';
 import 'package:nexbyte/features/onboarding/welcome_screen.dart';
 import 'package:nexbyte/features/settings/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,7 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 Color? supportedColor(WidgetTester tester) => tester.widget<Text>(find.text('SUPPORTED')).style?.color;
 
 Future<ProviderContainer> start(WidgetTester tester, Map<String, Object> saved) async {
-  kSupportedAutoScroll = false; // keep pumpAndSettle finite
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
   firstRunAccepted.value = true; // go straight to Home

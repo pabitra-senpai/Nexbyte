@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/supported_sites.dart';
+import '../../shared/widgets/widgets.dart';
 
 /// The size of the list in whole hundreds, for the card on Home: "1,000+".
 String moreSitesCountLabel() {
@@ -14,8 +15,10 @@ String moreSitesCountLabel() {
 }
 
 /// Bottom sheet with every other site yt-dlp can read, and a search box.
-Future<void> showMoreSitesSheet(BuildContext context) {
-  return showGeneralDialog<void>(
+/// Completes with true when the person tapped "Paste a link" (shown when the search finds
+/// nothing), so the caller can paste from the clipboard; otherwise with null.
+Future<bool?> showMoreSitesSheet(BuildContext context) {
+  return showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
@@ -104,7 +107,12 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final inset = media.viewInsets.bottom;
-    final height = math.max(240.0, math.min(media.size.height * 0.78, media.size.height - inset - media.padding.top - 24));
+    // Never taller than the room that is left above the keyboard (no minimum: on a short landscape
+    // screen a fixed minimum would push the sheet off the screen).
+    final room = media.size.height - inset - media.padding.top - 24;
+    final height = math.max(0.0, math.min(media.size.height * 0.78, room));
+    // Very little room: the explanation and the count are left out so the search box and list fit.
+    final compact = height < 320;
     final results = _results;
     final hasText = _query.isNotEmpty;
 
@@ -152,12 +160,14 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                           ),
                           const SizedBox(height: 14),
                           Text('More sites', style: AppText.title.copyWith(fontSize: 19, letterSpacing: -0.2)),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Sites yt-dlp supports. A site can still fail if it needs a login or changes.',
-                            style: AppText.metaSmall,
-                          ),
-                          const SizedBox(height: 14),
+                          if (!compact) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Sites yt-dlp supports. A site can still fail if it needs a login or changes.',
+                              style: AppText.metaSmall,
+                            ),
+                          ],
+                          SizedBox(height: compact ? 10 : 14),
                         ],
                       ),
                     ),
@@ -203,22 +213,39 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    results.isEmpty
-                        ? ' '
-                        : hasText
-                            ? 'Showing ${results.length} of ${kMoreSites.length}'
-                            : '${kMoreSites.length} sites',
-                    style: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
+                  if (!compact) ...[
+                    // Hidden (not removed) when nothing matches, so the list below does not jump.
+                    Visibility(
+                      visible: results.isNotEmpty,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: Text(
+                        hasText ? 'Showing ${results.length} of ${kMoreSites.length}' : '${kMoreSites.length} sites',
+                        style: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Expanded(
                     child: results.isEmpty
-                        ? Padding(
+                        ? SingleChildScrollView(
                             padding: const EdgeInsets.symmetric(vertical: 18),
-                            child: Text(
-                              'No match here. Paste the link anyway and Nexbyte will try it.',
-                              style: AppText.meta,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'No match here. Paste the link anyway and Nexbyte will try it.',
+                                  style: AppText.meta,
+                                ),
+                                const SizedBox(height: 14),
+                                // Closes the sheet; Home then pastes from the clipboard.
+                                NxButton(
+                                  label: 'Paste a link',
+                                  expand: false,
+                                  onPressed: () => Navigator.of(context).pop(true),
+                                ),
+                              ],
                             ),
                           )
                         : ListView.builder(
@@ -247,20 +274,25 @@ class _SiteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(8)),
-            child: Icon(Icons.public_rounded, size: 17, color: AppColors.lime),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(name, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        ],
+    // A row only names a site (it does nothing when tapped), so a screen reader gets one clear label.
+    return Semantics(
+      label: '$name, supported site',
+      excludeSemantics: true,
+      child: Container(
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+        child: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(8)),
+              child: Icon(Icons.public_rounded, size: 17, color: AppColors.lime),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(name, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
       ),
     );
   }

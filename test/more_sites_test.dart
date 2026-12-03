@@ -87,4 +87,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('More sites'), findsNothing);
   });
+
+  testWidgets('no match offers "Paste a link", which closes the sheet and says so', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    bool? answer;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => answer = await showMoreSitesSheet(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paste a link'), findsNothing); // there are results: no button yet
+
+    await tester.enterText(find.byType(TextField), 'qqzzxx');
+    await tester.pump();
+    expect(find.text('Paste a link'), findsOneWidget);
+
+    await tester.tap(find.text('Paste a link'));
+    await tester.pumpAndSettle();
+    expect(find.text('More sites'), findsNothing);
+    expect(answer, isTrue);
+  });
+
+  testWidgets('a short landscape screen does not overflow', (tester) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showMoreSitesSheet(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('More sites'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextField), 'qqzzxx');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 }
