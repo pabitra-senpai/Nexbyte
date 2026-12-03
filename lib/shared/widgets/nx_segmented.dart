@@ -1,9 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'nx_pressable.dart';
+import 'nx_semantics.dart';
 
 /// Tab switcher (Video | Audio | Image). The lime pill slides to the chosen tab.
 class NxSegmented extends StatelessWidget {
@@ -45,7 +46,7 @@ class NxSegmented extends StatelessWidget {
             children: [
               for (var i = 0; i < n; i++)
                 Expanded(
-                  child: Semantics(
+                  child: NxRowSemantics(
                     button: true,
                     selected: i == index,
                     excludeSemantics: true,
@@ -55,7 +56,7 @@ class NxSegmented extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                       child: InkWell(
                         onTap: () {
-                          if (i != index) HapticFeedback.selectionClick();
+                          if (i != index) nxHaptic(NxHaptic.selection);
                           onChanged(i);
                         },
                         borderRadius: BorderRadius.circular(999),

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_pressable.dart';
+import 'nx_semantics.dart';
 
 /// "Bare icon" empty state: a plain outline icon with nothing around it, a title, one line of
 /// text and, when [actionLabel] and [onAction] are given, one small pill button (the same
@@ -80,20 +80,18 @@ class _EmptyAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       label: label,
       excludeSemantics: true,
       child: NxPressable(
+        haptic: NxHaptic.light,
         child: Material(
           color: AppColors.lime,
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              onTap();
-            },
+            onTap: onTap,
             child: ConstrainedBox(
               // minHeight, not height: a large system font makes the pill grow with the text.
               constraints: const BoxConstraints(minHeight: 44),

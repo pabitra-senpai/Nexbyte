@@ -520,10 +520,14 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                     ),
                   )
                 else
-                  GridView.count(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
+                  GridView(
+                    // Tiles stay about the size they have on a phone (3 across); a tablet or a phone held
+                    // sideways gets more columns instead of three huge tiles.
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: kImageTileMaxExtent,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                    ),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
@@ -605,7 +609,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                             ),
                           ),
                           onTap: () {
-                            HapticFeedback.selectionClick();
+                            nxHaptic(NxHaptic.selection);
                             setState(() => _subsOnly = !_subsOnly);
                           },
                         ),
@@ -701,7 +705,7 @@ class _ImageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       selected: selected,
       label: 'Image ${index + 1}',
@@ -1728,7 +1732,7 @@ class _PlaylistRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
+            child: NxRowSemantics(
               button: true,
               selected: selected,
               label: 'Video ${index + 1}: ${entry.title}',
@@ -2088,6 +2092,6 @@ class _SubtitleRow extends StatelessWidget {
     );
     final on = toggled;
     if (on == null) return row;
-    return Semantics(label: title, toggled: on, onTap: onTap, excludeSemantics: true, child: row);
+    return NxRowSemantics(button: null, label: title, toggled: on, onTap: onTap, excludeSemantics: true, child: row);
   }
 }

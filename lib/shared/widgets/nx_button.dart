@@ -1,10 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'nx_pressable.dart';
 
-/// Primary lime button (52px high, fully rounded pill). Pass `onPressed: null` to disable (shown as a faint lime outline button).
+/// Primary lime button (at least 52px high, fully rounded pill). Pass `onPressed: null` to disable (shown as a faint lime outline button).
 /// Shrinks slightly while pressed and gives a light haptic tap.
 class NxButton extends StatefulWidget {
   const NxButton({super.key, required this.label, required this.onPressed, this.expand = true});
@@ -35,14 +35,14 @@ class _NxButtonState extends State<NxButton> {
         scale: _pressed ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeOut,
-        child: SizedBox(
-          height: 52,
-          width: widget.expand ? double.infinity : null,
+        // minHeight, not height: a large system font makes the label wrap and the button grows with it.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: 52, minWidth: widget.expand ? double.infinity : 0),
           child: FilledButton(
             onPressed: onPressed == null
                 ? null
                 : () {
-                    HapticFeedback.lightImpact();
+                    nxHaptic(NxHaptic.light);
                     onPressed();
                   },
             style: FilledButton.styleFrom(
@@ -53,6 +53,7 @@ class _NxButtonState extends State<NxButton> {
               disabledBackgroundColor: AppColors.limeSoft,
               disabledForegroundColor: AppColors.lime.withAlpha(0x99),
               side: onPressed == null ? BorderSide(color: AppColors.limeBorder) : null,
+              minimumSize: const Size(0, 52),
               textStyle: AppText.button,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
             ),

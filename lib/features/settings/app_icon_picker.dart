@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../shared/widgets/nx_app_icon.dart';
+import '../../shared/widgets/nx_semantics.dart';
 import 'app_icon.dart';
 
 /// How many icons go in one row of [width] pixels: tiles of about 100 px, never fewer than 2.
@@ -66,7 +67,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       selected: selected,
       label: '${choice.label} icon',

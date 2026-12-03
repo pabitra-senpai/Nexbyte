@@ -1,6 +1,5 @@
-- Improved: one search box everywhere: Library, "1,000+ more" sites and playlist search now look and clear the same way
-- Improved: "No match" in the sites sheet and in a playlist search uses the same empty-state look as the rest of the app
-- Improved: the time left no longer repeats itself ("Time left: 2 min left" is now "Time left: 2 min")
-- Improved: after saving a backup you can Share it right from the message; copying the error log offers "Open GitHub"
-- Improved: closing the subtitle language list after changing it asks whether to save the change
-- Improved: a playlist shows the rough total size and tells you when a question will come first, before you tap Download
+- Improved: removing a missing file from the Library list can be undone from the message
+- Improved: after sharing a long selection, "Select the rest" picks the files that did not go
+- Improved: buttons, the link field and the tab bar grow with a large system font instead of cutting the text
+- Improved: the picture choice shows more columns on a tablet or in landscape, so tiles keep their size
+- Improved: one haptic feel everywhere, and a screen reader hears one clear label for each row, chip and tile

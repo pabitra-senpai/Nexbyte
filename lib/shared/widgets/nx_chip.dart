@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 import 'nx_pressable.dart';
+import 'nx_semantics.dart';
 
 /// Pill chip. `active` = lime fill. `onTap` null = display only.
 class NxChip extends StatelessWidget {
@@ -38,7 +39,7 @@ class NxChip extends StatelessWidget {
       child: Center(widthFactor: 1, child: Text(label, style: AppText.chip.copyWith(color: fg))),
     );
     if (onTap == null) return pill;
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       selected: active,
       child: NxPressable(child: InkWell(

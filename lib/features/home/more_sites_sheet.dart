@@ -228,7 +228,8 @@ class _SiteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A row only names a site (it does nothing when tapped), so a screen reader gets one clear label.
-    return Semantics(
+    return NxRowSemantics(
+      button: null,
       label: '$name, supported site',
       excludeSemantics: true,
       child: Container(

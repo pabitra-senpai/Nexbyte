@@ -163,7 +163,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
       showToast('Could not share these files');
       return;
     }
-    if (chosen.length > present.length) showToast('Missing files were skipped');
+    if (present.length > send.length) {
+      // The files that did not go are one tap away, so the next share is not a hunt through the list.
+      final rest = {for (final i in present.skip(send.length)) i.id};
+      showToast(
+        'Shared ${send.length} of ${present.length} files',
+        actionLabel: 'Select the rest',
+        onAction: () {
+          if (!mounted) return;
+          setState(() {
+            _selected
+              ..clear()
+              ..addAll(rest);
+          });
+        },
+      );
+    } else if (chosen.length > present.length) {
+      showToast('Missing files were skipped');
+    }
   }
 
   Future<void> _deleteSelected(List<LibraryItem> all) async {
@@ -498,8 +515,10 @@ class _LibraryRow extends ConsumerWidget {
     if (choice == 'share') await _share(ref);
     if (choice == 'select') onToggle();
     if (choice == 'remove') {
-      ref.read(libraryProvider.notifier).removeRecords([item.id]);
-      showToast('Removed from the list');
+      final notifier = ref.read(libraryProvider.notifier);
+      notifier.removeRecords([item.id]);
+      // Only the list entry goes (the file is already gone), so Undo alone is enough, no question first.
+      showUndoToast('Removed from the list', () => notifier.merge([item]), undoWindow: LibraryNotifier.undoWindow);
     }
     if (choice == 'delete') {
       if (!context.mounted) return;
@@ -584,7 +603,8 @@ class _LibraryRow extends ConsumerWidget {
     );
     // A missing file is not faded (that would also fade its text and the "More" button). It is
     // marked with the warning icon, red words and a red edge instead, and says so aloud.
-    return Semantics(
+    return NxRowSemantics(
+      button: null,
       selected: selected,
       hint: selecting
           ? null
@@ -613,7 +633,7 @@ class _SheetAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       label: label,
       onTap: onTap,

@@ -67,6 +67,16 @@ const int kPlaylistBulkConfirmCount = 20;
 
 bool playlistNeedsBulkConfirm({required int count}) => count >= kPlaylistBulkConfirmCount;
 
+/// A picture tile in the Format screen is at most this wide. On a phone that gives 3 across;
+/// a wider screen gets more columns so the tiles keep about the same size.
+const double kImageTileMaxExtent = 130;
+
+/// How many tiles fit across [width] (the same rule the grid uses).
+int imageGridColumns(double width, {double spacing = 8}) {
+  final n = (width / (kImageTileMaxExtent + spacing)).ceil();
+  return n < 1 ? 1 : n;
+}
+
 /// Ask before a playlist download over mobile data.
 bool playlistNeedsMobileConfirm({required int count, required bool onWifi}) =>
     !onWifi && count >= kPlaylistMobileConfirmCount;

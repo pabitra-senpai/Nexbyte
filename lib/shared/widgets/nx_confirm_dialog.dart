@@ -10,8 +10,9 @@ import 'nx_choice_sheet.dart';
 ///  * Harm that cannot be undone (deleting a saved file, clearing history, clearing the error log):
 ///    ask first with this popup ([destructive] = true). Where the app can bring the thing back for a
 ///    few seconds, it also offers Undo afterwards (deleting files, clearing the lists).
-///  * A task the person can simply start again (cancel a download, remove a failed row): no question,
-///    only Undo in a toast (`showUndoToast`).
+///  * A task the person can simply start again (cancel a download, remove a failed row) or a list entry
+///    whose file is already gone (Library > Remove from the list): no question, only Undo in a toast
+///    (`showUndoToast`).
 ///  * A large action that is not harmful but easy to do by mistake (share more than 50 files,
 ///    add 20 or more downloads): ask once, say the number, and let them go back.
 /// [destructive] colors the confirm button red (delete, cancel, remove).

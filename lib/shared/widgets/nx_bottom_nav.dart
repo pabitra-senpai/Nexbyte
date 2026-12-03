@@ -1,11 +1,12 @@
 import 'dart:ui' show ImageFilter, MaskFilter, BlurStyle;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
+import 'nx_pressable.dart';
+import 'nx_semantics.dart';
 
 /// The bottom navigation bar: a floating glass pill ("Glass Pill" design). The selected tab
 /// is a solid pill with its name next to the icon; the other tabs show only their icon.
@@ -53,7 +54,7 @@ class NxBottomNav extends StatelessWidget {
                     label: _pillItems[i].$2,
                     selected: i == currentIndex,
                     onTap: () {
-                      if (i != currentIndex) HapticFeedback.selectionClick();
+                      if (i != currentIndex) nxHaptic(NxHaptic.selection);
                       onTap(i);
                     },
                   ),
@@ -172,7 +173,7 @@ class _PillItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = selected ? AppColors.onLime : AppColors.muted;
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       selected: selected,
       label: label,
@@ -183,7 +184,7 @@ class _PillItem extends StatelessWidget {
         child: AnimatedContainer(
           duration: _duration,
           curve: Curves.ease,
-          height: 48,
+          constraints: const BoxConstraints(minHeight: 48),
           padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 15),
           decoration: BoxDecoration(
             // Same color with zero alpha, so the fade never passes through grey.
@@ -352,7 +353,7 @@ class NxSideNav extends StatelessWidget {
                           selected: i == currentIndex,
                           filled: true,
                           onTap: () {
-                            if (i != currentIndex) HapticFeedback.selectionClick();
+                            if (i != currentIndex) nxHaptic(NxHaptic.selection);
                             onTap(i);
                           },
                         ),
@@ -390,7 +391,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final iconColor = selected ? AppColors.onLime : AppColors.muted;
     final labelColor = selected ? (filled ? AppColors.onLime : AppColors.lime) : AppColors.muted;
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       selected: selected,
       label: label,

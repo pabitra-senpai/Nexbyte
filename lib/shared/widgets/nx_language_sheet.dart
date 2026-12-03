@@ -5,6 +5,7 @@ import '../../core/theme/app_text.dart';
 import 'nx_button.dart';
 import 'nx_choice_sheet.dart';
 import 'nx_confirm_dialog.dart';
+import 'nx_semantics.dart';
 
 /// Popup with check boxes, for picking several languages. [options] are (code, label).
 /// Returns the chosen codes when the person taps Done, or null if the popup is dismissed.
@@ -104,7 +105,7 @@ class _CheckRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       checked: checked,
       label: label,

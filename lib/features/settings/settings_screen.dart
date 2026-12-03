@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -552,10 +551,11 @@ class _StatusChip extends StatelessWidget {
     };
     final good = status == UpdateStatus.upToDate;
     final checking = status == UpdateStatus.checking;
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       enabled: !checking, // a disabled button while the check runs
       label: checking ? 'Checking for app update' : 'Check for app update',
+      excludeSemantics: false,
       child: InkWell(
         onTap: checking ? null : onTap,
         borderRadius: BorderRadius.circular(999),
@@ -673,11 +673,11 @@ class _Row extends StatelessWidget {
     if (onTap == null) return row;
     // A switch row keeps only the switch's own accessibility node (no second "button" for the row).
     // A tap on a switch row flips the switch, so it gives the same light tick as the switch itself.
-    return Semantics(
+    return NxRowSemantics(
       button: showChevron,
       child: InkWell(
         onTap: () {
-          if (!showChevron) HapticFeedback.selectionClick();
+          if (!showChevron) nxHaptic(NxHaptic.selection);
           onTap!();
         },
         excludeFromSemantics: !showChevron,

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
+import 'nx_semantics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
@@ -23,7 +23,7 @@ class NxRadioRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       inMutuallyExclusiveGroup: true,
       selected: selected,

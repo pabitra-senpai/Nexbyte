@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import 'nx_pressable.dart';
 
 /// The app's switch: a round pill whose knob glides across and grows a little when it is on.
 /// Same look as the rest of the rounded UI; gives a light haptic tick when it flips.
@@ -27,7 +27,7 @@ class NxToggle extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          HapticFeedback.selectionClick();
+          nxHaptic(NxHaptic.selection);
           onChanged(!value);
         },
         // 48 px high touch area around the 30 px track.

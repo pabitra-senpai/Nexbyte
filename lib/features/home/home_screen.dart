@@ -218,7 +218,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               ),
               const SizedBox(height: 20),
               Container(
-                height: 56,
+                constraints: const BoxConstraints(minHeight: 56),
                 padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -359,7 +359,7 @@ class _GoButton extends StatelessWidget {
         onPressed: onPressed == null
             ? null
             : () {
-                HapticFeedback.lightImpact();
+                nxHaptic(NxHaptic.light);
                 onPressed();
               },
         style: FilledButton.styleFrom(
@@ -440,7 +440,7 @@ class _ClipboardPopup extends StatelessWidget {
                 // "Continue", not "Download": this opens the Format screen; nothing is downloaded yet.
                 FilledButton(
                   onPressed: () {
-                    HapticFeedback.lightImpact();
+                    nxHaptic(NxHaptic.light);
                     onUse();
                   },
                   style: FilledButton.styleFrom(
@@ -492,9 +492,10 @@ class _ActivePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       label: '$count active downloads',
+      excludeSemantics: false,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
@@ -574,13 +575,13 @@ class _MoreSitesChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = moreSitesCountLabel();
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       label: '$label more sites',
       excludeSemantics: true,
       child: _ChipArea(
         onTap: () async {
-          HapticFeedback.selectionClick();
+          nxHaptic(NxHaptic.selection);
           final paste = await showMoreSitesSheet(context);
           if (paste == true) onPasteLink();
         },
@@ -645,7 +646,7 @@ class _SiteChip extends StatelessWidget {
     if (on) return _ChipArea(child: chip);
     // A site that is not ready yet: tapping it says so, and a screen reader hears the same.
     final name = handler.displayName;
-    return Semantics(
+    return NxRowSemantics(
       button: true,
       label: '$name, coming soon',
       excludeSemantics: true,
