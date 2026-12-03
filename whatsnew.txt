@@ -1,7 +1,10 @@
-- Improved: the copied-link offer on Home now says "Continue" (it opens the format choice, nothing downloads yet), stays until you use or close it, and has "Don't show again"
-- Improved: the line under the link field can use two lines, and follows a large system font fully
-- Improved: after you continue with a link, the link field on Home is empty again
-- Improved: a link or text shared into Nexbyte that cannot be used is placed in the Home field so you can fix it
-- Improved: "1,000+ more" sheet fits short and landscape screens; when nothing matches it offers "Paste a link"
-- Improved: the site chips on Home are easier to tap and have clearer labels for screen readers
-- Fixed: a clipboard that cannot be read right now now shows a message instead of failing silently
+- Improved: the "added to downloads" message now always shows after you start a download (it could be lost when the screen closed)
+- Improved: when your phone is low on space and you are on mobile data, you get one question that says both, not two in a row
+- Improved: pictures: sizes appear together without the list flickering, and every picture you select gets its size, even in a big set
+- Improved: turning on Subtitles no longer opens the language list by itself; "Choose languages" shows what to do next, and "Subtitles only" is one tap target
+- Improved: "Nothing to download" explains why and offers "Try another link"; the loading text matches the 2 minute wait limit
+- Improved: the Range box tells you when a number is missing or outside the list; the search note says when more videos are not searched yet
+- Improved: picking a quality for one video can be cancelled while it loads, and "Refresh formats" is easier to see
+- Improved: a file that cannot be played says why and has "Back to Library"; the player hides the system bars with its controls, and touch and hold keeps them on
+- Improved: first time the player controls hide, a hint says how to bring them back; audio without a cover shows a large note; times fit large fonts
+- Changed: the preview no longer shows a play button (nothing plays there); the default quality rule is now the same for one link and for playlists

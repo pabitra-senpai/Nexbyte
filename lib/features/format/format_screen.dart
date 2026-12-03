@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +24,16 @@ import '../downloads/downloads_provider.dart';
 import '../settings/settings_provider.dart';
 import 'download_request_builder.dart';
 import 'media_info_provider.dart';
+
+/// Shows the "added" toast through the app-level messenger. The Format screen is closed right
+/// before it (router.pop), and a messenger taken from this screen's own context would go with it.
+void _announceAdded(GoRouter router, String message) {
+  rootMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      nxSnackBar(message: message, actionLabel: 'View', onAction: () => router.go('/downloads')),
+    );
+}
 
 /// Preview + choose Video / Audio / Image + quality, then Download.
 class FormatScreen extends ConsumerWidget {
@@ -64,17 +76,30 @@ class FormatScreen extends ConsumerWidget {
                     child: info.isPlaylist
                         ? _PlaylistBody(info: info)
                         : info.kinds.isEmpty
-                            ? const _ErrorView(message: 'Nothing to download from this link', onRetry: null)
+                            ? const _ErrorView(
+                                message: 'Nothing to download from this link',
+                                detail: 'Nexbyte read the link but found no video, audio or picture in it. '
+                                    'It may be a page without media, or the post may be private or removed.',
+                                onRetry: null,
+                                tryAnotherLink: true,
+                              )
                             : _FormatBody(info: info),
                   ),
                   loading: () => KeyedSubtree(key: const ValueKey('loading'), child: _Skeleton(url: url)),
-                  error: (e, _) => KeyedSubtree(
-                    key: const ValueKey('error'),
-                    child: _ErrorView(
-                      message: friendlyError(e, generic: platformRegistry.find(Uri.tryParse(url) ?? Uri())?.isGeneric ?? false),
-                      onRetry: () => ref.invalidate(mediaInfoProvider(url)),
-                    ),
-                  ),
+                  error: (e, _) {
+                    final generic = platformRegistry.find(Uri.tryParse(url) ?? Uri())?.isGeneric ?? false;
+                    final code = errorCodeOf(e);
+                    return KeyedSubtree(
+                      key: const ValueKey('error'),
+                      child: _ErrorView(
+                        message: friendlyError(e, generic: generic),
+                        onRetry: () => ref.invalidate(mediaInfoProvider(url)),
+                        // Decided by the error code, not by looking at the words of the message: these are the
+                        // failures that updating the download engine can fix.
+                        openSettings: code == ErrorCode.unknown || (generic && e is EngineException && code == ErrorCode.unsupported),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -107,6 +132,15 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   /// File sizes of the pictures, read from the server a few at a time (url -> bytes).
   final Map<String, int> _imageBytes = {};
 
+  /// Pictures whose size was asked for, and those whose answer has come (a missing answer counts too).
+  final Set<String> _sizeStarted = {};
+  final Set<String> _sizeDone = {};
+
+  /// Answers wait here and are shown together, so a set of pictures does not rebuild the screen once per picture.
+  final Map<String, int> _sizeBuffer = {};
+  final Set<String> _sizeDoneBuffer = {};
+  Timer? _sizeFlush;
+
   /// Free space on the phone and the connection, for the warnings before a big download.
   int? _freeBytes;
   bool _onWifi = true;
@@ -119,6 +153,12 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     super.initState();
     _loadDevice();
     if (info.images.isNotEmpty) _loadImageSizes();
+  }
+
+  @override
+  void dispose() {
+    _sizeFlush?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadDevice() async {
@@ -143,23 +183,63 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
       : [for (final img in info.images.take(40)) img.urlFor(ImageQuality.original)];
 
   Future<void> _loadImageSizes() async {
-    final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
     final urls = _imageUrls;
     var next = 0;
     Future<void> worker() async {
       while (next < urls.length) {
-        final u = urls[next++];
-        final size = await fetchRemoteSize(
-          u,
-          headers: handler?.requestHeaders ?? const {},
-          userAgent: handler?.userAgent,
-        );
+        await _fetchSize(urls[next++]);
         if (!mounted) return;
-        if (size != null) setState(() => _imageBytes[u] = size);
       }
     }
 
     await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  }
+
+  /// Reads one picture's size (once). The answer is shown by [_scheduleSizeFlush].
+  Future<void> _fetchSize(String u) async {
+    if (!_sizeStarted.add(u)) return;
+    final handler = platformRegistry.find(Uri.parse(info.sourceUrl));
+    final size = await fetchRemoteSize(
+      u,
+      headers: handler?.requestHeaders ?? const {},
+      userAgent: handler?.userAgent,
+    );
+    if (!mounted) return;
+    _sizeDoneBuffer.add(u);
+    if (size != null) _sizeBuffer[u] = size;
+    _scheduleSizeFlush();
+  }
+
+  void _scheduleSizeFlush() {
+    _sizeFlush ??= Timer(const Duration(milliseconds: 150), () {
+      _sizeFlush = null;
+      if (!mounted) return;
+      setState(() {
+        _imageBytes.addAll(_sizeBuffer);
+        _sizeDone.addAll(_sizeDoneBuffer);
+        _sizeBuffer.clear();
+        _sizeDoneBuffer.clear();
+      });
+    });
+  }
+
+  /// Selects or unselects one picture. Sizes are read up front for the first 40 pictures only, so a
+  /// picture chosen later than that gets its size read now, and the total always counts what is selected.
+  void _toggleImage(int i) {
+    setState(() {
+      _selectedImages.contains(i) ? _selectedImages.remove(i) : _selectedImages.add(i);
+    });
+    if (_selectedImages.contains(i) && info.images.length > 1 && i < info.images.length) {
+      unawaited(_fetchSize(info.images[i].urlFor(ImageQuality.original)));
+    }
+  }
+
+  /// True while the size of this option is still being read (so the label can hold a place for it).
+  bool _sizePending(FormatOption o) {
+    if (kind != MediaKind.image) return false;
+    final q = o.imageQuality ?? ImageQuality.original;
+    if (info.images.length == 1) return !_sizeDone.contains(info.images[0].urlFor(q));
+    return _selectedImages.any((i) => i < info.images.length && !_sizeDone.contains(info.images[i].urlFor(q)));
   }
 
   /// Also fetch the captions and embed them in the video file.
@@ -200,13 +280,14 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     return names.length <= 2 ? names.join(', ') : '${names.length} languages';
   }
 
+  /// One word everywhere on this screen: "subtitles" (the same as the switch and the Settings row).
   String get _subsHint {
-    if (!_subs) return 'Save the captions with this video';
-    if (_subsOnly) return 'Only the caption files are saved (.srt)';
+    if (!_subs) return 'Save subtitles with this video';
+    if (_subsOnly) return 'Only the subtitle files are saved (.srt)';
     if (!_hasLangChoice) {
       return ref.read(settingsProvider).subLangs.isEmpty
           ? 'No subtitle languages are set in Settings'
-          : 'Your default languages are tried, saved inside the video';
+          : 'Your Settings languages are tried and saved inside the video';
     }
     if (_subLangs.isEmpty) return 'Choose a language, or no subtitles are added';
     return 'Saved inside the video';
@@ -228,15 +309,8 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   }
 
   /// Uses the default quality from Settings when possible.
-  int _initialVideoChoice() {
-    final q = ref.read(settingsProvider).quality;
-    if (q == 'Best') return 0;
-    final opts = info.optionsFor(MediaKind.video);
-    final target = int.tryParse(q.replaceAll('p', ''));
-    if (target == null) return 0;
-    final i = opts.indexWhere((o) => (o.height ?? 0) <= target && o.height != null);
-    return i < 0 ? 0 : i;
-  }
+  int _initialVideoChoice() =>
+      defaultQualityIndex(info.optionsFor(MediaKind.video), ref.read(settingsProvider).quality);
 
   List<FormatOption> get _options => info.optionsFor(kind);
 
@@ -277,19 +351,23 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     return b != null && !_onWifi && b >= _bigOnMobile;
   }
 
-  /// A short warning above the button, or null.
+  /// A short warning above the button, or null. When both apply, both are said.
   String? get _deviceNote {
     final b = _totalBytes;
     if (b == null) return null;
-    if (_lowSpace) return 'Low storage: ${formatBytes(_freeBytes!)} free, this download is about ${formatBytes(b)}.';
-    if (_bigOnMobileData) return 'You are on mobile data. This is a large download (about ${formatBytes(b)}).';
-    return null;
+    final notes = [
+      if (_lowSpace) 'Low storage: ${formatBytes(_freeBytes!)} free, this download is about ${formatBytes(b)}.',
+      if (_bigOnMobileData) 'You are on mobile data. This is a large download (about ${formatBytes(b)}).',
+    ];
+    return notes.isEmpty ? null : notes.join(' ');
   }
 
   /// e.g. "1080p · MP4 · ≈ 45.2 MB" (the size is shown when it is known or can be worked out).
   String _optionLabel(FormatOption o) {
     final size = _sizeOf(o);
-    return size == null || size <= 0 ? o.label : '${o.label} · ≈ ${formatBytes(size)}';
+    if (size != null && size > 0) return '${o.label} · ≈ ${formatBytes(size)}';
+    // The size of a picture is still being read: hold its place so the label does not jump when it arrives.
+    return _sizePending(o) ? '${o.label} · ≈ …' : o.label;
   }
 
   /// e.g. "Video · 1080p · MP4 · Best"
@@ -332,22 +410,20 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
     }
 
     // Big downloads: ask first when the phone is nearly full or the connection is mobile data.
+    // When both are true it is one question that says both, not two in a row.
     final size = _totalBytes;
-    if (size != null && _lowSpace) {
+    if (size != null && (_lowSpace || _bigOnMobileData)) {
+      final both = _lowSpace && _bigOnMobileData;
       final go = await showNxConfirm(
         context,
-        title: 'Low storage',
-        message: 'Your phone has ${formatBytes(_freeBytes!)} free. This download is about ${formatBytes(size)} '
-            'and needs room for a temporary copy while it is saved. It may fail.',
-        confirmLabel: 'Download anyway',
-      );
-      if (!go || !mounted) return;
-    } else if (size != null && _bigOnMobileData) {
-      final go = await showNxConfirm(
-        context,
-        title: 'Use mobile data?',
-        message: 'This download is about ${formatBytes(size)} and you are not on Wi-Fi.',
-        confirmLabel: 'Download',
+        title: both ? 'Before you download' : (_lowSpace ? 'Low storage' : 'Use mobile data?'),
+        message: [
+          if (_lowSpace)
+            'Your phone has ${formatBytes(_freeBytes!)} free. This download is about ${formatBytes(size)} '
+                'and needs room for a temporary copy while it is saved. It may fail.',
+          if (_bigOnMobileData) 'This download is about ${formatBytes(size)} and you are not on Wi-Fi.',
+        ].join('\n\n'),
+        confirmLabel: _lowSpace ? 'Download anyway' : 'Download',
       );
       if (!go || !mounted) return;
     }
@@ -381,16 +457,9 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
           ].contains(true)
         : downloads.add(request(subLangs: langs));
 
-    final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     router.pop();
-    messenger.showSnackBar(
-      nxSnackBar(
-        message: added ? 'Added to downloads' : 'Already in your downloads',
-        actionLabel: 'View',
-        onAction: () => router.go('/downloads'),
-      ),
-    );
+    _announceAdded(router, added ? 'Added to downloads' : 'Already in your downloads');
   }
 
   @override
@@ -408,7 +477,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Preview(info: info, showPlay: kind != MediaKind.image),
+                    _Preview(info: info, showDuration: kind != MediaKind.image),
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(
@@ -447,9 +516,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                       url: info.images[0].preview,
                       selected: _selectedImages.contains(0),
                       fit: BoxFit.contain,
-                      onTap: () => setState(() {
-                        _selectedImages.contains(0) ? _selectedImages.remove(0) : _selectedImages.add(0);
-                      }),
+                      onTap: () => _toggleImage(0),
                     ),
                   )
                 else
@@ -466,9 +533,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                           url: info.images[i].preview,
                           selected: _selectedImages.contains(i),
                           downscale: true,
-                          onTap: () => setState(() {
-                            _selectedImages.contains(i) ? _selectedImages.remove(i) : _selectedImages.add(i);
-                          }),
+                          onTap: () => _toggleImage(i),
                         ),
                     ],
                   ),
@@ -509,10 +574,8 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                           NxToggle(
                             label: 'Subtitles',
                             value: _subs,
-                            onChanged: (v) {
-                              setState(() => _subs = v);
-                              if (v && _hasLangChoice && _subLangs.isEmpty) _pickSubLangs();
-                            },
+                            // The language sheet is not opened by itself: the Languages row below says what to do.
+                            onChanged: (v) => setState(() => _subs = v),
                           ),
                         ],
                       ),
@@ -522,7 +585,10 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(_subLangSummary, style: AppText.metaSmall),
+                              if (_subLangs.isEmpty)
+                                Text('Choose languages', style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w700))
+                              else
+                                Text(_subLangSummary, style: AppText.metaSmall),
                               Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
                             ],
                           ),
@@ -531,12 +597,17 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                       if (_subs)
                         _SubtitleRow(
                           title: 'Subtitles only (no video)',
-                          trailing: NxToggle(
-                            label: 'Subtitles only',
-                            value: _subsOnly,
-                            onChanged: (v) => setState(() => _subsOnly = v),
+                          toggled: _subsOnly,
+                          // The whole row is the one thing to tap; the switch only shows the state.
+                          trailing: IgnorePointer(
+                            child: ExcludeSemantics(
+                              child: NxToggle(label: 'Subtitles only', value: _subsOnly, onChanged: (_) {}),
+                            ),
                           ),
-                          onTap: () => setState(() => _subsOnly = !_subsOnly),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _subsOnly = !_subsOnly);
+                          },
                         ),
                     ],
                   ),
@@ -569,11 +640,12 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   }
 }
 
+/// The picture of the link, with its length in a corner. It has no play button: nothing plays here.
 class _Preview extends StatelessWidget {
-  const _Preview({required this.info, required this.showPlay});
+  const _Preview({required this.info, required this.showDuration});
 
   final MediaInfo info;
-  final bool showPlay;
+  final bool showDuration;
 
   @override
   Widget build(BuildContext context) {
@@ -588,16 +660,7 @@ class _Preview extends StatelessWidget {
               fallback
             else
               Image.network(url, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
-            if (showPlay)
-              Center(
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: const BoxDecoration(color: Color(0xCC0A0F1A), shape: BoxShape.circle),
-                  child: const Icon(Icons.play_arrow_rounded, color: AppColors.limeBright, size: 32),
-                ),
-              ),
-            if (showPlay && info.duration != null)
+            if (showDuration && info.duration != null)
               Positioned(
                 right: 10,
                 bottom: 10,
@@ -705,9 +768,11 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
   // The ring around the icon.
   late final AnimationController _pulse =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat();
-  // Counts the seconds of waiting (stops counting after 90 s; the last message stays).
+  // Counts the seconds of waiting. Reading a link gives up after [_waitLimit] (see media_info_provider.dart),
+  // so the clock runs for the same time and the last message stays.
+  static const _waitLimit = 120;
   late final AnimationController _clock =
-      AnimationController(vsync: this, duration: const Duration(seconds: 90))..forward();
+      AnimationController(vsync: this, duration: const Duration(seconds: _waitLimit))..forward();
 
   @override
   void didChangeDependencies() {
@@ -731,7 +796,8 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
   String _line(int seconds) {
     if (seconds < 10) return 'This usually takes a few seconds.';
     if (seconds < 30) return 'Still working. Big playlists can take a minute.';
-    return 'This is taking longer than usual. You can keep waiting or cancel.';
+    if (seconds < 90) return 'This is taking longer than usual. You can keep waiting or cancel.';
+    return 'Nearly at the 2 minute limit. If the site does not answer, this stops by itself and you can retry.';
   }
 
   PlatformHandler? get _handler {
@@ -827,7 +893,7 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
     return AnimatedBuilder(
       animation: _clock,
       builder: (context, _) {
-        final text = _line((_clock.value * 90).floor());
+        final text = _line((_clock.value * _waitLimit).floor());
         return AnimatedSwitcher(
           duration: nxMotion(context, 250),
           layoutBuilder: (current, previous) => current ?? const SizedBox.shrink(),
@@ -900,14 +966,28 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
+  const _ErrorView({
+    required this.message,
+    required this.onRetry,
+    this.detail,
+    this.openSettings = false,
+    this.tryAnotherLink = false,
+  });
 
   final String message;
   final VoidCallback? onRetry;
 
+  /// A second line that says why, under the message.
+  final String? detail;
+
+  /// Offer "Open Settings" (updating the download engine can fix this error).
+  final bool openSettings;
+
+  /// Offer a button that goes back to paste a different link.
+  final bool tryAnotherLink;
+
   @override
   Widget build(BuildContext context) {
-    final engineHint = message.startsWith('Something went wrong') || message.endsWith(genericSiteNote);
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       children: [
@@ -917,13 +997,18 @@ class _ErrorView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.error_outline_rounded, color: AppColors.error),
                   const SizedBox(width: 8),
                   Expanded(child: Text(message, style: AppText.bodyStrong)),
                 ],
               ),
-              if (engineHint) ...[
+              if (detail != null) ...[
+                const SizedBox(height: 8),
+                Text(detail!, style: AppText.meta),
+              ],
+              if (openSettings) ...[
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => context.go('/settings'),
@@ -937,6 +1022,19 @@ class _ErrorView extends StatelessWidget {
         if (onRetry != null) ...[
           const SizedBox(height: 16),
           NxButton(label: 'Retry', onPressed: onRetry),
+        ],
+        if (tryAnotherLink) ...[
+          const SizedBox(height: 16),
+          NxButton(
+            label: 'Try another link',
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/');
+              }
+            },
+          ),
         ],
       ],
     );
@@ -1056,11 +1154,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   }
 
   /// Starts at the default quality from Settings when it matches one of the choices.
-  int _initialQuality() {
-    final q = ref.read(settingsProvider).quality;
-    final i = _videoQualities.indexWhere((o) => o.label == q);
-    return i < 0 ? 0 : i;
-  }
+  int _initialQuality() => defaultQualityIndex(_videoQualities, ref.read(settingsProvider).quality);
 
   /// Indexes of the videos that match the search box (all of them when it is empty).
   List<int> get _visible {
@@ -1107,7 +1201,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   Future<void> _pickRange() async {
     final r = await showNxPopup<(int, int)>(
       context,
-      builder: (ctx) => _RangeDialog(count: _entries.length),
+      builder: (ctx) => _RangeDialog(count: _entries.length, searching: _query.trim().isNotEmpty),
     );
     if (r == null || !mounted) return;
     setState(() {
@@ -1224,17 +1318,13 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
       if (ok) added++;
     }
 
-    final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     router.pop();
-    messenger.showSnackBar(
-      nxSnackBar(
-        message: added == 0
-            ? 'Already in your downloads'
-            : 'Added $added ${_isAudio ? 'audio file' : 'video'}${added == 1 ? '' : 's'} to downloads',
-        actionLabel: 'View',
-        onAction: () => router.go('/downloads'),
-      ),
+    _announceAdded(
+      router,
+      added == 0
+          ? 'Already in your downloads'
+          : 'Added $added ${_isAudio ? 'audio file' : 'video'}${added == 1 ? '' : 's'} to downloads',
     );
   }
 
@@ -1285,7 +1375,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _Preview(info: info, showPlay: false),
+                              _Preview(info: info, showDuration: false),
                               Padding(
                                 padding: const EdgeInsets.all(14),
                                 child: Column(
@@ -1414,10 +1504,34 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                         if (searching) ...[
                           const SizedBox(height: 8),
                           Text(
-                            '${visible.length} match${visible.length == 1 ? '' : 'es'}'
-                            '${_canLoadMore ? ' · searching loaded videos only, load more to search further' : ''}',
+                            '${visible.length} match${visible.length == 1 ? '' : 'es'}',
                             style: AppText.metaSmall,
                           ),
+                          if (_canLoadMore) ...[
+                            const SizedBox(height: 8),
+                            // Said in a visible box (not in small grey text): more videos exist that this search has not seen.
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                              decoration: BoxDecoration(
+                                color: AppColors.limeSoft,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: AppColors.limeBorder),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(Icons.info_outline_rounded, color: AppColors.lime, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Searching the ${entries.length} loaded videos only. Load more videos to search further.',
+                                      style: AppText.meta,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                         const SizedBox(height: 10),
                       ],
@@ -1713,11 +1827,24 @@ class _SearchBox extends StatelessWidget {
   }
 }
 
+/// What is wrong with the two numbers typed in the range popup, in words for the person, or null when
+/// both are whole numbers inside 1..[count]. (A reversed pair is fine: the popup turns it around.)
+String? rangeInputError(String from, String to, int count) {
+  final a = int.tryParse(from.trim());
+  final b = int.tryParse(to.trim());
+  if (a == null || b == null) return 'Enter both numbers.';
+  if (a < 1 || b < 1 || a > count || b > count) return 'Use numbers from 1 to $count.';
+  return null;
+}
+
 /// "From # to #" popup. Pops with the 1-based, inclusive range.
 class _RangeDialog extends StatefulWidget {
-  const _RangeDialog({required this.count});
+  const _RangeDialog({required this.count, this.searching = false});
 
   final int count;
+
+  /// A search is active: the numbers still mean the place in the whole loaded list, not in the matches.
+  final bool searching;
 
   @override
   State<_RangeDialog> createState() => _RangeDialogState();
@@ -1734,15 +1861,17 @@ class _RangeDialogState extends State<_RangeDialog> {
     super.dispose();
   }
 
-  /// Numbers outside the list are pulled inside it, and a reversed range is turned around.
+  /// Both numbers must be inside the list; a reversed range is turned around.
   (int, int)? get _range {
     final a = int.tryParse(_from.text.trim());
     final b = int.tryParse(_to.text.trim());
     if (a == null || b == null) return null;
-    final lo = (a < b ? a : b).clamp(1, widget.count).toInt();
-    final hi = (a < b ? b : a).clamp(1, widget.count).toInt();
-    return (lo, hi);
+    if (a < 1 || b < 1 || a > widget.count || b > widget.count) return null;
+    return (a < b ? a : b, a < b ? b : a);
   }
+
+  /// Why the button is off, shown under the fields (null = the range is fine).
+  String? get _error => rangeInputError(_from.text, _to.text, widget.count);
 
   Widget _field(String label, TextEditingController c) {
     return Expanded(
@@ -1786,7 +1915,9 @@ class _RangeDialogState extends State<_RangeDialog> {
         children: [
           Text('Select a range', style: AppText.itemTitle),
           const SizedBox(height: 6),
-          Text('Use the # numbers shown on the videos (1 to ${widget.count}). Only these videos stay selected.',
+          Text(
+              'Use the # numbers shown on the videos (1 to ${widget.count}). Only these videos stay selected.'
+              '${widget.searching ? ' The numbers count the whole loaded list, not only the search matches.' : ''}',
               style: AppText.metaSmall),
           const SizedBox(height: 14),
           Row(
@@ -1796,6 +1927,10 @@ class _RangeDialogState extends State<_RangeDialog> {
               _field('To #', _to),
             ],
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: AppText.metaSmall.copyWith(color: AppColors.error)),
+          ],
           const SizedBox(height: 16),
           NxButton(
             label: r == null ? 'Select' : 'Select ${r.$2 - r.$1 + 1} video${r.$2 == r.$1 ? '' : 's'} (#${r.$1} – #${r.$2})',
@@ -1855,9 +1990,24 @@ class _ItemFormatSheetState extends State<_ItemFormatSheet> {
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 36),
-                child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))),
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Column(
+                  children: [
+                    Semantics(
+                      label: 'Reading the formats of this video',
+                      liveRegion: true,
+                      child: const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ),
+                    const SizedBox(height: 8),
+                    // Reading can take up to a minute; the person can leave without waiting.
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
               );
             }
             if (snap.hasError) {
@@ -1893,9 +2043,11 @@ class _ItemFormatSheetState extends State<_ItemFormatSheet> {
                     onTap: () => Navigator.of(context).pop(_ItemPick(opts[i])),
                   ),
                 Center(
-                  child: TextButton(
+                  child: TextButton.icon(
                     onPressed: _reload,
-                    child: Text('Refresh formats', style: AppText.body.copyWith(color: AppColors.muted)),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Refresh formats'),
                   ),
                 ),
               ],
@@ -1909,15 +2061,18 @@ class _ItemFormatSheetState extends State<_ItemFormatSheet> {
 
 /// One extra line inside the subtitles card: a title and something on the right.
 class _SubtitleRow extends StatelessWidget {
-  const _SubtitleRow({required this.title, required this.trailing, required this.onTap});
+  const _SubtitleRow({required this.title, required this.trailing, required this.onTap, this.toggled});
 
   final String title;
   final Widget trailing;
   final VoidCallback onTap;
 
+  /// Not null = the row is a switch: a screen reader hears one switch with this state.
+  final bool? toggled;
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final row = InkWell(
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
@@ -1930,5 +2085,8 @@ class _SubtitleRow extends StatelessWidget {
         ),
       ),
     );
+    final on = toggled;
+    if (on == null) return row;
+    return Semantics(label: title, toggled: on, onTap: onTap, excludeSemantics: true, child: row);
   }
 }

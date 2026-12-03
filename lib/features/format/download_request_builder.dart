@@ -79,3 +79,14 @@ int? playlistEstimateBytes({required int count, required bool audio}) =>
 /// (a temporary copy, then the saved file). Unknown free space never warns.
 bool playlistLowSpace({required int? freeBytes, required int? estimateBytes}) =>
     freeBytes != null && estimateBytes != null && estimateBytes * 2 > freeBytes;
+
+/// Which of [options] the default quality from Settings ("Best", "1080p", "720p"...) picks: the
+/// first one that is not taller than it. "Best", an unknown value, or nothing small enough all give
+/// the first option. One rule for a single video and for a playlist.
+int defaultQualityIndex(List<FormatOption> options, String quality) {
+  if (quality == 'Best') return 0;
+  final target = int.tryParse(quality.replaceAll('p', ''));
+  if (target == null) return 0;
+  final i = options.indexWhere((o) => o.height != null && o.height! <= target);
+  return i < 0 ? 0 : i;
+}

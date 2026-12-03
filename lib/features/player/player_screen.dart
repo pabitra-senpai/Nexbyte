@@ -11,10 +11,23 @@ import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/thumb_cache.dart';
 import '../../data/engine/engine_channel.dart';
+import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
 import 'open_media.dart';
+
+/// Why a file did not open, in plain words. [fileMissing] = the saved file is gone. video_player gives
+/// no error codes, so the format case is a best guess from its message; anything else gets the general line.
+String playerErrorReason(Object? error, {required bool fileMissing}) {
+  if (fileMissing) return 'The file is not there any more. It may have been moved or deleted.';
+  final text = (error is PlatformException ? '${error.code} ${error.message}' : '$error').toLowerCase();
+  if (text.contains('unsupported') || text.contains('decoder') || text.contains('codec') || text.contains('format')) {
+    return 'Android cannot play this format inside Nexbyte. Another app may be able to.';
+  }
+  return 'The player could not open this file. It may be damaged, or in a format Android cannot play here.';
+}
 
 /// Built-in player for saved videos and audio. Tap the picture to show or hide the controls
 /// (they stay visible for audio and when a screen reader is on). If a file cannot be played
@@ -31,8 +44,23 @@ class PlayerScreen extends ConsumerStatefulWidget {
 class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   Object? _error;
+  String? _errorReason;
   bool _controlsVisible = true;
   Timer? _hideTimer;
+
+  /// A finger is held on the picture: the controls stay until it is lifted.
+  bool _holding = false;
+
+  /// Video only: the system bars are hidden while the controls are.
+  bool _immersive = false;
+
+  /// The "tap to show controls" hint, shown once (the first time the controls hide by themselves).
+  bool _showHint = false;
+  Timer? _hintTimer;
+  static const _hintSeenKey = 'player_hint_seen';
+
+  /// The audio cover being fetched (only when it is not on the phone yet).
+  Future<File?>? _coverFuture;
 
   /// Position (in milliseconds) while the seek bar is being dragged.
   double? _dragMs;
@@ -52,6 +80,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hideTimer?.cancel();
+    _hintTimer?.cancel();
+    if (_immersive) _quiet(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     _quiet(_engine.setKeepScreenOn(false));
     final c = _controller;
     if (c != null) unawaited(c.dispose());
@@ -88,23 +118,75 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
       setState(() {});
       _scheduleHide();
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      final missing = await _isMissing();
+      if (!mounted) return;
+      _setImmersive(false);
+      setState(() {
+        _error = e;
+        _errorReason = playerErrorReason(e, fileMissing: missing);
+      });
     }
   }
 
+  /// True when the saved file is no longer there (so the error can say so). Unknown counts as "there".
+  Future<bool> _isMissing() async {
+    try {
+      final raw = widget.args.uri;
+      final u = Uri.tryParse(raw);
+      final path = (u == null || u.scheme.isEmpty) ? raw : (u.scheme == 'file' ? u.toFilePath() : '');
+      return !(await _engine.fileExists(raw, path));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Hides the status and navigation bars while a video plays with its controls hidden.
+  void _setImmersive(bool on) {
+    if (widget.args.isAudio || _immersive == on) return;
+    if (on && MediaQuery.accessibleNavigationOf(context)) return;
+    _immersive = on;
+    _quiet(SystemChrome.setEnabledSystemUIMode(on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge));
+  }
+
+  void _setControls(bool visible) {
+    setState(() {
+      _controlsVisible = visible;
+      if (visible) _showHint = false;
+    });
+    _setImmersive(!visible);
+  }
+
   void _toggleControls() {
-    setState(() => _controlsVisible = !_controlsVisible);
+    _setControls(!_controlsVisible);
     if (_controlsVisible) _scheduleHide();
+  }
+
+  /// The first time the controls disappear by themselves, say once how to bring them back.
+  void _maybeShowHint() {
+    if (widget.args.isAudio) return;
+    try {
+      final prefs = ref.read(sharedPrefsProvider);
+      if (prefs.getBool(_hintSeenKey) ?? false) return;
+      unawaited(prefs.setBool(_hintSeenKey, true));
+    } catch (_) {
+      return; // no preferences: no hint
+    }
+    setState(() => _showHint = true);
+    _hintTimer?.cancel();
+    _hintTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _showHint = false);
+    });
   }
 
   /// Hides the controls a few seconds after playback starts (video only).
   void _scheduleHide() {
     _hideTimer?.cancel();
     final c = _controller;
-    if (c == null || widget.args.isAudio || !c.value.isPlaying) return;
+    if (c == null || widget.args.isAudio || !c.value.isPlaying || _holding) return;
     _hideTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted && (_controller?.value.isPlaying ?? false)) {
-        setState(() => _controlsVisible = false);
+      if (mounted && !_holding && (_controller?.value.isPlaying ?? false)) {
+        _setControls(false);
+        _maybeShowHint();
       }
     });
   }
@@ -115,7 +197,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     if (c.value.isPlaying) {
       unawaited(c.pause());
       _hideTimer?.cancel();
-      setState(() => _controlsVisible = true);
+      _setControls(true);
     } else {
       final total = c.value.duration;
       if (total > Duration.zero && c.value.position >= total) {
@@ -157,6 +239,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
 
   TextStyle get _timeStyle => AppText.metaSmall.copyWith(color: Colors.white);
 
+  /// A time next to the seek bar. It may take up to about a fifth of the width and shrinks past that,
+  /// so a large system font never pushes the bar off the screen.
+  Widget _time(String text) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.22),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text, style: _timeStyle, maxLines: 1),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final args = widget.args;
@@ -176,6 +268,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: pinned ? null : _toggleControls,
+            // Holding a finger on the picture keeps the controls on screen until it is lifted.
+            onLongPressStart: pinned
+                ? null
+                : (_) {
+                    _holding = true;
+                    _hideTimer?.cancel();
+                    if (!_controlsVisible) _setControls(true);
+                  },
+            onLongPressEnd: pinned
+                ? null
+                : (_) {
+                    _holding = false;
+                    _scheduleHide();
+                  },
+            onLongPressCancel: pinned
+                ? null
+                : () {
+                    _holding = false;
+                    _scheduleHide();
+                  },
             child: Center(child: _surface(args, c, ready)),
           ),
           Positioned.fill(
@@ -197,6 +309,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
               ),
             ),
           ),
+          if (_showHint)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: Center(
+                    child: IgnorePointer(
+                      child: Semantics(
+                        liveRegion: true,
+                        label: 'Tap the picture to show the controls',
+                        child: ExcludeSemantics(
+                          child: NxGlass(
+                            radius: 22,
+                            blur: 12,
+                            tint: NxGlass.overMedia,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            child: Text('Tap the picture to show controls', style: AppText.meta.copyWith(color: Colors.white)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       ),
@@ -237,20 +378,44 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     );
   }
 
+  /// The cover of an audio file. The picture comes from the phone's thumbnail copy; when there is none
+  /// (no cover, or it was never saved and there is no internet) a large note on a card stands in,
+  /// not the small icon of a list row.
   Widget _audioCover(PlayerArgs args) {
     final side = (MediaQuery.sizeOf(context).shortestSide * 0.45).clamp(120.0, 260.0).toDouble();
-    return NxThumb(
-      width: side,
-      height: side,
-      kind: args.kind,
-      radius: 20,
-      url: args.thumbnailUrl,
-      icon: Icons.music_note_rounded,
+    final fallback = ExcludeSemantics(
+      child: Container(
+        width: side,
+        height: side,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Icon(Icons.music_note_rounded, size: side * 0.4, color: AppColors.muted),
+      ),
+    );
+    final url = args.thumbnailUrl;
+    if (url == null || url.isEmpty) return fallback;
+    Widget thumb() => NxThumb(
+          width: side,
+          height: side,
+          kind: args.kind,
+          radius: 20,
+          url: url,
+          icon: Icons.music_note_rounded,
+        );
+    if (ThumbCache.peek(url) != null) return thumb();
+    return FutureBuilder<File?>(
+      future: _coverFuture ??= ThumbCache.get(url),
+      builder: (context, snap) => snap.data == null ? fallback : thumb(),
     );
   }
 
   Widget _errorView() {
-    return Padding(
+    // Scrolls, so it still fits when the phone is on its side or the font is large.
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -262,8 +427,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
             style: AppText.body.copyWith(color: Colors.white),
             textAlign: TextAlign.center,
           ),
+          if (_errorReason != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _errorReason!,
+              style: AppText.meta.copyWith(color: Colors.white70),
+              textAlign: TextAlign.center,
+            ),
+          ],
           const SizedBox(height: 16),
           NxButton(label: 'Open with another app', expand: false, onPressed: _openExternal),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _close,
+            style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+            child: const Text('Back to Library'),
+          ),
         ],
       ),
     );
@@ -338,7 +517,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                 children: [
                   Row(
                     children: [
-                      Text(formatDuration(Duration(milliseconds: posMs.round())), style: _timeStyle),
+                      _time(formatDuration(Duration(milliseconds: posMs.round()))),
                       Expanded(
                         child: SliderTheme(
                           data: SliderTheme.of(context).copyWith(
@@ -363,7 +542,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                           ),
                         ),
                       ),
-                      Text(formatDuration(v.duration), style: _timeStyle),
+                      _time(formatDuration(v.duration)),
                     ],
                   ),
                   Row(
