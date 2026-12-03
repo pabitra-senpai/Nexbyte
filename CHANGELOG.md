@@ -9,6 +9,21 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.176](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.176) - 2026-12-03
+
+- Improved: the "added to downloads" message now always shows after you start a download (it could be lost when the screen closed)
+- Improved: when your phone is low on space and you are on mobile data, you get one question that says both, not two in a row
+- Improved: pictures: sizes appear together without the list flickering, and every picture you select gets its size, even in a big set
+- Improved: turning on Subtitles no longer opens the language list by itself; "Choose languages" shows what to do next, and "Subtitles only" is one tap target
+- Improved: "Nothing to download" explains why and offers "Try another link"; the loading text matches the 2 minute wait limit
+- Improved: the Range box tells you when a number is missing or outside the list; the search note says when more videos are not searched yet
+- Improved: picking a quality for one video can be cancelled while it loads, and "Refresh formats" is easier to see
+- Improved: a file that cannot be played says why and has "Back to Library"; the player hides the system bars with its controls, and touch and hold keeps them on
+- Improved: first time the player controls hide, a hint says how to bring them back; audio without a cover shows a large note; times fit large fonts
+- Changed: the preview no longer shows a play button (nothing plays there); the default quality rule is now the same for one link and for playlists
+
+---
+
 ## [1.1.175](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.175) - 2026-12-03
 
 - Improved: the copied-link offer on Home now says "Continue" (it opens the format choice, nothing downloads yet), stays until you use or close it, and has "Don't show again"
