@@ -67,7 +67,7 @@ void main() {
     testWidgets('the Undo toast keeps a tappable Undo action inside the glass', (t) async {
       var undone = false;
       await t.pumpWidget(_host(const SizedBox()));
-      showUndoToast('Canceled', () => undone = true);
+      showUndoToast('Canceled', () => undone = true, undoWindow: const Duration(seconds: 6));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(find.text('Undo'), findsOneWidget);
