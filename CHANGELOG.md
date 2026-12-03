@@ -9,6 +9,17 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.174](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.174) - 2026-12-03
+
+- Improved: a playlist now starts with nothing selected, so one tap can no longer queue hundreds of downloads. Use "Select all" when you want everything
+- Improved: long playlists scroll smoother and use less memory
+- Improved: adding 20 or more videos asks once, with the number and a rough total size
+- Improved: "Clear" on finished and failed downloads asks first, and you can undo it for a few seconds
+- Improved: tap a failed download to read the full error
+- Fixed: the Undo button now stays exactly as long as Undo works
+
+---
+
 ## [1.1.172](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.172) - 2026-12-02
 
 - New: a new app icon, the Nexbyte cube with a notch, in all six colors (Settings > App icon)
