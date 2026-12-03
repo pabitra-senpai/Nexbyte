@@ -54,7 +54,7 @@ class DownloadsScreen extends ConsumerWidget {
                 _GlassIconButton(
                   icon: Icons.done_all_rounded,
                   tooltip: 'Clear finished',
-                  onPressed: () => ref.read(downloadsProvider.notifier).clearFinished(),
+                  onPressed: () => _clearWithUndo(context, ref, DownloadStatus.completed),
                 ),
             ],
           ),
@@ -92,7 +92,7 @@ class DownloadsScreen extends ConsumerWidget {
                   child: const Text('Retry all'),
                 ),
               TextButton(
-                onPressed: () => ref.read(downloadsProvider.notifier).clearFailed(),
+                onPressed: () => _clearWithUndo(context, ref, DownloadStatus.failed),
                 style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
                 child: const Text('Clear'),
               ),
@@ -103,6 +103,31 @@ class DownloadsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// "Clear" of a section: asks first, then removes the rows with an Undo toast.
+/// Only the list entries go; files already saved on the phone stay.
+Future<void> _clearWithUndo(BuildContext context, WidgetRef ref, DownloadStatus status) async {
+  final notifier = ref.read(downloadsProvider.notifier);
+  final count = ref.read(downloadsProvider).where((t) => t.status == status).length;
+  if (count == 0) return;
+  final failed = status == DownloadStatus.failed;
+  final noun = '$count ${failed ? 'failed' : 'finished'} download${count == 1 ? '' : 's'}';
+  final ok = await showNxConfirm(
+    context,
+    title: failed ? 'Clear failed downloads?' : 'Clear finished downloads?',
+    message: failed
+        ? 'This removes $noun from the list. You can undo it for a few seconds.'
+        : 'This removes $noun from the list. Your files stay on your phone, and you can undo it for a few seconds.',
+    confirmLabel: 'Clear',
+    destructive: true,
+  );
+  if (!ok) return;
+  final token = notifier.clearWithUndo(status);
+  if (token == null) return;
+  showUndoToast('Cleared $noun', () {
+    if (!notifier.undoClear(token)) showToast('Too late to undo');
+  }, undoWindow: DownloadsNotifier.undoWindow);
 }
 
 // ---------------------------------------------------------------- shared look
@@ -723,7 +748,7 @@ class _TaskRow extends ConsumerWidget {
     if (!notifier.cancel(id)) return;
     showUndoToast('Download canceled', () {
       if (!notifier.undoCancel(id)) showToast('Too late to undo');
-    });
+    }, undoWindow: DownloadsNotifier.undoWindow);
   }
 
   @override
@@ -742,6 +767,7 @@ class _TaskRow extends ConsumerWidget {
     );
     String? tag;
     String sub = '';
+    String? hint; // a second small line under [sub] (failed rows: how to see the whole error)
     Color subColor = AppColors.muted;
     var showBar = false;
     var actions = const <Widget>[];
@@ -818,6 +844,8 @@ class _TaskRow extends ConsumerWidget {
       case DownloadStatus.failed:
         sub = task.error ?? 'Download failed';
         subColor = AppColors.error;
+        hint = 'Tap for details';
+        onTap = () => showDownloadDetails(context, task.id);
         actions = [
           Padding(
             padding: const EdgeInsets.only(right: 4),
@@ -874,6 +902,15 @@ class _TaskRow extends ConsumerWidget {
                               ),
                             ],
                           ),
+                          if (hint != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              hint,
+                              style: AppText.metaSmall.copyWith(fontSize: 11, color: AppColors.muted),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ],
                       ),
                     ),

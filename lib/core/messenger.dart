@@ -48,11 +48,24 @@ void showToast(String message) {
     ..showSnackBar(nxSnackBar(message: message));
 }
 
-/// Snackbar with an "Undo" action (used after destructive actions like cancel).
-void showUndoToast(String message, VoidCallback onUndo, {Duration duration = const Duration(seconds: 5)}) {
+/// The Undo toast leaves the screen a little before the undo window of the feature closes,
+/// because a snackbar's own timer only starts after its slide-in animation. This way the button
+/// is never visible when it can no longer do anything.
+const Duration kUndoToastLead = Duration(milliseconds: 500);
+
+/// Snackbar with an "Undo" action (used after destructive actions like cancel or delete).
+/// [undoWindow] is how long the feature really keeps the item (for example
+/// `DownloadsNotifier.undoWindow`), so the button disappears when Undo stops working.
+void showUndoToast(String message, VoidCallback onUndo, {required Duration undoWindow}) {
+  final shown = undoWindow - kUndoToastLead;
   rootMessengerKey.currentState
     ?..hideCurrentSnackBar()
     ..showSnackBar(
-      nxSnackBar(message: message, duration: duration, actionLabel: 'Undo', onAction: onUndo),
+      nxSnackBar(
+        message: message,
+        duration: shown > Duration.zero ? shown : undoWindow,
+        actionLabel: 'Undo',
+        onAction: onUndo,
+      ),
     );
 }

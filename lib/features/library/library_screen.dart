@@ -138,7 +138,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
       } else if (back < ids.length) {
         showToast('Some files could not be restored');
       }
-    });
+    }, undoWindow: LibraryNotifier.undoWindow);
   }
 
   @override
@@ -388,7 +388,7 @@ class _LibraryRow extends ConsumerWidget {
     notifier.delete(item);
     showUndoToast('File deleted', () {
       if (!notifier.undoDelete(item.id)) showToast('Too late to undo');
-    });
+    }, undoWindow: LibraryNotifier.undoWindow);
   }
 
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {

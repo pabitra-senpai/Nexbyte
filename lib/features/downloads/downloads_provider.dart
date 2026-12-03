@@ -34,6 +34,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   static const undoWindow = Duration(seconds: 6);
   final Map<String, _PendingCancel> _pendingCancels = {};
 
+  /// Finished or failed rows removed with "Clear" that can still be brought back with Undo.
+  /// Only the list entries are removed; downloaded files are never touched.
+  final Map<int, _PendingClear> _pendingClears = {};
+  int _clearSeq = 0;
+
   /// How long a download waits before each automatic retry (see "Retry automatically").
   /// The wait grows each time; after the last one the download is marked failed.
   /// A plain field so tests can use short waits.
@@ -83,6 +88,10 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         _quiet(_engine.cancelDownload(p.task.id, deleteTemp: true));
       }
       _pendingCancels.clear();
+      for (final p in _pendingClears.values) {
+        p.timer.cancel();
+      }
+      _pendingClears.clear();
     });
     final loaded = _load();
     Future.microtask(() async {
@@ -290,7 +299,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         if (undoCancel(id)) back++;
       }
       if (back == 0) showToast('Too late to undo');
-    });
+    }, undoWindow: undoWindow);
   }
 
   /// A button of the progress notification was tapped ("pauseAll" or "cancelAll").
@@ -351,6 +360,42 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   void clearFailed() {
     state = state.where((t) => t.status != DownloadStatus.failed).toList();
     _persist();
+  }
+
+  /// Removes every row with [status] from the list, like [clearFinished] / [clearFailed], but keeps
+  /// them for [undoWindow] so [undoClear] can bring them back in their old places.
+  /// Returns the id to pass to [undoClear], or null if there was nothing to remove.
+  int? clearWithUndo(DownloadStatus status) {
+    final tasks = <DownloadTask>[];
+    final indexes = <int>[];
+    for (var i = 0; i < state.length; i++) {
+      if (state[i].status == status) {
+        tasks.add(state[i]);
+        indexes.add(i);
+      }
+    }
+    if (tasks.isEmpty) return null;
+    state = state.where((t) => t.status != status).toList();
+    _persist();
+    final token = ++_clearSeq;
+    _pendingClears[token] = _PendingClear(tasks, indexes, Timer(undoWindow, () => _pendingClears.remove(token)));
+    return token;
+  }
+
+  /// Puts back the rows removed by [clearWithUndo]. Returns false if the undo window has closed.
+  bool undoClear(int token) {
+    final p = _pendingClears.remove(token);
+    if (p == null) return false;
+    p.timer.cancel();
+    final list = [...state];
+    final known = {for (final t in list) t.id};
+    for (var i = 0; i < p.tasks.length; i++) {
+      if (known.contains(p.tasks[i].id)) continue;
+      list.insert(p.indexes[i].clamp(0, list.length), p.tasks[i]);
+    }
+    state = list;
+    _persist();
+    return true;
   }
 
   /// Re-queues every failed download at once.
@@ -746,6 +791,13 @@ class _PendingCancel {
   _PendingCancel(this.task, this.index, this.timer);
   final DownloadTask task;
   final int index;
+  final Timer timer;
+}
+
+class _PendingClear {
+  _PendingClear(this.tasks, this.indexes, this.timer);
+  final List<DownloadTask> tasks;
+  final List<int> indexes;
   final Timer timer;
 }
 

@@ -60,6 +60,13 @@ const int kPlaylistMobileConfirmCount = 20;
 const int kPlaylistVideoEstimateBytes = 50 * 1024 * 1024;
 const int kPlaylistAudioEstimateBytes = 8 * 1024 * 1024;
 
+/// A playlist download of this many videos or more asks once how much is about to be added,
+/// before that many tasks are queued (on top of the mobile-data and low-storage questions,
+/// which replace it when they apply).
+const int kPlaylistBulkConfirmCount = 20;
+
+bool playlistNeedsBulkConfirm({required int count}) => count >= kPlaylistBulkConfirmCount;
+
 /// Ask before a playlist download over mobile data.
 bool playlistNeedsMobileConfirm({required int count, required bool onWifi}) =>
     !onWifi && count >= kPlaylistMobileConfirmCount;

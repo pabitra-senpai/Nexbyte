@@ -114,7 +114,7 @@ class _DetailsBody extends ConsumerWidget {
                     if (!notifier.cancel(id)) return;
                     showUndoToast('Download canceled', () {
                       if (!notifier.undoCancel(id)) showToast('Too late to undo');
-                    });
+                    }, undoWindow: DownloadsNotifier.undoWindow);
                   },
                   style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size(44, 48)),
                   child: const Text('Cancel download'),

@@ -976,7 +976,10 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
 
   /// Loaded videos. Only ever appended to, so an index stays valid for the whole visit.
   late List<PlaylistEntry> _entries = [...info.playlist];
-  late final Set<int> _selected = {for (var i = 0; i < _entries.length; i++) i};
+
+  /// Nothing is chosen at first: a list of 200 videos must not start 200 downloads by one
+  /// careless tap. "Select all" is an explicit choice.
+  final Set<int> _selected = {};
 
   late bool _hasMore = info.hasMore;
   bool _loadingMore = false;
@@ -1083,7 +1086,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
       if (!mounted) return;
       final fresh = newPlaylistEntries(_entries, page.entries);
       setState(() {
-        final wasAll = _selected.length == _entries.length;
+        final wasAll = _entries.isNotEmpty && _selected.length == _entries.length;
         final from = _entries.length;
         _entries = [..._entries, ...fresh];
         // Someone who had everything selected keeps "everything"; otherwise new videos start unselected.
@@ -1178,8 +1181,19 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
         context,
         title: 'Use mobile data?',
         message: 'You are about to download ${picked.length} '
-            '${_isAudio ? 'audio files' : 'videos'} and you are not on Wi-Fi. This can use a lot of data.',
+            '${_isAudio ? 'audio files' : 'videos'} (roughly ${formatBytes(estimate!)}) and you are not on Wi-Fi. '
+            'This can use a lot of data.',
         confirmLabel: 'Download',
+      );
+      if (!go || !mounted) return;
+    } else if (playlistNeedsBulkConfirm(count: picked.length)) {
+      // One question that shows how much is about to be added, before that many tasks are queued.
+      final go = await showNxConfirm(
+        context,
+        title: 'Add ${picked.length} ${_isAudio ? 'audio files' : 'videos'}?',
+        message: 'They will all be added to your downloads. Roughly ${formatBytes(estimate!)} in total '
+            '(a rough guess: the real sizes are not known yet).',
+        confirmLabel: 'Add ${picked.length}',
       );
       if (!go || !mounted) return;
     }
@@ -1243,6 +1257,8 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
     final entries = _entries;
     final n = _selected.length;
     final visible = _visible;
+    // Entry index -> position in the shown list, so rows keep their state when the list changes.
+    final rowPosition = {for (var v = 0; v < visible.length; v++) visible[v]: v};
     final searching = _query.trim().isNotEmpty;
     final allVisible = visible.isNotEmpty && visible.every(_selected.contains);
     final custom = _isAudio ? 0 : _selected.where(_itemFormat.containsKey).length;
@@ -1255,195 +1271,232 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
       child: Column(
         children: [
           Expanded(
-            child: ListView(
+            child: CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              children: [
-                NxCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Preview(info: info, showPlay: false),
-                      Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(info.title, style: AppText.itemTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
-                            const SizedBox(height: 4),
-                            Text(
-                              [
-                                if (info.author.isNotEmpty) info.author,
-                                _countLabel(),
-                                info.platformName,
-                              ].join(' · '),
-                              style: AppText.meta,
-                            ),
-                          ],
+              slivers: [
+                // Everything above the video rows scrolls with them, but is not part of the lazy list.
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        NxCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Preview(info: info, showPlay: false),
+                              Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(info.title, style: AppText.itemTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      [
+                                        if (info.author.isNotEmpty) info.author,
+                                        _countLabel(),
+                                        info.platformName,
+                                      ].join(' · '),
+                                      style: AppText.meta,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (!info.audioOnly) ...[
-                  NxSegmented(
-                    labels: const ['Video', 'Audio'],
-                    index: _isAudio ? 1 : 0,
-                    onChanged: (i) => setState(() => _kind = i == 1 ? MediaKind.audio : MediaKind.video),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                Text(_isAudio ? 'AUDIO FORMAT FOR EVERY VIDEO' : 'QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
-                const SizedBox(height: 10),
-                NxCard(
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < _options.length; i++)
-                        NxRadioRow(
-                          label: _options[i].label,
-                          tag: _options[i].tag,
-                          selected: i == _choice,
-                          showDivider: i < _options.length - 1,
-                          onTap: () => setState(() => _choice = i),
+                        const SizedBox(height: 20),
+                        if (!info.audioOnly) ...[
+                          NxSegmented(
+                            labels: const ['Video', 'Audio'],
+                            index: _isAudio ? 1 : 0,
+                            onChanged: (i) => setState(() => _kind = i == 1 ? MediaKind.audio : MediaKind.video),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        Text(_isAudio ? 'AUDIO FORMAT FOR EVERY VIDEO' : 'QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
+                        const SizedBox(height: 10),
+                        NxCard(
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < _options.length; i++)
+                                NxRadioRow(
+                                  label: _options[i].label,
+                                  tag: _options[i].tag,
+                                  selected: i == _choice,
+                                  showDivider: i < _options.length - 1,
+                                  onTap: () => setState(() => _choice = i),
+                                ),
+                            ],
+                          ),
                         ),
-                    ],
-                  ),
-                ),
-                if (!_isAudio) ...[
-                  const SizedBox(height: 8),
-                  Text('Tap the tune icon on a video to give it its own quality.', style: AppText.metaSmall),
-                ],
-                if (!_isAudio) ...[
-                  const SizedBox(height: 16),
-                  NxCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    child: InkWell(
-                      onTap: () => setState(() => _subs = !_subs),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 52),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('Subtitles', style: AppText.body),
-                                  const SizedBox(height: 2),
-                                  Text(_playlistSubsHint, style: AppText.metaSmall),
-                                ],
+                        if (!_isAudio) ...[
+                          const SizedBox(height: 8),
+                          Text('Tap the tune icon on a video to give it its own quality.', style: AppText.metaSmall),
+                        ],
+                        if (!_isAudio) ...[
+                          const SizedBox(height: 16),
+                          NxCard(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            child: InkWell(
+                              onTap: () => setState(() => _subs = !_subs),
+                              child: Container(
+                                constraints: const BoxConstraints(minHeight: 52),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text('Subtitles', style: AppText.body),
+                                          const SizedBox(height: 2),
+                                          Text(_playlistSubsHint, style: AppText.metaSmall),
+                                        ],
+                                      ),
+                                    ),
+                                    NxToggle(
+                                      label: 'Subtitles',
+                                      value: _subs,
+                                      onChanged: (v) => setState(() => _subs = v),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            NxToggle(
-                              label: 'Subtitles',
-                              value: _subs,
-                              onChanged: (v) => setState(() => _subs = v),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(child: Text('VIDEOS', style: AppText.sectionLabel)),
+                            TextButton(
+                              onPressed: entries.length < 2 ? null : _pickRange,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.lime,
+                                minimumSize: const Size(44, 44),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              child: const Text('Range'),
+                            ),
+                            TextButton(
+                              onPressed: visible.isEmpty
+                                  ? null
+                                  : () => setState(() {
+                                        if (allVisible) {
+                                          _selected.removeAll(visible);
+                                        } else {
+                                          _selected.addAll(visible);
+                                        }
+                                      }),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.lime,
+                                minimumSize: const Size(44, 44),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              child: Text(allVisible ? (searching ? 'Clear shown' : 'Clear all') : (searching ? 'Select shown' : 'Select all')),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(child: Text('VIDEOS', style: AppText.sectionLabel)),
-                    TextButton(
-                      onPressed: entries.length < 2 ? null : _pickRange,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.lime,
-                        minimumSize: const Size(44, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      child: const Text('Range'),
-                    ),
-                    TextButton(
-                      onPressed: visible.isEmpty
-                          ? null
-                          : () => setState(() {
-                                if (allVisible) {
-                                  _selected.removeAll(visible);
-                                } else {
-                                  _selected.addAll(visible);
-                                }
-                              }),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.lime,
-                        minimumSize: const Size(44, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      child: Text(allVisible ? (searching ? 'None shown' : 'None') : (searching ? 'All shown' : 'All')),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                _SearchBox(
-                  controller: _searchC,
-                  focusNode: _searchFocus,
-                  hint: 'Search ${entries.length} loaded videos',
-                  onChanged: (v) => setState(() => _query = v),
-                  onClear: () => setState(() {
-                    _searchC.clear();
-                    _query = '';
-                  }),
-                ),
-                if (searching) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    '${visible.length} match${visible.length == 1 ? '' : 'es'}'
-                    '${_canLoadMore ? ' · searching loaded videos only, load more to search further' : ''}',
-                    style: AppText.metaSmall,
-                  ),
-                ],
-                const SizedBox(height: 10),
-                if (visible.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: Text('No video matches your search', style: AppText.meta)),
-                  )
-                else
-                  NxCard(
-                    child: Column(
-                      children: [
-                        for (var v = 0; v < visible.length; v++)
-                          _PlaylistRow(
-                            index: visible[v],
-                            entry: entries[visible[v]],
-                            selected: _selected.contains(visible[v]),
-                            isLast: v == visible.length - 1,
-                            formatLabel: _isAudio ? null : _itemFormat[visible[v]]?.label,
-                            onFormat: _isAudio ? null : () => _chooseItemFormat(visible[v]),
-                            onTap: () => setState(() {
-                              final i = visible[v];
-                              _selected.contains(i) ? _selected.remove(i) : _selected.add(i);
-                            }),
+                        const SizedBox(height: 4),
+                        _SearchBox(
+                          controller: _searchC,
+                          focusNode: _searchFocus,
+                          hint: 'Search ${entries.length} loaded videos',
+                          onChanged: (v) => setState(() => _query = v),
+                          onClear: () => setState(() {
+                            _searchC.clear();
+                            _query = '';
+                          }),
+                        ),
+                        if (searching) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            '${visible.length} match${visible.length == 1 ? '' : 'es'}'
+                            '${_canLoadMore ? ' · searching loaded videos only, load more to search further' : ''}',
+                            style: AppText.metaSmall,
                           ),
+                        ],
+                        const SizedBox(height: 10),
                       ],
                     ),
                   ),
-                if (_canLoadMore) ...[
-                  const SizedBox(height: 14),
-                  Center(
-                    child: OutlinedButton(
-                      onPressed: _loadingMore ? null : _loadMore,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.lime,
-                        minimumSize: const Size(200, 48),
-                        side: BorderSide(color: AppColors.limeBorder),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                ),
+                if (visible.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
+                      child: Center(child: Text('No video matches your search', style: AppText.meta)),
+                    ),
+                  )
+                else
+                  // Only the rows on screen are built (a list can have hundreds). The decoration
+                  // draws the same rounded card the rows used to sit in.
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    sliver: DecoratedSliver(
+                      decoration: _rowsCardDecoration(),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, v) {
+                            final i = visible[v];
+                            return _PlaylistRow(
+                              key: ValueKey<int>(i),
+                              index: i,
+                              entry: entries[i],
+                              selected: _selected.contains(i),
+                              isFirst: v == 0,
+                              isLast: v == visible.length - 1,
+                              formatLabel: _isAudio ? null : _itemFormat[i]?.label,
+                              onFormat: _isAudio ? null : () => _chooseItemFormat(i),
+                              onTap: () => setState(() {
+                                _selected.contains(i) ? _selected.remove(i) : _selected.add(i);
+                              }),
+                            );
+                          },
+                          childCount: visible.length,
+                          findChildIndexCallback: (key) {
+                            if (key is! ValueKey<int>) return null;
+                            final pos = rowPosition[key.value];
+                            return pos;
+                          },
+                        ),
                       ),
-                      child: _loadingMore
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime),
-                            )
-                          : const Text('Load next $kPlaylistLimit videos'),
                     ),
                   ),
-                ],
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_canLoadMore) ...[
+                          const SizedBox(height: 14),
+                          Center(
+                            child: OutlinedButton(
+                              onPressed: _loadingMore ? null : _loadMore,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.lime,
+                                minimumSize: const Size(200, 48),
+                                side: BorderSide(color: AppColors.limeBorder),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                              ),
+                              child: _loadingMore
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime),
+                                    )
+                                  : const Text('Load next $kPlaylistLimit videos'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1454,7 +1507,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
               children: [
                 Text(
                   n == 0
-                      ? 'Select at least one video'
+                      ? 'Choose videos above, or tap "Select all"'
                       : '$n of ${entries.length}${_canLoadMore ? '+' : ''} videos · ${_isAudio ? 'Audio · ' : ''}${_options[_choice].label}'
                           '${custom > 0 ? ' · $custom with own quality' : ''}',
                   style: AppText.metaSmall,
@@ -1478,11 +1531,31 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   }
 }
 
+/// The look of [NxCard] (solid surface, thin border, radius 24) for the playlist rows, which
+/// are slivers and so cannot sit inside a card widget.
+BoxDecoration _rowsCardDecoration() {
+  final r = BorderRadius.circular(24);
+  if (NxGlass.liquid) {
+    return BoxDecoration(
+      borderRadius: r,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.glassTop, AppColors.glassBottom],
+      ),
+      border: Border.all(color: AppColors.border),
+    );
+  }
+  return BoxDecoration(color: AppColors.surface, borderRadius: r, border: Border.all(color: AppColors.border));
+}
+
 class _PlaylistRow extends StatelessWidget {
   const _PlaylistRow({
+    super.key,
     required this.index,
     required this.entry,
     required this.selected,
+    required this.isFirst,
     required this.isLast,
     required this.onTap,
     this.formatLabel,
@@ -1493,6 +1566,9 @@ class _PlaylistRow extends StatelessWidget {
   final int index;
   final PlaylistEntry entry;
   final bool selected;
+
+  /// First / last shown row: its touch ripple follows the rounded corners of the card.
+  final bool isFirst;
   final bool isLast;
   final VoidCallback onTap;
 
@@ -1522,6 +1598,12 @@ class _PlaylistRow extends StatelessWidget {
               label: 'Video ${index + 1}: ${entry.title}',
               excludeSemantics: true,
               child: InkWell(
+                borderRadius: BorderRadius.only(
+                  topLeft: isFirst ? const Radius.circular(24) : Radius.zero,
+                  bottomLeft: isLast ? const Radius.circular(24) : Radius.zero,
+                  topRight: isFirst && onFormat == null ? const Radius.circular(24) : Radius.zero,
+                  bottomRight: isLast && onFormat == null ? const Radius.circular(24) : Radius.zero,
+                ),
                 onTap: onTap,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(14, 10, onFormat == null ? 14 : 0, 10),

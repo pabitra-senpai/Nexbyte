@@ -91,6 +91,12 @@ void main() {
       expect(playlistNeedsMobileConfirm(count: 200, onWifi: true), isFalse);
     });
 
+    test('bulk confirm: asks once from 20 selected videos', () {
+      expect(playlistNeedsBulkConfirm(count: 19), isFalse);
+      expect(playlistNeedsBulkConfirm(count: 20), isTrue);
+      expect(playlistNeedsBulkConfirm(count: 200), isTrue);
+    });
+
     test('estimate is per kind and null for nothing selected', () {
       expect(playlistEstimateBytes(count: 0, audio: false), isNull);
       expect(playlistEstimateBytes(count: 10, audio: false), 10 * kPlaylistVideoEstimateBytes);

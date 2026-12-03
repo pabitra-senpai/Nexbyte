@@ -436,6 +436,28 @@ void main() {
       expect(h.task(b).status, DownloadStatus.failed);
     });
 
+    test('clearWithUndo removes only that status and undoClear puts the rows back in place', () async {
+      final h = await harness(prefs: {'max_downloads': 3});
+      final a = await h.add(request('a'));
+      final b = await h.add(request('b'));
+      final c = await h.add(request('c'));
+      h.engine.emit({'type': 'done', 'taskId': a, 'uri': 'content://a', 'name': 'a.mp4'});
+      h.engine.emit({'type': 'error', 'taskId': b, 'code': 'private', 'message': ''});
+      await settle();
+      final before = h.ids;
+
+      final token = h.notifier.clearWithUndo(DownloadStatus.failed);
+      expect(token, isNotNull);
+      expect(h.ids, isNot(contains(b)));
+      expect(h.ids, containsAll([a, c]));
+      expect(h.notifier.clearWithUndo(DownloadStatus.failed), isNull); // nothing left to clear
+
+      expect(h.notifier.undoClear(token!), isTrue);
+      expect(h.ids, before);
+      expect(h.task(b).status, DownloadStatus.failed);
+      expect(h.notifier.undoClear(token), isFalse); // one undo per clear
+    });
+
     // Waits for the real 6 s undo window.
     test('after the undo window the partial files are deleted and undo is too late', () async {
       final h = await harness();
