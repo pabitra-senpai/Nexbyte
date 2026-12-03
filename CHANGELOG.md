@@ -9,6 +9,13 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.172](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.172) - 2026-12-02
+
+- New: a new app icon, the Nexbyte cube with a notch, in all six colors (Settings > App icon)
+- Changed: the "Red waves" icon is now called "Crimson" and "Lime waves" is now "Lime"
+
+---
+
 ## [1.1.171](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.171) - 2026-12-02
 
 - New: smoother motion. Switches glide with a round knob, the Video/Audio/Image tab slides, chips press in, and speed and percent count up instead of jumping
