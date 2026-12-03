@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -51,6 +52,16 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
   /// Deleted items stay on the phone for this long so Undo can bring them back.
   static const undoWindow = Duration(seconds: 6);
   final Map<String, _PendingDelete> _pending = {};
+
+  /// A file checked less than this long ago is not asked about again by [refreshExistence]
+  /// (switching tabs back and forth would otherwise ask the phone about every file each time).
+  static const recheckAfter = Duration(seconds: 20);
+
+  /// How many files are asked about at the same time.
+  static const _parallelChecks = 6;
+
+  final Map<String, DateTime> _checkedAt = {}; // when each file was last asked about
+  Future<void>? _refreshing;
 
   @override
   List<LibraryItem> build() {
@@ -174,6 +185,7 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
     try {
       exists = await ref.read(engineProvider).fileExists(item.uri, item.path);
     } catch (_) {}
+    _checkedAt[item.id] = DateTime.now();
     if (!exists) _setMissing({item.id: true});
     return exists;
   }
@@ -183,23 +195,46 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
   }
 
   /// Marks items whose file was deleted outside the app.
-  /// All files are checked at once: one slow check must not hold up the rest.
-  Future<void> refreshExistence() async {
+  ///
+  /// Files checked in the last [recheckAfter] are skipped (pass [force] to check every file), a few
+  /// files are asked about at the same time (one slow check holds up only its own turn), and the
+  /// list is only touched when something actually changed, so the screen does not rebuild for nothing.
+  /// A second call while a check is running joins that check.
+  Future<void> refreshExistence({bool force = false}) =>
+      _refreshing ??= _refresh(force).whenComplete(() => _refreshing = null);
+
+  Future<void> _refresh(bool force) async {
     final engine = ref.read(engineProvider);
-    final snapshot = [...state];
-    final results = await Future.wait([
-      for (final i in snapshot)
-        () async {
+    // A few passes: files added while the first pass ran (a restore, a finished download) are checked too.
+    for (var pass = 0; pass < 3; pass++) {
+      final now = DateTime.now();
+      final todo = [
+        for (final i in state)
+          if ((force && pass == 0) || _checkedAt[i.id] == null || now.difference(_checkedAt[i.id]!) >= recheckAfter) i,
+      ];
+      if (todo.isEmpty) return;
+      final gone = <String, bool>{};
+      var next = 0;
+      Future<void> worker() async {
+        while (next < todo.length) {
+          final i = todo[next++];
           var exists = true;
           try {
             exists = await engine.fileExists(i.uri, i.path);
           } catch (_) {}
-          return (i.id, !exists);
-        }(),
-    ]);
-    final missing = {for (final (id, gone) in results) id: gone};
-    // Apply to the current list (it may have changed while checking).
-    _setMissing(missing);
+          gone[i.id] = !exists;
+          _checkedAt[i.id] = DateTime.now();
+        }
+      }
+
+      await Future.wait([for (var w = 0; w < math.min(_parallelChecks, todo.length); w++) worker()]);
+      // Apply to the current list (it may have changed while checking), and only where it differs.
+      final changes = {
+        for (final i in state)
+          if (gone.containsKey(i.id) && gone[i.id] != i.missing) i.id: gone[i.id]!,
+      };
+      if (changes.isNotEmpty) _setMissing(changes);
+    }
   }
 }
 

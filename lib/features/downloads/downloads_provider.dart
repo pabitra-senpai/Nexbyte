@@ -44,6 +44,10 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   /// A plain field so tests can use short waits.
   static List<Duration> retryDelays = const [Duration(seconds: 10), Duration(seconds: 30), Duration(seconds: 90)];
 
+  /// How many finished downloads the list keeps (and saves). Older ones drop off the list, but their files
+  /// stay on the phone and in the Library. The Downloads screen says so when the list is full.
+  static const keepCompleted = 20;
+
   /// Only errors that a new try can fix. A private video or a full disk would fail again.
   static const _retryCodes = {ErrorCode.network, ErrorCode.timeout};
 
@@ -52,6 +56,21 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   Timer? _backoffTimer;
 
   EngineChannel get _engine => ref.read(engineProvider);
+
+  /// When a download that lost its connection will try again, and which try that is.
+  /// Null when the download is not waiting for an automatic retry. The Downloads screen counts
+  /// the seconds down from [RetryInfo.at] on its own.
+  RetryInfo? retryInfo(String id) {
+    final at = _notBefore[id];
+    final used = _attempts[id];
+    if (at == null || used == null) return null;
+    return RetryInfo(at: at, attempt: used, total: retryDelays.length);
+  }
+
+  /// The line shown while a download waits for an automatic retry.
+  static String retryMessage(Duration wait, int attempt, int total) => wait <= Duration.zero
+      ? 'Connection lost. Trying again now ($attempt of $total)'
+      : 'Connection lost. Trying again in ${_wait(wait)} ($attempt of $total)';
 
   @override
   List<DownloadTask> build() {
@@ -173,7 +192,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     for (final t in state) {
       if (t.status == DownloadStatus.completed) {
         completed++;
-        if (completed > 20) continue;
+        if (completed > keepCompleted) continue;
       }
       keep.add(t);
     }
@@ -379,6 +398,21 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     _persist();
     final token = ++_clearSeq;
     _pendingClears[token] = _PendingClear(tasks, indexes, Timer(undoWindow, () => _pendingClears.remove(token)));
+    return token;
+  }
+
+  /// Removes one finished or failed row from the list, with the same Undo as [clearWithUndo].
+  /// Only the list entry goes; a saved file stays. Returns the token for [undoClear], or null when
+  /// there is no such row (or it is still running, which is canceled with [cancel] instead).
+  int? removeWithUndo(String id) {
+    final index = state.indexWhere((t) => t.id == id);
+    if (index < 0) return null;
+    final task = state[index];
+    if (task.status != DownloadStatus.completed && task.status != DownloadStatus.failed) return null;
+    state = [...state]..removeAt(index);
+    _persist();
+    final token = ++_clearSeq;
+    _pendingClears[token] = _PendingClear([task], [index], Timer(undoWindow, () => _pendingClears.remove(token)));
     return token;
   }
 
@@ -667,7 +701,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         id,
         (x) => x.copyWith(
           status: DownloadStatus.queued,
-          message: 'Connection lost. Trying again in ${_wait(delay)} (${used + 1} of ${retryDelays.length})',
+          message: retryMessage(delay, used + 1, retryDelays.length),
         ),
       );
       _armBackoffTimer();
@@ -785,6 +819,15 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   }
 
   void _quiet(Future<void> f) => unawaited(f.catchError((_) {}));
+}
+
+/// An automatic retry that is waiting: it starts at [at]; this is try [attempt] of [total].
+class RetryInfo {
+  const RetryInfo({required this.at, required this.attempt, required this.total});
+
+  final DateTime at;
+  final int attempt;
+  final int total;
 }
 
 class _PendingCancel {

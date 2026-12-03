@@ -1,10 +1,10 @@
-- Improved: the "added to downloads" message now always shows after you start a download (it could be lost when the screen closed)
-- Improved: when your phone is low on space and you are on mobile data, you get one question that says both, not two in a row
-- Improved: pictures: sizes appear together without the list flickering, and every picture you select gets its size, even in a big set
-- Improved: turning on Subtitles no longer opens the language list by itself; "Choose languages" shows what to do next, and "Subtitles only" is one tap target
-- Improved: "Nothing to download" explains why and offers "Try another link"; the loading text matches the 2 minute wait limit
-- Improved: the Range box tells you when a number is missing or outside the list; the search note says when more videos are not searched yet
-- Improved: picking a quality for one video can be cancelled while it loads, and "Refresh formats" is easier to see
-- Improved: a file that cannot be played says why and has "Back to Library"; the player hides the system bars with its controls, and touch and hold keeps them on
-- Improved: first time the player controls hide, a hint says how to bring them back; audio without a cover shows a large note; times fit large fonts
-- Changed: the preview no longer shows a play button (nothing plays there); the default quality rule is now the same for one link and for playlists
+- Improved: Downloads: "Clear" is now a button with a name in the Completed header, and "Retry" shows whenever a download failed
+- Improved: Downloads: "Slowest ETA" says what the time on the speed card means; the speed graph can be read aloud
+- Improved: tap a download to see its card: finished ones have Open and Share, failed ones have Retry and Remove (with Undo)
+- Improved: the automatic retry message counts down every second; the Completed list says that it keeps the latest 20
+- Improved: Library: the search box has a clear button, "All shown / None shown" and "2 of 9 selected", and a hint about touch and hold
+- Improved: Library: sharing more than 50 files asks first; a missing file is marked with a warning and a red edge instead of being faded
+- Improved: Library: checking which files still exist is faster and does not make the list flicker
+- Improved: Settings: updating yt-dlp shows a spinner; "Clear history" is red; going back to the default folder says so
+- Improved: Settings: an empty file name is not saved; clearing the error log asks first; "Copy log & open GitHub" says what it does
+- Improved: the app icon list fits any width and large fonts; switch rows give the same light tick as the switch

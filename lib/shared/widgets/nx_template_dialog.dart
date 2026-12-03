@@ -23,6 +23,9 @@ class _TemplateDialog extends StatefulWidget {
 class _TemplateDialogState extends State<_TemplateDialog> {
   late final TextEditingController _c = TextEditingController(text: widget.current);
 
+  /// Shown under the field when Save was tapped with nothing written.
+  String? _error;
+
   @override
   void dispose() {
     _c.dispose();
@@ -39,7 +42,17 @@ class _TemplateDialogState extends State<_TemplateDialog> {
       text: text.replaceRange(start, end, token),
       selection: TextSelection.collapsed(offset: start + token.length),
     );
-    setState(() {});
+    setState(() => _error = null);
+  }
+
+  void _save() {
+    final t = _c.text.trim();
+    if (t.isEmpty) {
+      // An empty name is not saved: the files would silently fall back to the title.
+      setState(() => _error = 'Write a name, or tap a word above. "Use the title only" resets it.');
+      return;
+    }
+    Navigator.of(context).pop(t);
   }
 
   @override
@@ -85,7 +98,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
               controller: _c,
               style: AppText.body,
               cursorColor: AppColors.lime,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() => _error = null),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -95,15 +108,21 @@ class _TemplateDialogState extends State<_TemplateDialog> {
             ),
           ),
           const SizedBox(height: 10),
-          Text('Example: ${fileNamePreview(_c.text)}', style: AppText.metaSmall),
+          if (_error != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(_error!, style: AppText.metaSmall.copyWith(color: AppColors.error)),
+            )
+          else
+            Text('Example: ${fileNamePreview(_c.text)}', style: AppText.metaSmall),
           const SizedBox(height: 16),
-          NxButton(label: 'Save', onPressed: () => Navigator.of(context).pop(_c.text.trim())),
+          NxButton(label: 'Save', onPressed: _save),
           const SizedBox(height: 4),
           Center(
             child: TextButton(
               onPressed: () {
                 _c.text = kDefaultNameTemplate;
-                setState(() {});
+                setState(() => _error = null);
               },
               child: Text('Use the title only', style: AppText.body.copyWith(color: AppColors.muted)),
             ),

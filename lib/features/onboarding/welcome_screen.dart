@@ -4,7 +4,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../shared/widgets/widgets.dart';
 
-/// True once the user tapped "I understand". Phase 6 stores this on disk.
+/// True once the user tapped "I understand". main.dart loads it at start and saves every change
+/// (preferences key `first_run_accepted`).
 final firstRunAccepted = ValueNotifier<bool>(false);
 
 class WelcomeScreen extends StatefulWidget {

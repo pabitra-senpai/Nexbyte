@@ -4,10 +4,19 @@ import '../../core/theme/app_text.dart';
 
 /// Standard tab screen: safe area, 24px side padding, 28px title.
 class ScreenScaffold extends StatelessWidget {
-  const ScreenScaffold({super.key, required this.title, required this.children});
+  const ScreenScaffold({
+    super.key,
+    required this.title,
+    required this.children,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+  });
 
   final String title;
   final List<Widget> children;
+
+  /// What dragging the list does to an open keyboard. [ScrollViewKeyboardDismissBehavior.onDrag]
+  /// for screens with a search field.
+  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +29,7 @@ class ScreenScaffold extends StatelessWidget {
       top: false,
       bottom: false,
       child: ListView(
+        keyboardDismissBehavior: keyboardDismissBehavior,
         padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
         children: [
           Text(title, style: AppText.title),

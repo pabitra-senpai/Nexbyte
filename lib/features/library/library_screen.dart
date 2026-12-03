@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
+import '../../data/repositories/prefs.dart';
 import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/nx_glass.dart';
 import '../../shared/widgets/widgets.dart';
@@ -25,19 +28,35 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindingObserver {
+  static const _hintSeenKey = 'library_select_hint_seen';
+
+  final _search = TextEditingController();
   String _query = '';
   MediaKind? _filter; // null = All
   bool _subtitleFilter = false; // true = only caption files (.srt / .vtt)
 
   /// Ids of the selected files. Selection mode is on while this is not empty.
+  /// Files that are gone from the list are dropped in the listener in [build].
   final Set<String> _selected = {};
-  bool get _selecting => _selected.isNotEmpty;
 
   bool _tabActive = false;
+
+  /// The "touch and hold to select" line is shown until it is dismissed or selection was used once.
+  bool _hintSeen = true;
+
+  /// Room used above the empty message (title, search, chips). The first frame uses this guess; after
+  /// that the real height is measured (see [_measureAbove]), so it follows large fonts and wrapped chips.
+  double _emptyAbove = 225;
+  final _emptyAnchor = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    try {
+      _hintSeen = ref.read(sharedPrefsProvider).getBool(_hintSeenKey) ?? false;
+    } catch (_) {
+      _hintSeen = true; // no preferences: no hint
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(libraryProvider.notifier).refreshExistence());
     WidgetsBinding.instance.addObserver(this);
   }
@@ -45,7 +64,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
     super.dispose();
+  }
+
+  void _markHintSeen() {
+    if (_hintSeen) return;
+    setState(() => _hintSeen = true);
+    try {
+      unawaited(ref.read(sharedPrefsProvider).setBool(_hintSeenKey, true));
+    } catch (_) {}
+  }
+
+  /// Measures how much room the empty message really has above it.
+  void _measureAbove() {
+    final anchor = _emptyAnchor.currentContext;
+    final render = anchor?.findRenderObject();
+    if (!mounted || anchor == null || render == null || !render.attached) return;
+    // A list that was scrolled would give a shifted answer.
+    final scrolled = (Scrollable.maybeOf(anchor)?.position.pixels ?? 0) > 0.5;
+    if (scrolled) return;
+    final top = render.getTransformTo(null).getTranslation().y; // distance from the top of the screen
+    final above = top - MediaQuery.paddingOf(context).top;
+    if (above > 0 && (above - _emptyAbove).abs() > 1) setState(() => _emptyAbove = above);
   }
 
   /// The tab keeps its state while another tab is shown, so initState runs only once.
@@ -68,9 +109,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
     if (state == AppLifecycleState.resumed) ref.read(libraryProvider.notifier).refreshExistence();
   }
 
-  void _toggle(String id) => setState(() {
-        if (!_selected.remove(id)) _selected.add(id);
-      });
+  void _toggle(String id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+    if (_selected.isNotEmpty) _markHintSeen(); // they found it
+  }
 
   void _clearSelection() => setState(_selected.clear);
 
@@ -97,6 +141,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
       showToast('These files are missing, so they cannot be shared');
       return;
     }
+    if (present.length > _maxShareFiles) {
+      final ok = await showNxConfirm(
+        context,
+        title: 'Share the first $_maxShareFiles files?',
+        message: 'You selected ${present.length} files. Nexbyte shares up to $_maxShareFiles at once, '
+            'because some apps struggle with longer lists. Choose fewer files if you want to pick which ones go.',
+        confirmLabel: 'Share first $_maxShareFiles',
+      );
+      if (!ok || !mounted) return;
+    }
     final send = present.take(_maxShareFiles).toList();
     try {
       final engine = ref.read(engineProvider);
@@ -109,11 +163,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
       showToast('Could not share these files');
       return;
     }
-    if (present.length > send.length) {
-      showToast('Shared the first $_maxShareFiles files');
-    } else if (chosen.length > present.length) {
-      showToast('Missing files were skipped');
-    }
+    if (chosen.length > present.length) showToast('Missing files were skipped');
   }
 
   Future<void> _deleteSelected(List<LibraryItem> all) async {
@@ -146,9 +196,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
     final all = ref.watch(libraryProvider);
     final sort = ref.watch(librarySortProvider);
 
-    // Files that disappeared (deleted, cleared) can no longer be selected.
+    // Files that disappeared (deleted, cleared) can no longer be selected. The set is cleaned when
+    // the list changes (not here, while building); this frame already counts only files that exist.
+    ref.listen<List<LibraryItem>>(libraryProvider, (_, next) {
+      final live = {for (final i in next) i.id};
+      if (mounted && _selected.any((id) => !live.contains(id))) {
+        setState(() => _selected.removeWhere((id) => !live.contains(id)));
+      }
+    });
     final liveIds = {for (final i in all) i.id};
-    _selected.removeWhere((id) => !liveIds.contains(id));
+    final selection = {for (final id in _selected) if (liveIds.contains(id)) id};
+    final selecting = selection.isNotEmpty;
 
     final items = sortLibrary(
       all
@@ -159,15 +217,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
           .toList(),
       sort,
     );
-    final allVisibleSelected = items.isNotEmpty && items.every((i) => _selected.contains(i.id));
+    final shownSelected = items.where((i) => selection.contains(i.id)).length;
+    final allVisibleSelected = items.isNotEmpty && shownSelected == items.length;
+
+    if (items.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _measureAbove());
 
     return Stack(
       children: [
         ScreenScaffold(
           title: 'Library',
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             NxCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.only(left: 16, right: 4),
               child: Row(
                 children: [
                   Icon(Icons.search_rounded, color: AppColors.muted),
@@ -177,7 +239,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
                       label: 'Search saved files',
                       textField: true,
                       child: TextField(
+                        controller: _search,
                         style: AppText.body,
+                        textInputAction: TextInputAction.search,
                         onChanged: (v) => setState(() => _query = v),
                         decoration: InputDecoration(
                           hintText: 'Search saved files',
@@ -188,6 +252,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
                       ),
                     ),
                   ),
+                  // Clears the words in one tap (44 px touch area).
+                  if (_query.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Clear search',
+                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                      icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  else
+                    const SizedBox(width: 12),
                 ],
               ),
             ),
@@ -219,6 +296,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
               ],
             ),
             const SizedBox(height: 8),
+            // Selecting several files starts with a long press; say so once.
+            if (!_hintSeen && !selecting && items.length > 1)
+              _SelectHint(onDismiss: _markHintSeen),
+            // Zero-size marker: its position tells how much room the empty message has above it.
+            if (items.isEmpty) SizedBox.shrink(key: _emptyAnchor),
             if (items.isEmpty)
               NxEmptyState(
                 icon: all.isEmpty ? Icons.play_arrow_outlined : Icons.video_library_outlined,
@@ -227,7 +309,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
                 // Only when the Library itself is empty; "No matches" has nothing to go and do.
                 actionLabel: all.isEmpty ? 'See downloads' : null,
                 onAction: all.isEmpty ? () => context.go('/downloads') : null,
-                aboveHeight: 225,
+                aboveHeight: _emptyAbove,
               ),
             for (var i = 0; i < items.length; i++)
               NxAppear(
@@ -237,23 +319,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _LibraryRow(
                     item: items[i],
-                    selecting: _selecting,
-                    selected: _selected.contains(items[i].id),
+                    selecting: selecting,
+                    selected: selection.contains(items[i].id),
                     onToggle: () => _toggle(items[i].id),
                   ),
                 ),
               ),
             // Room so the selection bar never covers the last file.
-            if (_selecting) const SizedBox(height: 76),
+            if (selecting) const SizedBox(height: 76),
           ],
         ),
-        if (_selecting)
+        if (selecting)
           Positioned(
             left: 24,
             right: 24,
             bottom: 12 + MediaQuery.paddingOf(context).bottom, // above the glass navigation bar
             child: _SelectionBar(
-              count: _selected.length,
+              shownSelected: shownSelected,
+              shownTotal: items.length,
+              hiddenSelected: selection.length - shownSelected,
               allSelected: allVisibleSelected,
               onClose: _clearSelection,
               onToggleAll: () => setState(() {
@@ -275,7 +359,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
 /// Bar shown at the bottom while files are selected.
 class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
-    required this.count,
+    required this.shownSelected,
+    required this.shownTotal,
+    required this.hiddenSelected,
     required this.allSelected,
     required this.onClose,
     required this.onToggleAll,
@@ -283,7 +369,11 @@ class _SelectionBar extends StatelessWidget {
     required this.onDelete,
   });
 
-  final int count;
+  /// Selected files among the ones the list shows now, how many the list shows, and selected
+  /// files that the current search or filter hides.
+  final int shownSelected;
+  final int shownTotal;
+  final int hiddenSelected;
   final bool allSelected;
   final VoidCallback onClose;
   final VoidCallback onToggleAll;
@@ -314,11 +404,23 @@ class _SelectionBar extends StatelessWidget {
             icon: Icon(Icons.close_rounded, color: AppColors.muted),
             onPressed: onClose,
           ),
-          Expanded(child: Text('$count selected', style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(
+            child: Text(
+              '$shownSelected of $shownTotal selected${hiddenSelected > 0 ? ' · +$hiddenSelected hidden' : ''}',
+              style: AppText.bodyStrong.copyWith(fontSize: 14),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           TextButton(
             onPressed: onToggleAll,
             style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-            child: Text(allSelected ? 'None' : 'All'),
+            // "Shown" = the files the list shows now (a search or filter may hide others).
+            child: Semantics(
+              label: allSelected ? 'Deselect all shown files' : 'Select all shown files',
+              excludeSemantics: true,
+              child: Text(allSelected ? 'None shown' : 'All shown'),
+            ),
           ),
           IconButton(
             tooltip: 'Share selected',
@@ -472,7 +574,12 @@ class _LibraryRow extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(
+                      item.title,
+                      style: item.missing ? AppText.bodyStrong.copyWith(color: AppColors.muted) : AppText.bodyStrong,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 4),
                     if (item.missing)
                       Row(
@@ -509,18 +616,22 @@ class _LibraryRow extends ConsumerWidget {
         ),
       ),
     );
+    // A missing file is not faded (that would also fade its text and the "More" button). It is
+    // marked with the warning icon, red words and a red edge instead, and says so aloud.
     return Semantics(
       selected: selected,
-      child: Opacity(
-        opacity: item.missing ? 0.6 : 1,
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: selected ? Border.all(color: AppColors.lime, width: 1.5) : null,
-          ),
-          child: card,
+      hint: selecting
+          ? null
+          : (item.missing ? 'File missing. Use More to remove it from the list' : 'Touch and hold to select'),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: selected
+              ? Border.all(color: AppColors.lime, width: 1.5)
+              : (item.missing ? Border.all(color: AppColors.error.withAlpha(0x66), width: 1.2) : null),
         ),
+        child: card,
       ),
     );
   }
@@ -536,17 +647,51 @@ class _SheetAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Semantics(
+      button: true,
+      label: label,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            Icon(icon, color: color ?? AppColors.muted),
-            const SizedBox(width: 16),
-            Text(label, style: color == null ? AppText.body : AppText.body.copyWith(color: color)),
-          ],
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(
+            children: [
+              Icon(icon, color: color ?? AppColors.muted),
+              const SizedBox(width: 16),
+              Expanded(child: Text(label, style: color == null ? AppText.body : AppText.body.copyWith(color: color))),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// One line above the list: how to select several files. Gone for good once it is dismissed or
+/// selection was used.
+class _SelectHint extends StatelessWidget {
+  const _SelectHint({required this.onDismiss});
+
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(Icons.touch_app_outlined, size: 18, color: AppColors.muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Touch and hold a file to select several.', style: AppText.metaSmall)),
+          IconButton(
+            tooltip: 'Dismiss hint',
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            icon: Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
+            onPressed: onDismiss,
+          ),
+        ],
       ),
     );
   }

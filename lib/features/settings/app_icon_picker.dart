@@ -5,6 +5,14 @@ import '../../core/theme/app_text.dart';
 import '../../shared/widgets/nx_app_icon.dart';
 import 'app_icon.dart';
 
+/// How many icons go in one row of [width] pixels: tiles of about 100 px, never fewer than 2.
+int iconColumns(double width) {
+  const tile = 100.0;
+  const gap = 12.0;
+  final fit = ((width + gap) / (tile + gap)).floor();
+  return fit < 2 ? 2 : fit;
+}
+
 /// Content of the "App icon" popup: the icons in a grid, the current one has a ring.
 /// Tapping one pops the popup with its id.
 class AppIconPicker extends StatelessWidget {
@@ -22,16 +30,22 @@ class AppIconPicker extends StatelessWidget {
         children: [
           Text('App icon', style: AppText.itemTitle),
           const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.82,
-            children: [
-              for (final c in appIconChoices) _Tile(choice: c, selected: c.id == selected),
-            ],
+          // As many icons per row as fit (3 on a phone, more on a wide window), and each tile is
+          // as tall as its icon plus its label, so a large system font cannot cut the label.
+          LayoutBuilder(
+            builder: (context, box) {
+              const gap = 12.0;
+              final columns = iconColumns(box.maxWidth);
+              final tileWidth = (box.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final c in appIconChoices)
+                    SizedBox(width: tileWidth, child: _Tile(choice: c, selected: c.id == selected)),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Text(

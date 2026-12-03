@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -64,6 +65,7 @@ class SettingsScreen extends ConsumerWidget {
       if (old != null) {
         n.clearSaveFolder();
         engine.releaseFolder(old).catchError((_) {});
+        showToast('New downloads are saved in Downloads/Nexbyte again');
       }
       return;
     }
@@ -80,7 +82,8 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _editTemplate(BuildContext context, WidgetRef ref) async {
     final t = await showTemplateDialog(context, current: ref.read(settingsProvider).fileNameTemplate);
-    if (t != null) ref.read(settingsProvider.notifier).setFileNameTemplate(t);
+    // The popup does not accept an empty name; this keeps the setting safe even so.
+    if (t != null && t.trim().isNotEmpty) ref.read(settingsProvider.notifier).setFileNameTemplate(t);
   }
 
   Future<void> _chooseSubLangs(BuildContext context, WidgetRef ref) async {
@@ -129,6 +132,7 @@ class SettingsScreen extends ConsumerWidget {
       title: 'Clear history?',
       message: 'This removes the lists. Downloaded files stay on your phone.',
       confirmLabel: 'Clear',
+      destructive: true,
     );
     if (ok) {
       ref.read(libraryProvider.notifier).clear();
@@ -398,6 +402,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Update yt-dlp',
                 subtitle: _engineStatus(engineUpdate),
                 value: engineVersion,
+                busy: engineUpdate.running,
                 onTap: engineUpdate.running ? null : () => _checkEngine(context, ref),
               ),
               _Row(
@@ -532,11 +537,13 @@ class _StatusChip extends StatelessWidget {
       _ => 'Check update',
     };
     final good = status == UpdateStatus.upToDate;
+    final checking = status == UpdateStatus.checking;
     return Semantics(
       button: true,
-      label: 'Check for app update',
+      enabled: !checking, // a disabled button while the check runs
+      label: checking ? 'Checking for app update' : 'Check for app update',
       child: InkWell(
-        onTap: status == UpdateStatus.checking ? null : onTap,
+        onTap: checking ? null : onTap,
         borderRadius: BorderRadius.circular(999),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
@@ -576,6 +583,7 @@ class _Row extends StatelessWidget {
     this.divider = true,
     this.danger = false,
     this.showChevron = true,
+    this.busy = false,
   });
 
   final IconData icon;
@@ -589,6 +597,9 @@ class _Row extends StatelessWidget {
 
   /// False for a switch row: tapping anywhere on the row flips the switch, so there is no arrow.
   final bool showChevron;
+
+  /// The row's action is running: a small spinner takes the place of the arrow.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -628,7 +639,17 @@ class _Row extends StatelessWidget {
             Flexible(child: Text(value!, style: AppText.meta, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
           ],
           if (trailing != null) trailing!,
-          if (onTap != null && showChevron) ...[
+          if (busy) ...[
+            const SizedBox(width: 8),
+            Semantics(
+              label: 'Working',
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime),
+              ),
+            ),
+          ] else if (onTap != null && showChevron) ...[
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded, color: AppColors.radioOff, size: 20),
           ],
@@ -637,6 +658,17 @@ class _Row extends StatelessWidget {
     );
     if (onTap == null) return row;
     // A switch row keeps only the switch's own accessibility node (no second "button" for the row).
-    return Semantics(button: showChevron, child: InkWell(onTap: onTap, excludeFromSemantics: !showChevron, child: row));
+    // A tap on a switch row flips the switch, so it gives the same light tick as the switch itself.
+    return Semantics(
+      button: showChevron,
+      child: InkWell(
+        onTap: () {
+          if (!showChevron) HapticFeedback.selectionClick();
+          onTap!();
+        },
+        excludeFromSemantics: !showChevron,
+        child: row,
+      ),
+    );
   }
 }

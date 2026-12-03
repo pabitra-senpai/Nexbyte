@@ -7,6 +7,7 @@ import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../shared/widgets/nx_choice_sheet.dart';
+import '../../shared/widgets/nx_confirm_dialog.dart';
 
 /// Shows the on-phone error log. The person can copy it (to paste into a GitHub issue or a chat),
 /// open the issues page, or clear it. Nothing is ever sent by the app itself.
@@ -49,8 +50,17 @@ Future<void> showErrorLogDialog(
                         onPressed: AppLog.isEmpty
                             ? null
                             : () async {
+                                // Deleting the log cannot be undone, so ask first.
+                                final ok = await showNxConfirm(
+                                  ctx,
+                                  title: 'Clear the error log?',
+                                  message: 'This deletes every entry on this phone. It cannot be undone.',
+                                  confirmLabel: 'Clear',
+                                  destructive: true,
+                                );
+                                if (!ok) return;
                                 await AppLog.clear();
-                                setState(() {});
+                                if (ctx.mounted) setState(() {});
                               },
                         child: Text('Clear', style: TextStyle(color: AppLog.isEmpty ? AppColors.muted : AppColors.error)),
                       ),
@@ -69,7 +79,7 @@ Future<void> showErrorLogDialog(
                             showToast('Could not open the link');
                           }
                         },
-                        child: Text('GitHub issues', style: TextStyle(color: AppColors.muted)),
+                        child: Text('Copy log & open GitHub', style: TextStyle(color: AppColors.muted)),
                       ),
                       TextButton(
                         onPressed: () async {

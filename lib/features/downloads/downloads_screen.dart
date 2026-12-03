@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui show FontFeature;
 
@@ -6,14 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/messenger.dart';
+import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
-import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../shared/widgets/nx_appear.dart';
 import '../../shared/widgets/widgets.dart';
-import '../player/open_media.dart';
 import 'download_details.dart';
 import 'downloads_provider.dart';
 
@@ -47,17 +47,7 @@ class DownloadsScreen extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
         children: [
-          Row(
-            children: [
-              Expanded(child: Text('Downloads', style: AppText.title)),
-              if (done.isNotEmpty)
-                _GlassIconButton(
-                  icon: Icons.done_all_rounded,
-                  tooltip: 'Clear finished',
-                  onPressed: () => _clearWithUndo(context, ref, DownloadStatus.completed),
-                ),
-            ],
-          ),
+          Text('Downloads', style: AppText.title),
           const SizedBox(height: 8),
           if (tasks.isEmpty)
             NxEmptyState(
@@ -85,20 +75,40 @@ class DownloadsScreen extends ConsumerWidget {
             label: 'NEEDS ATTENTION',
             tasks: failed,
             actions: [
-              if (failed.length > 1)
-                TextButton(
+              // Shown for one failure too, so the way to try again is always in the same place.
+              if (failed.isNotEmpty)
+                _HeaderButton(
+                  label: failed.length > 1 ? 'Retry all' : 'Retry',
+                  semanticLabel: failed.length > 1 ? 'Retry all failed downloads' : 'Retry the failed download',
+                  color: AppColors.lime,
                   onPressed: () => ref.read(downloadsProvider.notifier).retryAllFailed(),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-                  child: const Text('Retry all'),
                 ),
-              TextButton(
+              _HeaderButton(
+                label: 'Clear',
+                semanticLabel: 'Clear failed downloads',
+                color: AppColors.muted,
                 onPressed: () => _clearWithUndo(context, ref, DownloadStatus.failed),
-                style: TextButton.styleFrom(foregroundColor: AppColors.muted, minimumSize: const Size(44, 44)),
-                child: const Text('Clear'),
               ),
             ],
           ),
-          _Section(label: 'COMPLETED', tasks: done),
+          _Section(
+            label: 'COMPLETED',
+            tasks: done,
+            // A labeled button in the header (it used to be an icon with only a tooltip).
+            actions: [
+              _HeaderButton(
+                label: 'Clear',
+                semanticLabel: 'Clear finished downloads',
+                color: AppColors.muted,
+                onPressed: () => _clearWithUndo(context, ref, DownloadStatus.completed),
+              ),
+            ],
+            // The list keeps only the latest finished downloads; say so instead of dropping the rest quietly.
+            note: done.length >= DownloadsNotifier.keepCompleted
+                ? 'This list keeps the latest ${DownloadsNotifier.keepCompleted} finished downloads. '
+                    'Older ones are not shown here, but all your files stay in Library.'
+                : null,
+          ),
         ],
       ),
     );
@@ -239,6 +249,26 @@ class _GlassIconButton extends StatelessWidget {
   }
 }
 
+/// A small text button in a section header ("Clear", "Retry all"). 44 px high, and it reads out
+/// what it acts on ("Clear finished downloads"), because two sections can each have a "Clear".
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({required this.label, required this.semanticLabel, required this.color, required this.onPressed});
+
+  final String label;
+  final String semanticLabel;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(foregroundColor: color, minimumSize: const Size(44, 44)),
+      child: Semantics(label: semanticLabel, excludeSemantics: true, child: Text(label)),
+    );
+  }
+}
+
 /// Plain round icon button without the glass circle (for the quiet "cancel" cross).
 class _QuietIconButton extends StatelessWidget {
   const _QuietIconButton({required this.icon, required this.tooltip, required this.onPressed});
@@ -251,7 +281,7 @@ class _QuietIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: tooltip,
-      constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       padding: EdgeInsets.zero,
       icon: Icon(icon, size: 20, color: AppColors.muted),
       onPressed: onPressed,
@@ -433,7 +463,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('LEFT', style: label),
+                  Text('SLOWEST ETA', style: label),
                   const SizedBox(height: 6),
                   Text(
                     eta > 0 ? _shortEta(eta) : '—',
@@ -449,6 +479,8 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
             width: double.infinity,
             child: Semantics(
               label: 'Download speed over the last few moments',
+              // The graph itself cannot be read aloud: give the number it ends on.
+              value: speedUnit.isEmpty ? 'No speed yet' : '$speedNumber $speedUnit',
               child: CustomPaint(painter: _SparkPainter(List<double>.of(_samples), AppColors.text)),
             ),
           ),
@@ -668,11 +700,14 @@ class _BatchCard extends ConsumerWidget {
 // ---------------------------------------------------------------- sections and rows
 
 class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.tasks, this.actions = const []});
+  const _Section({required this.label, required this.tasks, this.actions = const [], this.note});
 
   final String label;
   final List<DownloadTask> tasks;
   final List<Widget> actions;
+
+  /// A line of small text under the header (for example why older rows are not listed).
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -689,6 +724,11 @@ class _Section extends StatelessWidget {
             ],
           ),
         ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(note!, style: AppText.metaSmall),
+          ),
         for (var i = 0; i < tasks.length; i++)
           NxAppear(
             key: ValueKey(tasks[i].id),
@@ -710,37 +750,6 @@ class _TaskRow extends ConsumerWidget {
   const _TaskRow({required this.task});
 
   final DownloadTask task;
-
-  Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final uri = task.outputUri;
-    if (uri == null || uri.isEmpty) {
-      showToast('File not found');
-      return;
-    }
-    // Video and audio play in the app's own player, other files open in another app.
-    await openSavedFile(
-      context,
-      ref,
-      uri: uri,
-      mime: task.outputMime ?? '*/*',
-      title: task.title,
-      kind: task.kind,
-      thumbnailUrl: task.request.thumbnailUrl,
-    );
-  }
-
-  Future<void> _share(WidgetRef ref) async {
-    final uri = task.outputUri;
-    if (uri == null || uri.isEmpty) {
-      showToast('File not found');
-      return;
-    }
-    try {
-      await ref.read(engineProvider).shareFile(uri, task.outputMime ?? '*/*');
-    } catch (_) {
-      showToast('Could not share this file');
-    }
-  }
 
   /// No confirmation: the cross is one tap, and "Undo" in the snackbar brings the download back.
   void _cancel(DownloadsNotifier notifier) {
@@ -768,6 +777,7 @@ class _TaskRow extends ConsumerWidget {
     String? tag;
     String sub = '';
     String? hint; // a second small line under [sub] (failed rows: how to see the whole error)
+    RetryInfo? retry; // queued and waiting for an automatic retry: the line counts down by itself
     Color subColor = AppColors.muted;
     var showBar = false;
     var actions = const <Widget>[];
@@ -811,6 +821,7 @@ class _TaskRow extends ConsumerWidget {
           cancelAction,
         ];
       case DownloadStatus.queued:
+        retry = notifier.retryInfo(task.id);
         sub = (task.message?.isNotEmpty ?? false) ? task.message! : 'Waiting in queue';
         onTap = () => showDownloadDetails(context, task.id);
         actions = [cancelAction];
@@ -825,7 +836,7 @@ class _TaskRow extends ConsumerWidget {
           ),
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 500),
+            duration: nxMotion(context, 500), // none when the phone asks for no animations
             curve: Curves.elasticOut,
             builder: (context, v, child) => Transform.scale(scale: v, child: child),
             child: Icon(Icons.check_rounded, color: AppColors.lime),
@@ -833,12 +844,12 @@ class _TaskRow extends ConsumerWidget {
         );
         tag = task.formatLabel;
         sub = 'Saved · Tap to open';
-        onTap = () => _open(context, ref);
+        onTap = () => openFinishedDownload(context, ref, task);
         actions = [
           _GlassIconButton(
             icon: Icons.share_rounded,
             tooltip: 'Share',
-            onPressed: () => _share(ref),
+            onPressed: () => shareFinishedDownload(ref, task),
           ),
         ];
       case DownloadStatus.failed:
@@ -893,12 +904,17 @@ class _TaskRow extends ConsumerWidget {
                                 const SizedBox(width: 6),
                               ],
                               Expanded(
-                                child: Text(
-                                  sub,
-                                  style: AppText.metaSmall.copyWith(fontSize: 12, color: subColor, fontFeatures: _tabular),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                child: retry != null
+                                    ? _RetryCountdown(
+                                        retry: retry,
+                                        style: AppText.metaSmall.copyWith(fontSize: 12, color: subColor, fontFeatures: _tabular),
+                                      )
+                                    : Text(
+                                        sub,
+                                        style: AppText.metaSmall.copyWith(fontSize: 12, color: subColor, fontFeatures: _tabular),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                               ),
                             ],
                           ),
@@ -926,6 +942,48 @@ class _TaskRow extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Connection lost. Trying again in 8 s (1 of 3)", counting down every second until the retry starts.
+class _RetryCountdown extends StatefulWidget {
+  const _RetryCountdown({required this.retry, required this.style});
+
+  final RetryInfo retry;
+  final TextStyle style;
+
+  @override
+  State<_RetryCountdown> createState() => _RetryCountdownState();
+}
+
+class _RetryCountdownState extends State<_RetryCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ms = widget.retry.at.difference(DateTime.now()).inMilliseconds;
+    // Round up, so the line never shows "0 s" while there is still a moment to wait.
+    final seconds = ms <= 0 ? 0 : (ms / 1000).ceil();
+    return Text(
+      DownloadsNotifier.retryMessage(Duration(seconds: seconds), widget.retry.attempt, widget.retry.total),
+      style: widget.style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }
