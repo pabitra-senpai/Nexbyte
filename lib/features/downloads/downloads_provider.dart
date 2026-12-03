@@ -97,6 +97,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       if (net.online) _notBefore.clear();
       _pump();
     }, onError: (_) {});
+    // Taken now: while the provider is being disposed it can no longer be read through [ref].
+    final engineAtStart = _engine;
     ref.onDispose(() {
       _sub?.cancel();
       _netSub?.cancel();
@@ -104,7 +106,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _backoffTimer?.cancel();
       for (final p in _pendingCancels.values) {
         p.timer.cancel();
-        _quiet(_engine.cancelDownload(p.task.id, deleteTemp: true));
+        _quiet(engineAtStart.cancelDownload(p.task.id, deleteTemp: true));
       }
       _pendingCancels.clear();
       for (final p in _pendingClears.values) {
