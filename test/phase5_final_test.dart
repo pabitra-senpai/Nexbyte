@@ -40,6 +40,7 @@ void main() {
           ),
         ),
       ));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('target')));
       await tester.pump();
       expect(calls.length, 1);
@@ -53,6 +54,7 @@ void main() {
           body: Center(child: NxPressable(child: SizedBox(key: Key('target'), width: 120, height: 60))),
         ),
       ));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('target')));
       await tester.pump();
       expect(calls, isEmpty);
@@ -67,6 +69,7 @@ void main() {
           ),
         ),
       ));
+      await tester.pumpAndSettle();
       final gesture = await tester.startGesture(tester.getCenter(find.byKey(const Key('target'))));
       await gesture.moveBy(const Offset(90, 0));
       await gesture.up();
@@ -78,7 +81,6 @@ void main() {
   group('NxRowSemantics: one label for the whole row', () {
     testWidgets('a labelled row is read once, its inner words are hidden', (tester) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: NxRowSemantics(
@@ -91,26 +93,27 @@ void main() {
       ));
       expect(find.bySemanticsLabel('Video 1: Clip'), findsOneWidget);
       expect(find.bySemanticsLabel('inner words'), findsNothing);
+      handle.dispose();
     });
 
     testWidgets('without a label the words inside are still read', (tester) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: NxRowSemantics(child: Text('visible words'))),
       ));
       expect(find.bySemanticsLabel('visible words'), findsOneWidget);
+      handle.dispose();
     });
 
     testWidgets('explicit excludeSemantics: false keeps the inner words next to the label', (tester) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
           body: NxRowSemantics(label: 'Checking', excludeSemantics: false, child: Text('Check now')),
         ),
       ));
       expect(find.bySemanticsLabel(RegExp('Check now')), findsWidgets);
+      handle.dispose();
     });
   });
 
