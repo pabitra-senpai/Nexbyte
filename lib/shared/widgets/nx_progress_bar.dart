@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/motion.dart';
 
 /// 6px progress bar. `value` is 0.0 – 1.0.
 class NxProgressBar extends StatelessWidget {
@@ -21,7 +22,7 @@ class NxProgressBar extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: v),
-            duration: const Duration(milliseconds: 400),
+            duration: nxMotion(context, NxMotion.settle),
             curve: Curves.easeOutCubic,
             builder: (context, value, _) => FractionallySizedBox(
               widthFactor: value.clamp(0.0, 1.0),

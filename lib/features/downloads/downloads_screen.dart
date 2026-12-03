@@ -199,7 +199,7 @@ class _GlowBar extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: v),
-            duration: const Duration(milliseconds: 400),
+            duration: nxMotion(context, NxMotion.settle),
             curve: Curves.easeOutCubic,
             builder: (context, w, _) => FractionallySizedBox(
               widthFactor: w.clamp(0.0, 1.0),
@@ -229,7 +229,7 @@ class _GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return NxPressable(scale: 0.9, child: IconButton(
       tooltip: tooltip,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       padding: EdgeInsets.zero,
@@ -245,7 +245,7 @@ class _GlassIconButton extends StatelessWidget {
         ),
         child: Icon(icon, size: 18, color: AppColors.text),
       ),
-    );
+    ));
   }
 }
 
@@ -279,13 +279,13 @@ class _QuietIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return NxPressable(scale: 0.9, child: IconButton(
       tooltip: tooltip,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       padding: EdgeInsets.zero,
       icon: Icon(icon, size: 20, color: AppColors.muted),
       onPressed: onPressed,
-    );
+    ));
   }
 }
 

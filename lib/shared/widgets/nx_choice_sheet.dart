@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 import 'nx_radio_row.dart';
+import '../../core/motion.dart';
 
 /// The app's popup card: centered, rounded, a solid surface with a soft shadow
 /// (liquid glass when [NxGlass.liquid] is on).
@@ -14,7 +15,7 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: AppColors.scrim,
-    transitionDuration: const Duration(milliseconds: 240),
+    transitionDuration: nxMotion(context, 240),
     pageBuilder: (ctx, _, __) => SafeArea(
       child: Center(
         child: Padding(

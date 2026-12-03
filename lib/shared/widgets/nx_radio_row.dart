@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'nx_pressable.dart';
 import 'nx_semantics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/motion.dart';
 
 /// Row used in quality lists. Put several inside an NxCard; set
 /// `showDivider: false` on the last one.
@@ -29,8 +31,13 @@ class NxRadioRow extends StatelessWidget {
       selected: selected,
       label: tag == null ? label : '$label, $tag',
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
+      child: NxPressable(
+        scale: 0.985,
+        child: InkWell(
+        onTap: () {
+          if (!selected) nxHaptic(NxHaptic.selection);
+          onTap();
+        },
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -46,7 +53,9 @@ class NxRadioRow extends StatelessWidget {
                     TextSpan(text: '  $tag', style: AppText.chip.copyWith(color: AppColors.lime, fontSize: 12)),
                 ])),
               ),
-              Container(
+              AnimatedContainer(
+                duration: nxMotion(context, NxMotion.quick),
+                curve: NxMotion.enter,
                 width: 20,
                 height: 20,
                 decoration: BoxDecoration(
@@ -60,6 +69,7 @@ class NxRadioRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

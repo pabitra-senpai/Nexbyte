@@ -16,7 +16,7 @@ class NxAppear extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (index >= maxAnimated) return child;
+    if (index >= maxAnimated || MediaQuery.disableAnimationsOf(context)) return child;
     final ms = 240 + (index.clamp(0, 6) * 60);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),

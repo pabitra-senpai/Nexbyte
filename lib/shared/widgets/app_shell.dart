@@ -108,7 +108,11 @@ class _TabTransitionState extends State<_TabTransition> with SingleTickerProvide
       _dir = widget.index > old.index ? 1 : -1;
       // The background holds still while the tab slides in.
       BackdropMotion.pauseFor(const Duration(milliseconds: 320));
-      _c.forward(from: 0);
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
     }
   }
 

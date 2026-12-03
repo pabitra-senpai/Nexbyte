@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
+import '../../core/motion.dart';
 import 'nx_pressable.dart';
 import 'nx_semantics.dart';
 
@@ -168,8 +169,6 @@ class _PillItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _duration = Duration(milliseconds: 250);
-
   @override
   Widget build(BuildContext context) {
     final fg = selected ? AppColors.onLime : AppColors.muted;
@@ -182,7 +181,7 @@ class _PillItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: _duration,
+          duration: nxMotion(context, 250),
           curve: Curves.ease,
           constraints: const BoxConstraints(minHeight: 48),
           padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 15),
@@ -196,7 +195,7 @@ class _PillItem extends StatelessWidget {
             children: [
               TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: fg),
-                duration: _duration,
+                duration: nxMotion(context, 250),
                 builder: (context, color, _) => SizedBox(
                   width: 22,
                   height: 22,
@@ -204,7 +203,7 @@ class _PillItem extends StatelessWidget {
                 ),
               ),
               AnimatedSize(
-                duration: _duration,
+                duration: nxMotion(context, 250),
                 curve: Curves.ease,
                 alignment: Alignment.centerLeft,
                 child: selected
@@ -342,7 +341,7 @@ class NxSideNav extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
+                        duration: nxMotion(context, NxMotion.quick),
                         decoration: BoxDecoration(
                           color: i == currentIndex ? AppColors.lime : const Color(0x00000000),
                           borderRadius: BorderRadius.circular(16),
@@ -410,11 +409,11 @@ class _NavItem extends StatelessWidget {
                 child: Center(
                   child: AnimatedScale(
                     scale: selected ? 1.1 : 1.0,
-                    duration: const Duration(milliseconds: 220),
+                    duration: nxMotion(context, NxMotion.quick),
                     curve: Curves.easeOutBack,
                     child: TweenAnimationBuilder<Color?>(
                       tween: ColorTween(end: iconColor),
-                      duration: const Duration(milliseconds: 220),
+                      duration: nxMotion(context, NxMotion.quick),
                       builder: (context, color, _) => Icon(icon, size: 22, color: color),
                     ),
                   ),
@@ -425,7 +424,7 @@ class _NavItem extends StatelessWidget {
               // system font they would run into the next tab, so only these labels are capped.
               TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: labelColor),
-                duration: const Duration(milliseconds: 220),
+                duration: nxMotion(context, NxMotion.quick),
                 builder: (context, color, _) => Text(
                   label,
                   maxLines: 1,

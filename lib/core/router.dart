@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'motion.dart';
 import '../features/downloads/downloads_screen.dart';
 import '../features/format/format_screen.dart';
 import '../features/home/home_screen.dart';
@@ -31,8 +32,8 @@ final appRouter = GoRouter(
       pageBuilder: (context, state, shell) => CustomTransitionPage<void>(
         key: state.pageKey,
         child: AppShell(shell: shell),
-        transitionDuration: const Duration(milliseconds: 300),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: nxMotion(context, 300),
+        reverseTransitionDuration: nxMotion(context, 200),
         transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
           opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
           child: child,
@@ -56,7 +57,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/format',
       parentNavigatorKey: _rootKey,
-      pageBuilder: (c, s) => _slideUpPage(s, FormatScreen(url: (s.extra as String?) ?? '')),
+      pageBuilder: (c, s) => _slideUpPage(c, s, FormatScreen(url: (s.extra as String?) ?? '')),
     ),
     GoRoute(
       path: '/player',
@@ -66,8 +67,8 @@ final appRouter = GoRouter(
       pageBuilder: (c, s) => CustomTransitionPage<void>(
         key: s.pageKey,
         child: PlayerScreen(args: s.extra! as PlayerArgs),
-        transitionDuration: const Duration(milliseconds: 220),
-        reverseTransitionDuration: const Duration(milliseconds: 180),
+        transitionDuration: nxMotion(c, 220),
+        reverseTransitionDuration: nxMotion(c, 180),
         transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
       ),
     ),
@@ -79,7 +80,7 @@ final appRouter = GoRouter(
       pageBuilder: (c, s) => CustomTransitionPage<void>(
         key: s.pageKey,
         child: const NxBackdropPage(child: WelcomeScreen()),
-        transitionDuration: const Duration(milliseconds: 250),
+        transitionDuration: nxMotion(c, 250),
         reverseTransitionDuration: Duration.zero,
         transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
       ),
@@ -88,14 +89,14 @@ final appRouter = GoRouter(
 );
 
 /// Full-screen routes slide up a little and fade in.
-CustomTransitionPage<void> _slideUpPage(GoRouterState state, Widget child) {
+CustomTransitionPage<void> _slideUpPage(BuildContext context, GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
     // Own backdrop: the Scaffolds are transparent, so without it the page underneath
     // shows through (and overlaps the text) while this one fades in.
     child: NxBackdropPage(child: child),
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionDuration: nxMotion(context, 320),
+    reverseTransitionDuration: nxMotion(context, 240),
     transitionsBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
       // The page becomes solid in the first half, so the two screens never show at once.

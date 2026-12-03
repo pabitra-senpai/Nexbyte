@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_pressable.dart';
+import '../../core/motion.dart';
 
 /// Primary lime button (at least 52px high, fully rounded pill). Pass `onPressed: null` to disable (shown as a faint lime outline button).
 /// Shrinks slightly while pressed and gives a light haptic tap.
@@ -33,7 +34,7 @@ class _NxButtonState extends State<NxButton> {
       onPointerCancel: (_) => _set(false),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 100),
+        duration: nxMotion(context, NxMotion.press),
         curve: Curves.easeOut,
         // minHeight, not height: a large system font makes the label wrap and the button grows with it.
         child: ConstrainedBox(

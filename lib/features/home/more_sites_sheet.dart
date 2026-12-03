@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/supported_sites.dart';
 import '../../shared/widgets/widgets.dart';
+import '../../core/motion.dart';
 
 /// The size of the list in whole hundreds, for the card on Home: "1,000+".
 String moreSitesCountLabel() {
@@ -23,7 +24,7 @@ Future<bool?> showMoreSitesSheet(BuildContext context) {
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: AppColors.scrim,
-    transitionDuration: const Duration(milliseconds: 260),
+    transitionDuration: nxMotion(context, 260),
     pageBuilder: (ctx, _, __) => const _MoreSitesSheet(),
     transitionBuilder: (ctx, animation, _, child) {
       final curved = CurvedAnimation(
