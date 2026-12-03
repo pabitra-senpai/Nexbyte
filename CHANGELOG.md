@@ -9,6 +9,17 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.180](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.180) - 2026-12-03
+
+- Improved: one search box everywhere: Library, "1,000+ more" sites and playlist search now look and clear the same way
+- Improved: "No match" in the sites sheet and in a playlist search uses the same empty-state look as the rest of the app
+- Improved: the time left no longer repeats itself ("Time left: 2 min left" is now "Time left: 2 min")
+- Improved: after saving a backup you can Share it right from the message; copying the error log offers "Open GitHub"
+- Improved: closing the subtitle language list after changing it asks whether to save the change
+- Improved: a playlist shows the rough total size and tells you when a question will come first, before you tap Download
+
+---
+
 ## [1.1.178](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.178) - 2026-12-03
 
 - Improved: Downloads: "Clear" is now a button with a name in the Completed header, and "Retry" shows whenever a download failed
