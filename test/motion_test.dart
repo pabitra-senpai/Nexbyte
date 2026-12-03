@@ -33,6 +33,12 @@ class FakeAccessibilityFeatures implements AccessibilityFeatures {
   bool get onOffSwitchLabels => false;
   @override
   bool get supportsAnnounce => true;
+  @override
+  bool get autoPlayAnimatedImages => true;
+  @override
+  bool get autoPlayVideos => true;
+  @override
+  bool get deterministicCursor => false;
 }
 
 void main() {
