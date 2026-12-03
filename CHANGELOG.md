@@ -9,7 +9,7 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
-## [1.1.187](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.187) - 2026-12-04
+## [1.1.188](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.188) - 2026-12-04
 
 - New: What's new, Help, Privacy policy, Terms of use and Licenses pages under Settings > About
 - New: these pages show the latest text from GitHub and still open without internet
