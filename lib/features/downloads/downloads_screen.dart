@@ -798,7 +798,7 @@ class _TaskRow extends ConsumerWidget {
           parts.add(task.speed!);
         }
         final eta = formatEta(task.etaSeconds == -1 ? null : task.etaSeconds);
-        if (eta != null) parts.add(eta);
+        if (eta != null) parts.add('$eta left');
         tag = task.formatLabel;
         sub = parts.join(' · ');
         showBar = true;

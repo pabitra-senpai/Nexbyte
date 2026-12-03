@@ -4,9 +4,12 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_button.dart';
 import 'nx_choice_sheet.dart';
+import 'nx_confirm_dialog.dart';
 
 /// Popup with check boxes, for picking several languages. [options] are (code, label).
 /// Returns the chosen codes when the person taps Done, or null if the popup is dismissed.
+/// Dismissing it (tap outside, back) after changing boxes asks first: Save keeps the changes,
+/// Discard returns null, so the earlier choice stays.
 Future<Set<String>?> showLanguageSheet(
   BuildContext context, {
   required String title,
@@ -35,9 +38,33 @@ class _LanguageSheet extends StatefulWidget {
 class _LanguageSheetState extends State<_LanguageSheet> {
   late final Set<String> _picked = {...widget.selected};
 
+  bool get _changed => _picked.length != widget.selected.length || !_picked.containsAll(widget.selected);
+
+  Future<void> _askAboutChanges() async {
+    final save = await showNxConfirm(
+      context,
+      title: 'Save your choice?',
+      message: 'You changed the languages but did not tap Done.',
+      confirmLabel: 'Save',
+      cancelLabel: 'Discard',
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop(save ? {..._picked} : null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final note = widget.note;
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _askAboutChanges();
+      },
+      child: _body(note),
+    );
+  }
+
+  Widget _body(String? note) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

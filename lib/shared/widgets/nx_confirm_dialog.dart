@@ -5,6 +5,15 @@ import '../../core/theme/app_text.dart';
 import 'nx_choice_sheet.dart';
 
 /// The app's confirmation popup. Returns true only if the person confirmed.
+///
+/// One policy for every action that removes or stops something:
+///  * Harm that cannot be undone (deleting a saved file, clearing history, clearing the error log):
+///    ask first with this popup ([destructive] = true). Where the app can bring the thing back for a
+///    few seconds, it also offers Undo afterwards (deleting files, clearing the lists).
+///  * A task the person can simply start again (cancel a download, remove a failed row): no question,
+///    only Undo in a toast (`showUndoToast`).
+///  * A large action that is not harmful but easy to do by mistake (share more than 50 files,
+///    add 20 or more downloads): ask once, say the number, and let them go back.
 /// [destructive] colors the confirm button red (delete, cancel, remove).
 Future<bool> showNxConfirm(
   BuildContext context, {

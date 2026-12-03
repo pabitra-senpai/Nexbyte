@@ -1,10 +1,6 @@
-- Improved: Downloads: "Clear" is now a button with a name in the Completed header, and "Retry" shows whenever a download failed
-- Improved: Downloads: "Slowest ETA" says what the time on the speed card means; the speed graph can be read aloud
-- Improved: tap a download to see its card: finished ones have Open and Share, failed ones have Retry and Remove (with Undo)
-- Improved: the automatic retry message counts down every second; the Completed list says that it keeps the latest 20
-- Improved: Library: the search box has a clear button, "All shown / None shown" and "2 of 9 selected", and a hint about touch and hold
-- Improved: Library: sharing more than 50 files asks first; a missing file is marked with a warning and a red edge instead of being faded
-- Improved: Library: checking which files still exist is faster and does not make the list flicker
-- Improved: Settings: updating yt-dlp shows a spinner; "Clear history" is red; going back to the default folder says so
-- Improved: Settings: an empty file name is not saved; clearing the error log asks first; "Copy log & open GitHub" says what it does
-- Improved: the app icon list fits any width and large fonts; switch rows give the same light tick as the switch
+- Improved: one search box everywhere: Library, "1,000+ more" sites and playlist search now look and clear the same way
+- Improved: "No match" in the sites sheet and in a playlist search uses the same empty-state look as the rest of the app
+- Improved: the time left no longer repeats itself ("Time left: 2 min left" is now "Time left: 2 min")
+- Improved: after saving a backup you can Share it right from the message; copying the error log offers "Open GitHub"
+- Improved: closing the subtitle language list after changing it asks whether to save the change
+- Improved: a playlist shows the rough total size and tells you when a question will come first, before you tap Download

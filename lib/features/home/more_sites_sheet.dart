@@ -98,11 +98,6 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
     return [for (final s in kMoreSites) if (s.toLowerCase().contains(q)) s];
   }
 
-  void _clear() => setState(() {
-        _controller.clear();
-        _query = '';
-      });
-
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -172,45 +167,11 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                       ),
                     ),
                   ),
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
-                    decoration: BoxDecoration(
-                      color: AppColors.field,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Semantics(
-                            label: 'Search sites',
-                            textField: true,
-                            child: TextField(
-                              controller: _controller,
-                              style: AppText.body,
-                              onChanged: (v) => setState(() => _query = v),
-                              decoration: InputDecoration(
-                                hintText: 'Search sites',
-                                hintStyle: AppText.meta,
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (hasText)
-                          IconButton(
-                            tooltip: 'Clear',
-                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                            onPressed: _clear,
-                            icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
-                          ),
-                      ],
-                    ),
+                  NxSearchField(
+                    controller: _controller,
+                    hint: 'Search sites',
+                    clearTooltip: 'Clear',
+                    onChanged: (v) => setState(() => _query = v),
                   ),
                   const SizedBox(height: 12),
                   if (!compact) ...[
@@ -230,22 +191,14 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                   Expanded(
                     child: results.isEmpty
                         ? SingleChildScrollView(
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'No match here. Paste the link anyway and Nexbyte will try it.',
-                                  style: AppText.meta,
-                                ),
-                                const SizedBox(height: 14),
-                                // Closes the sheet; Home then pastes from the clipboard.
-                                NxButton(
-                                  label: 'Paste a link',
-                                  expand: false,
-                                  onPressed: () => Navigator.of(context).pop(true),
-                                ),
-                              ],
+                            child: NxEmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'No match here',
+                              subtitle: 'Paste the link anyway and Nexbyte will try it.',
+                              actionLabel: 'Paste a link',
+                              // Closes the sheet; Home then pastes from the clipboard.
+                              onAction: () => Navigator.of(context).pop(true),
+                              aboveHeight: 100000, // inside a sheet: the block keeps its own 300 px height
                             ),
                           )
                         : ListView.builder(

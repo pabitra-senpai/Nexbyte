@@ -228,45 +228,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
           title: 'Library',
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            NxCard(
-              padding: const EdgeInsets.only(left: 16, right: 4),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded, color: AppColors.muted),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Semantics(
-                      label: 'Search saved files',
-                      textField: true,
-                      child: TextField(
-                        controller: _search,
-                        style: AppText.body,
-                        textInputAction: TextInputAction.search,
-                        onChanged: (v) => setState(() => _query = v),
-                        decoration: InputDecoration(
-                          hintText: 'Search saved files',
-                          hintStyle: AppText.meta,
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Clears the words in one tap (44 px touch area).
-                  if (_query.isNotEmpty)
-                    IconButton(
-                      tooltip: 'Clear search',
-                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                      icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
-                      onPressed: () {
-                        _search.clear();
-                        setState(() => _query = '');
-                      },
-                    )
-                  else
-                    const SizedBox(width: 12),
-                ],
-              ),
+            NxSearchField(
+              controller: _search,
+              hint: 'Search saved files',
+              semanticsLabel: 'Search saved files',
+              onChanged: (v) => setState(() => _query = v),
             ),
             const SizedBox(height: 4),
             Wrap(

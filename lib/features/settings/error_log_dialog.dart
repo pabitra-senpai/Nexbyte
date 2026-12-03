@@ -84,7 +84,17 @@ Future<void> showErrorLogDialog(
                       TextButton(
                         onPressed: () async {
                           await Clipboard.setData(ClipboardData(text: text));
-                          showToast('Copied. Paste it where you want to send it');
+                          showToast(
+                            'Copied. Paste it where you want to send it',
+                            actionLabel: 'Open GitHub',
+                            onAction: () async {
+                              try {
+                                await openUrl('${AppConfig.repoUrl}/issues/new');
+                              } catch (_) {
+                                showToast('Could not open the link');
+                              }
+                            },
+                          );
                         },
                         child: Text('Copy', style: TextStyle(color: AppColors.lime)),
                       ),

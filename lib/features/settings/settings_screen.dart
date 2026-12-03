@@ -160,7 +160,21 @@ class SettingsScreen extends ConsumerWidget {
           );
       final st = ref.read(settingsProvider);
       final folder = st.saveTreeUri == null ? 'Downloads/Nexbyte' : (st.saveFolderName ?? 'the chosen folder');
-      showToast('Backup saved in $folder: ${saved['name'] ?? Backup.fileName()}');
+      final savedUri = saved['uri']?.toString();
+      showToast(
+        'Backup saved in $folder: ${saved['name'] ?? Backup.fileName()}',
+        // Keeping a copy somewhere else is the usual next step for a backup.
+        actionLabel: savedUri == null || savedUri.isEmpty ? null : 'Share',
+        onAction: savedUri == null || savedUri.isEmpty
+            ? null
+            : () async {
+                try {
+                  await ref.read(engineProvider).shareFile(savedUri, 'application/json');
+                } catch (_) {
+                  showToast('Could not share the backup');
+                }
+              },
+      );
     } catch (_) {
       AppLog.add('backup failed', 'could not save the backup file');
       showToast('Could not save the backup');

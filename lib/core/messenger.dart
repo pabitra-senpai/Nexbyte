@@ -42,10 +42,21 @@ SnackBar nxSnackBar({
   );
 }
 
-void showToast(String message) {
+/// A plain toast. When it reports something that has a natural next step, [actionLabel] and
+/// [onAction] add one button (for example "Share" after a backup was saved). A toast with a button
+/// stays a little longer, so there is time to reach it.
+void showToast(String message, {String? actionLabel, VoidCallback? onAction}) {
+  final hasAction = actionLabel != null && onAction != null;
   rootMessengerKey.currentState
     ?..hideCurrentSnackBar()
-    ..showSnackBar(nxSnackBar(message: message));
+    ..showSnackBar(
+      nxSnackBar(
+        message: message,
+        duration: hasAction ? const Duration(seconds: 6) : const Duration(seconds: 4),
+        actionLabel: hasAction ? actionLabel : null,
+        onAction: hasAction ? onAction : null,
+      ),
+    );
 }
 
 /// The Undo toast leaves the screen a little before the undo window of the feature closes,

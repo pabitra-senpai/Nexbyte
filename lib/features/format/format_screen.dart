@@ -1342,6 +1342,17 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
     return _canLoadMore ? '${_entries.length}+ videos loaded' : '${_entries.length} videos';
   }
 
+  /// "About 1.2 GB in total (a rough guess)", and when a question will come first and why.
+  String _playlistSizeLine(int count) {
+    final estimate = playlistEstimateBytes(count: count, audio: _isAudio);
+    final size = estimate == null ? '' : 'About ${formatBytes(estimate)} in total (a rough guess: real sizes are not known yet).';
+    if (!_onWifi && count >= kPlaylistMobileConfirmCount) {
+      return '$size You are not on Wi-Fi, so you will be asked first.';
+    }
+    if (count >= kPlaylistBulkConfirmCount) return '$size You will be asked once before they are added.';
+    return size;
+  }
+
   @override
   Widget build(BuildContext context) {
     final entries = _entries;
@@ -1540,9 +1551,11 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                 ),
                 if (visible.isEmpty)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
-                      child: Center(child: Text('No video matches your search', style: AppText.meta)),
+                    child: const NxEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'No video matches your search',
+                      subtitle: 'Try another word. Only the videos that are loaded are searched.',
+                      aboveHeight: 100000, // inside a list: the block keeps its own 300 px height
                     ),
                   )
                 else
@@ -1627,6 +1640,15 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                   style: AppText.metaSmall,
                   textAlign: TextAlign.center,
                 ),
+                if (n > 0) ...[
+                  const SizedBox(height: 2),
+                  // The size is shown here, before the button, not only in a question afterwards.
+                  Text(
+                    _playlistSizeLine(n),
+                    style: AppText.metaSmall.copyWith(fontSize: 12),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 8),
                 NxButton(
                   label: n == 0
@@ -1777,7 +1799,7 @@ class _PlaylistRow extends StatelessWidget {
   }
 }
 
-/// Search field, styled like the other text fields of the app.
+/// The playlist search field: the shared [NxSearchField] (the same field as Library and "more sites").
 class _SearchBox extends StatelessWidget {
   const _SearchBox({
     required this.controller,
@@ -1795,34 +1817,13 @@ class _SearchBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.field,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        style: AppText.body,
-        cursorColor: AppColors.lime,
-        textInputAction: TextInputAction.search,
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          hintText: hint,
-          hintStyle: AppText.body.copyWith(color: AppColors.muted),
-          prefixIcon: Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
-          suffixIcon: controller.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear',
-                  icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
-                  onPressed: onClear,
-                ),
-        ),
-      ),
+    return NxSearchField(
+      controller: controller,
+      focusNode: focusNode,
+      hint: hint,
+      clearTooltip: 'Clear',
+      onChanged: onChanged,
+      onClear: onClear,
     );
   }
 }

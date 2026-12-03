@@ -18,15 +18,17 @@ String formatBytes(int bytes) {
   return '${v.toStringAsFixed(i == 0 ? 0 : 1)} ${units[i]}';
 }
 
-/// 65 -> "1 min left", 3725 -> "1 hr 2 min left". `null` when unknown.
+/// The time that is left, without a label: 65 -> "1 min", 3725 -> "1 hr 2 min", 42 -> "42 sec".
+/// `null` when unknown. The caller adds its own words ("2 min left" in a list row, a "Time left"
+/// heading above "2 min" in a card), so a label is never said twice.
 String? formatEta(int? seconds) {
   if (seconds == null || seconds <= 0) return null;
-  if (seconds < 60) return '$seconds sec left';
+  if (seconds < 60) return '$seconds sec';
   final m = seconds ~/ 60;
-  if (m < 60) return '$m min left';
+  if (m < 60) return '$m min';
   final h = m ~/ 60;
   final rest = m % 60;
-  return rest == 0 ? '$h hr left' : '$h hr $rest min left';
+  return rest == 0 ? '$h hr' : '$h hr $rest min';
 }
 
 /// 20 s -> "just now", 5 min -> "5 min ago", 3 h -> "3 h ago", 2 days -> "2 days ago".
