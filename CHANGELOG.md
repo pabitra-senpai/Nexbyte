@@ -9,6 +9,14 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.187](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.187) - 2026-12-04
+
+- New: What's new, Help, Privacy policy, Terms of use and Licenses pages under Settings > About
+- New: these pages show the latest text from GitHub and still open without internet
+- New: "Report a problem" under Settings > About
+
+---
+
 ## [1.1.186](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.186) - 2026-12-03
 
 Improved: all screen changes, popups, tabs, buttons and progress bars now follow the phone's "Remove animations" setting
