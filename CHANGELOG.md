@@ -9,6 +9,25 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.186](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.186) - 2026-12-03
+
+Improved: all screen changes, popups, tabs, buttons and progress bars now follow the phone's "Remove animations" setting
+- Improved: choosing a quality in a list now animates the selection dot, gives a small press effect and a light haptic tick
+- Improved: pause, resume and cancel buttons on the Downloads screen shrink slightly when pressed
+- Improved: one shared set of animation lengths and curves, so the same kind of action feels the same everywhere
+
+---
+
+## [1.1.183](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.183) - 2026-12-03
+
+- Improved: removing a missing file from the Library list can be undone from the message
+- Improved: after sharing a long selection, "Select the rest" picks the files that did not go
+- Improved: buttons, the link field and the tab bar grow with a large system font instead of cutting the text
+- Improved: the picture choice shows more columns on a tablet or in landscape, so tiles keep their size
+- Improved: one haptic feel everywhere, and a screen reader hears one clear label for each row, chip and tile
+
+---
+
 ## [1.1.180](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.180) - 2026-12-03
 
 - Improved: one search box everywhere: Library, "1,000+ more" sites and playlist search now look and clear the same way
