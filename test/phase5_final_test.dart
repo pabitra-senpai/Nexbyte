@@ -36,7 +36,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: NxPressable(haptic: NxHaptic.light, child: SizedBox(key: Key('target'), width: 120, height: 60)),
+            child: NxPressable(haptic: NxHaptic.light, child: ColoredBox(key: Key('target'), color: Colors.red, child: SizedBox(width: 120, height: 60))),
           ),
         ),
       ));
@@ -51,7 +51,7 @@ void main() {
       listenForHaptics(tester);
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
-          body: Center(child: NxPressable(child: SizedBox(key: Key('target'), width: 120, height: 60))),
+          body: Center(child: NxPressable(child: ColoredBox(key: Key('target'), color: Colors.red, child: SizedBox(width: 120, height: 60)))),
         ),
       ));
       await tester.pumpAndSettle();
@@ -65,7 +65,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: NxPressable(haptic: NxHaptic.selection, child: SizedBox(key: Key('target'), width: 120, height: 60)),
+            child: NxPressable(haptic: NxHaptic.selection, child: ColoredBox(key: Key('target'), color: Colors.red, child: SizedBox(width: 120, height: 60))),
           ),
         ),
       ));
