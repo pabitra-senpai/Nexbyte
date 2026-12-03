@@ -1550,8 +1550,8 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                   ),
                 ),
                 if (visible.isEmpty)
-                  SliverToBoxAdapter(
-                    child: const NxEmptyState(
+                  const SliverToBoxAdapter(
+                    child: NxEmptyState(
                       icon: Icons.search_off_rounded,
                       title: 'No video matches your search',
                       subtitle: 'Try another word. Only the videos that are loaded are searched.',
