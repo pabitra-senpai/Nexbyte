@@ -9,6 +9,18 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.175](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.175) - 2026-12-03
+
+- Improved: the copied-link offer on Home now says "Continue" (it opens the format choice, nothing downloads yet), stays until you use or close it, and has "Don't show again"
+- Improved: the line under the link field can use two lines, and follows a large system font fully
+- Improved: after you continue with a link, the link field on Home is empty again
+- Improved: a link or text shared into Nexbyte that cannot be used is placed in the Home field so you can fix it
+- Improved: "1,000+ more" sheet fits short and landscape screens; when nothing matches it offers "Paste a link"
+- Improved: the site chips on Home are easier to tap and have clearer labels for screen readers
+- Fixed: a clipboard that cannot be read right now now shows a message instead of failing silently
+
+---
+
 ## [1.1.174](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.174) - 2026-12-03
 
 - Improved: a playlist now starts with nothing selected, so one tap can no longer queue hundreds of downloads. Use "Select all" when you want everything
