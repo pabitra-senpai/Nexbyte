@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_log.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../../data/repositories/prefs.dart';
@@ -72,11 +73,16 @@ class LibraryNotifier extends Notifier<List<LibraryItem>> {
       _pending.clear();
     });
     final rows = ref.read(recordStoreProvider).load(kLibraryCollection);
-    try {
-      return [for (final e in rows) LibraryItem.fromJson(e)];
-    } catch (_) {
-      return const [];
+    final out = <LibraryItem>[];
+    for (final e in rows) {
+      try {
+        out.add(LibraryItem.fromJson(e));
+      } catch (_) {
+        // One damaged row must not hide the others.
+        AppLog.add('storage', 'Skipped one unreadable library row');
+      }
     }
+    return out;
   }
 
   /// Items waiting for their undo window are still saved, so if the app is

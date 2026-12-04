@@ -176,16 +176,20 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   List<DownloadTask> _load() {
     final rows = ref.read(recordStoreProvider).load(kDownloadsCollection);
-    try {
-      final list = [for (final e in rows) DownloadTask.fromJson(e)];
-      // The app was closed while these were running: let the user resume them.
-      return [
-        for (final t in list)
-          t.status == DownloadStatus.downloading ? t.copyWith(status: DownloadStatus.paused, clearInfo: true) : t,
-      ];
-    } catch (_) {
-      return const [];
+    final list = <DownloadTask>[];
+    for (final e in rows) {
+      try {
+        list.add(DownloadTask.fromJson(e));
+      } catch (_) {
+        // One damaged row must not hide (and later overwrite) every other download.
+        AppLog.add('storage', 'Skipped one unreadable download row');
+      }
     }
+    // The app was closed while these were running: let the user resume them.
+    return [
+      for (final t in list)
+        t.status == DownloadStatus.downloading ? t.copyWith(status: DownloadStatus.paused, clearInfo: true) : t,
+    ];
   }
 
   void _persist() {
@@ -254,7 +258,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   /// Pauses everything that is running or waiting (only the tasks in [only], when given).
   /// Partial files are kept, so "Resume" continues.
-  void pauseAll({Set<String>? only}) {
+  void pauseAll({Set<String>? only, bool pump = true}) {
     final list = [...state];
     var changed = false;
     for (var i = 0; i < list.length; i++) {
@@ -273,6 +277,8 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     state = list;
     _persist();
     _syncService();
+    // A slot may have freed up: start the next queued task (cancelAll handles that itself).
+    if (pump) _pump();
   }
 
   /// Continues every paused download (only the tasks in [only], when given).
@@ -302,7 +308,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     ];
     if (ids.isEmpty) return const [];
     // Pause first, so canceling one does not let the queue start the next one.
-    pauseAll(only: ids.toSet());
+    pauseAll(only: ids.toSet(), pump: false);
     return [for (final id in ids) if (cancel(id)) id];
   }
 

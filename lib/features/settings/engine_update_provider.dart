@@ -41,6 +41,9 @@ class EngineUpdateNotifier extends Notifier<EngineUpdateState> {
   static const _keyLast = 'engine_last';
   static const _keyFailed = 'engine_failed_at'; // last failed check (spaces out automatic retries)
 
+  /// Reserved before the first await so two taps cannot start two engine updates.
+  bool _checking = false;
+
   @override
   EngineUpdateState build() {
     final p = ref.read(sharedPrefsProvider);
@@ -73,41 +76,48 @@ class EngineUpdateNotifier extends Notifier<EngineUpdateState> {
   /// on Wi-Fi. A manual check (auto: false) is the user's explicit choice, but off Wi-Fi it
   /// returns [EngineCheck.needsMobileData] until the person agrees ([allowMobileData]).
   Future<EngineCheck> check({required bool auto, bool allowMobileData = false}) async {
-    if (state.running || _downloading) return EngineCheck.busy;
-    final engine = ref.read(engineProvider);
-
-    if (auto) {
-      if (!ref.read(settingsProvider).autoUpdateEngine) return EngineCheck.skipped;
-      try {
-        if (!await engine.isWifi()) return EngineCheck.skipped;
-      } catch (_) {
-        return EngineCheck.skipped;
-      }
-      // A download may have started while Wi-Fi was being checked.
-      if (state.running || _downloading) return EngineCheck.busy;
-    } else if (!allowMobileData) {
-      var wifi = true; // if the connection type cannot be read, do not block the person
-      try {
-        wifi = await engine.isWifi();
-      } catch (_) {}
-      if (!wifi) return EngineCheck.needsMobileData;
-      if (state.running || _downloading) return EngineCheck.busy;
-    }
-
-    state = state.copyWith(running: true);
-    ref.read(engineBusyProvider.notifier).set(true);
+    if (_checking || state.running || _downloading) return EngineCheck.busy;
+    // The "running" flag is set after the Wi-Fi check below. Reserve the operation now,
+    // otherwise two taps can both reach updateEngine() and race on the engine files.
+    _checking = true;
     try {
-      final r = await engine.updateEngine();
-      final result = r['status'] == 'ALREADY_UP_TO_DATE' ? EngineCheck.upToDate : EngineCheck.updated;
-      await _finish(result);
-      ref.invalidate(engineVersionProvider);
-      return result;
-    } catch (e) {
-      AppLog.add('engine update failed', '${errorCodeOf(e)} · ${e is EngineException ? e.message : e}');
-      await _finish(EngineCheck.failed, error: friendlyEngineUpdateError(e));
-      return EngineCheck.failed;
+      final engine = ref.read(engineProvider);
+
+      if (auto) {
+        if (!ref.read(settingsProvider).autoUpdateEngine) return EngineCheck.skipped;
+        try {
+          if (!await engine.isWifi()) return EngineCheck.skipped;
+        } catch (_) {
+          return EngineCheck.skipped;
+        }
+        // A download may have started while Wi-Fi was being checked.
+        if (state.running || _downloading) return EngineCheck.busy;
+      } else if (!allowMobileData) {
+        var wifi = true; // if the connection type cannot be read, do not block the person
+        try {
+          wifi = await engine.isWifi();
+        } catch (_) {}
+        if (!wifi) return EngineCheck.needsMobileData;
+        if (state.running || _downloading) return EngineCheck.busy;
+      }
+
+      state = state.copyWith(running: true);
+      ref.read(engineBusyProvider.notifier).set(true);
+      try {
+        final r = await engine.updateEngine();
+        final result = r['status'] == 'ALREADY_UP_TO_DATE' ? EngineCheck.upToDate : EngineCheck.updated;
+        await _finish(result);
+        ref.invalidate(engineVersionProvider);
+        return result;
+      } catch (e) {
+        AppLog.add('engine update failed', '${errorCodeOf(e)} · ${e is EngineException ? e.message : e}');
+        await _finish(EngineCheck.failed, error: friendlyEngineUpdateError(e));
+        return EngineCheck.failed;
+      } finally {
+        ref.read(engineBusyProvider.notifier).set(false);
+      }
     } finally {
-      ref.read(engineBusyProvider.notifier).set(false);
+      _checking = false;
     }
   }
 

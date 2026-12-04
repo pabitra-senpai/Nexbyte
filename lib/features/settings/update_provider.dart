@@ -57,6 +57,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
   UpdateRepository get _repo => ref.read(updateRepositoryProvider);
   String? _apkPath;
 
+  /// Reserved before the first await, so a second tap cannot start a second download.
+  bool _startingUpdate = false;
+
   @override
   UpdateState build() => const UpdateState();
 
@@ -125,8 +128,10 @@ class UpdateNotifier extends Notifier<UpdateState> {
 
   Future<void> startUpdate() async {
     final release = state.release;
-    if (release == null || state.status == UpdateStatus.downloading) return;
-
+    if (release == null || state.status == UpdateStatus.downloading || _startingUpdate) return;
+    // The status only flips to "downloading" after two awaits. Reserve the operation now,
+    // otherwise a double tap starts two downloads into the same folder.
+    _startingUpdate = true;
     try {
       final abis = await _engine.supportedAbis();
       final asset = UpdateRepository.pickApk(release.assets, abis);
@@ -161,6 +166,8 @@ class UpdateNotifier extends Notifier<UpdateState> {
       await install();
     } catch (_) {
       state = UpdateState(status: UpdateStatus.error, release: release, message: 'Update failed. Check your connection.');
+    } finally {
+      _startingUpdate = false;
     }
   }
 

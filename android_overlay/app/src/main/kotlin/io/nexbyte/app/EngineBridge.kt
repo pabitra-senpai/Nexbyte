@@ -921,7 +921,10 @@ object EngineBridge {
         downloadPool.execute {
             try {
                 // Counted from the moment a thread is really free, not while the run waits for one.
-                if (!stale()) lastActivity[taskId] = SystemClock.uptimeMillis()
+                // Cancel/resume during that wait must not start yt-dlp with a reused task id:
+                // destroyProcessById had no process to stop yet.
+                if (stale()) return@execute
+                lastActivity[taskId] = SystemClock.uptimeMillis()
                 ensureInit()
                 val dir = tempDir()
                 val request = YoutubeDLRequest(url)
@@ -929,6 +932,9 @@ object EngineBridge {
                 request.addOption("--socket-timeout", "30")
                 addOptions(request, args)
                 request.addOption("-o", File(dir, "$taskId.%(ext)s").absolutePath)
+
+                // The cancel could also arrive while the request was being built.
+                if (stale()) return@execute
 
                 var lastPercent = -1
                 YoutubeDL.getInstance().execute(request, taskId) { progress, eta, line ->

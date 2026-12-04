@@ -67,7 +67,9 @@ abstract class PlatformHandler {
     final raw = (json['entries'] as List?)?.length ?? 0;
     final count = json['playlist_count'];
     final total = count is int && count > 0 ? count : null;
-    return info.withPaging(hasMore: raw >= kPlaylistLimit && (total == null || raw < total), total: total);
+    // A site can report more videos than the flat page holds (private/deleted entries).
+    // Trust that count when it exists; otherwise fall back to a full page as before.
+    return info.withPaging(hasMore: total != null ? raw < total : raw >= kPlaylistLimit, total: total);
   }
 
   /// Reads one more page of a list, starting at the 1-based position [start]

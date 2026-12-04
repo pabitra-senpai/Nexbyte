@@ -230,7 +230,8 @@ class MediaInfo {
       ? const <MediaKind>[]
       : [
           if (hasVideo && !audioOnly) MediaKind.video,
-          if (hasVideo) MediaKind.audio,
+          // An audio-only site may not report a duration: its audio formats are still playable.
+          if (hasVideo || audioOnly || audioBytes != null) MediaKind.audio,
           if (images.isNotEmpty) MediaKind.image,
         ];
 
