@@ -9,6 +9,16 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.192](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.192) - 2026-12-04
+
+- Changed: the status bar shows a softer, smoother blur and fade while scrolling, without visible steps
+- Fixed: scrolling feels smoother, the status bar blur is lighter to draw
+- Fixed: the navigation buttons beside the screen in landscape stay readable over the page
+- Fixed: scrolling a list inside a page no longer flickers the status bar blur
+- Fixed: no black bar beside the camera cutout while the app starts in landscape
+
+---
+
 ## [1.1.191](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.191) - 2026-12-04
 
 - Changed: the status bar now frosts whatever scrolls under it with a soft blur only, strongest at the top edge and fading out below it
