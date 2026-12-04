@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_log.dart';
 import '../../data/engine/engine_channel.dart';
 import '../../data/models/media_models.dart';
 import '../downloads/downloads_provider.dart';
@@ -17,7 +18,9 @@ final engineBootProvider = FutureProvider<void>((ref) async {
   try {
     await engine.init();
   } catch (_) {
-    return;
+    // A transient init failure must not skip the individually guarded recovery steps
+    // below: completed downloads and stale temp files still need to be handled.
+    AppLog.add('engine', 'Init failed; recovery steps still run');
   }
 
   // Downloads that finished while the app was closed (the native side kept the record).

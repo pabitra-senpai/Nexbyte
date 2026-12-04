@@ -25,6 +25,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   StreamSubscription<Map<String, dynamic>>? _sub;
   StreamSubscription<NetworkState>? _netSub;
   Timer? _retryTimer;
+  Timer? _eventRetryTimer;
+
+  /// Last id handed out. A monotonic clock keeps playlist rows unique even when several are
+  /// added in the same microsecond, and keeps ids numeric for the native temp-file names.
+  static int _lastId = 0;
   int _lastNotifKey = -1;
   bool _serviceMaybeRunning = true; // unknown at launch: the service may be left over from before
   bool _askedNotification = false;
@@ -57,6 +62,26 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   EngineChannel get _engine => ref.read(engineProvider);
 
+  /// Subscribes to native progress. A broken stream would otherwise leave running tasks
+  /// with no "done"/"error" event at all, so they are requeued and the stream is retried.
+  void _listenEvents() {
+    unawaited(_sub?.cancel());
+    _sub = _engine.events.listen(_onEvent, onError: (_) {
+      AppLog.add('engine', 'Progress events stopped; requeued running downloads');
+      for (final t in [...state]) {
+        if (t.status == DownloadStatus.downloading) {
+          _update(t.id, (x) => x.copyWith(status: DownloadStatus.queued, clearInfo: true));
+        }
+      }
+      _pump();
+      _eventRetryTimer?.cancel();
+      _eventRetryTimer = Timer(const Duration(seconds: 2), () {
+        _eventRetryTimer = null;
+        _listenEvents();
+      });
+    });
+  }
+
   /// When a download that lost its connection will try again, and which try that is.
   /// Null when the download is not waiting for an automatic retry. The Downloads screen counts
   /// the seconds down from [RetryInfo.at] on its own.
@@ -74,7 +99,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   @override
   List<DownloadTask> build() {
-    _sub = _engine.events.listen(_onEvent, onError: (_) {});
+    _listenEvents();
     // The native download pool follows the "Max downloads" setting.
     // Raising it also starts queued downloads at once, without waiting for a running one to end.
     ref.listen<int>(settingsProvider.select((s) => s.maxDownloads), (_, n) {
@@ -96,13 +121,17 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       // The connection is back: downloads waiting to retry do not need to wait any longer.
       if (net.online) _notBefore.clear();
       _pump();
-    }, onError: (_) {});
+    }, onError: (_) {
+      // Keep the last known state; the per-download Wi-Fi check still applies.
+      AppLog.add('engine', 'Network events stopped; keeping the last known state');
+    });
     // Taken now: while the provider is being disposed it can no longer be read through [ref].
     final engineAtStart = _engine;
     ref.onDispose(() {
       _sub?.cancel();
       _netSub?.cancel();
       _retryTimer?.cancel();
+      _eventRetryTimer?.cancel();
       _backoffTimer?.cancel();
       for (final p in _pendingCancels.values) {
         p.timer.cancel();
@@ -217,8 +246,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         t.status != DownloadStatus.failed);
     if (duplicate) return false;
 
+    final now = DateTime.now().microsecondsSinceEpoch;
+    final id = now > _lastId ? now : _lastId + 1;
+    _lastId = id;
     final task = DownloadTask(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: id.toString(),
       request: request,
       status: DownloadStatus.queued,
     );
@@ -297,19 +329,23 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   /// Returns the ids that were canceled.
   List<String> cancelAll({Iterable<String> alsoIds = const [], Set<String>? only, bool includePaused = false}) {
     final extra = alsoIds.toSet();
-    final ids = [
-      for (final t in state)
-        if ((only == null || only.contains(t.id)) &&
-            (t.status == DownloadStatus.downloading ||
-                t.status == DownloadStatus.queued ||
-                (includePaused && t.status == DownloadStatus.paused) ||
-                (t.status != DownloadStatus.completed && t.status != DownloadStatus.failed && extra.contains(t.id))))
-          t.id,
+    // Remember each place BEFORE anything is removed: canceling one at a time shortens
+    // the list, so a later index would no longer be the task's original position.
+    final targets = [
+      for (var i = 0; i < state.length; i++)
+        if ((only == null || only.contains(state[i].id)) &&
+            (state[i].status == DownloadStatus.downloading ||
+                state[i].status == DownloadStatus.queued ||
+                (includePaused && state[i].status == DownloadStatus.paused) ||
+                (state[i].status != DownloadStatus.completed &&
+                    state[i].status != DownloadStatus.failed &&
+                    extra.contains(state[i].id))))
+          (id: state[i].id, index: i),
     ];
-    if (ids.isEmpty) return const [];
+    if (targets.isEmpty) return const [];
     // Pause first, so canceling one does not let the queue start the next one.
-    pauseAll(only: ids.toSet(), pump: false);
-    return [for (final id in ids) if (cancel(id)) id];
+    pauseAll(only: {for (final t in targets) t.id}, pump: false);
+    return [for (final t in targets) if (cancel(t.id, restoreIndex: t.index)) t.id];
   }
 
   /// "Cancel all" of one playlist card: its unfinished downloads go, with one Undo.
@@ -343,7 +379,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
 
   /// Removes the download but keeps its partial files for [undoWindow],
   /// so [undoCancel] can bring it back and resume. Returns false if not found.
-  bool cancel(String id) {
+  bool cancel(String id, {int? restoreIndex}) {
     final index = state.indexWhere((x) => x.id == id);
     if (index < 0) return false;
     final task = state[index];
@@ -352,7 +388,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     // Stop the process but keep partial files until the undo window closes.
     _quiet(_engine.cancelDownload(id, deleteTemp: false));
     _pendingCancels[id]?.timer.cancel();
-    _pendingCancels[id] = _PendingCancel(task, index, Timer(undoWindow, () => _finalizeCancel(id)));
+    _pendingCancels[id] = _PendingCancel(task, restoreIndex ?? index, Timer(undoWindow, () => _finalizeCancel(id)));
     _persist();
     _syncService();
     _pump();
@@ -571,7 +607,15 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         _noteFallback(saved);
         // Each picture gets its OWN thumbnail (the old code gave every picture of a post the same cover).
         final item = _libraryItem(t, saved, imageIndex: i);
-        ref.read(libraryProvider.notifier).add(item);
+        // A retry re-downloads the whole batch. The picture URL is the stable identity of
+        // one image, so do not add a second Library row for a picture already listed.
+        final library = ref.read(libraryProvider.notifier);
+        final alreadyListed = library.state.any((x) =>
+            x.kind == MediaKind.image &&
+            x.title == item.title &&
+            x.thumbnailUrl != null &&
+            x.thumbnailUrl == item.thumbnailUrl);
+        if (!alreadyListed) library.add(item);
         lastUri = item.uri;
         lastMime = item.mime;
         _update(t.id, (x) => x.copyWith(progress: (i + 1) / urls.length));

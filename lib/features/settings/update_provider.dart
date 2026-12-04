@@ -73,7 +73,8 @@ class UpdateNotifier extends Notifier<UpdateState> {
     }
   }
 
-  Future<void>? _silentCheck;
+  /// One fetch at a time, whether it was started silently or by a tap in Settings.
+  Future<void>? _checkInFlight;
 
   /// Called at app start and when the app comes back to the foreground.
   /// Silent: errors are ignored and the Settings chip does not flash "Checking…".
@@ -84,8 +85,8 @@ class UpdateNotifier extends Notifier<UpdateState> {
     if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) return;
     if (state.blocksApp) return; // the update screen is already open: nothing to find out
     if (!ref.read(settingsProvider).autoUpdateCheck) return; // the setting in Settings › App
-    // App start and "resumed" arrive together: run one check, not two.
-    return _silentCheck ??= check(silent: true).whenComplete(() => _silentCheck = null);
+    // App start and "resumed" arrive together: check() keeps one fetch in flight.
+    return check(silent: true);
   }
 
   /// Hides the gate for this release. The download itself keeps working in
@@ -100,6 +101,26 @@ class UpdateNotifier extends Notifier<UpdateState> {
   /// the result, and brings the update screen back if the user had tapped "Later".
   Future<void> check({bool silent = false}) async {
     if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) return;
+    final running = _checkInFlight;
+    if (running != null) {
+      await running;
+      // A tap during a silent check must still show a result of its own.
+      if (!silent && state.status != UpdateStatus.downloading && state.status != UpdateStatus.ready) {
+        await check(silent: false);
+      }
+      return;
+    }
+    late final Future<void> future;
+    future = _checkNow(silent: silent);
+    _checkInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_checkInFlight, future)) _checkInFlight = null;
+    }
+  }
+
+  Future<void> _checkNow({required bool silent}) async {
     final prefs = ref.read(sharedPrefsProvider);
     // Silent checks keep the current state while they run, so the update screen
     // does not vanish and come back every time the app is reopened.

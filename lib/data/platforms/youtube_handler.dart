@@ -22,7 +22,11 @@ class YoutubeHandler extends PlatformHandler {
   @override
   bool matches(Uri uri) {
     final h = uri.host.toLowerCase();
-    return h == 'youtu.be' || h == 'youtube.com' || h.endsWith('.youtube.com') || h == 'youtube-nocookie.com';
+    return h == 'youtu.be' ||
+        h == 'youtube.com' ||
+        h.endsWith('.youtube.com') ||
+        h == 'youtube-nocookie.com' ||
+        h.endsWith('.youtube-nocookie.com');
   }
 
   /// A pure playlist, channel, search or "@user" link: yt-dlp returns a list of videos.

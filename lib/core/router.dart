@@ -60,7 +60,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/format',
       parentNavigatorKey: _rootKey,
-      pageBuilder: (c, s) => _slideUpPage(c, s, FormatScreen(url: (s.extra as String?) ?? '')),
+      // extra is not restored when Android recreates the app on this route: go Home
+      // instead of opening the Format screen with an empty link.
+      redirect: (c, s) => s.extra is String ? null : '/',
+      pageBuilder: (c, s) => _slideUpPage(c, s, FormatScreen(url: s.extra as String)),
     ),
     GoRoute(
       path: '/about/:doc',
