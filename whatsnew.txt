@@ -1,5 +1,6 @@
-- Changed: the status bar and the bottom system bar use one soft blur layer with a light fade, so scrolling stays smooth
-- Fixed: in landscape the side bar now uses the same icons as the bottom bar, including Downloads
-- Fixed: the navigation buttons beside the screen in landscape stay readable over the page
-- Fixed: scrolling a list inside a page no longer flickers the status bar blur
-- Fixed: no black bar beside the camera cutout while the app starts in landscape
+- Fixed: a canceled or paused download can no longer start yt-dlp again with a reused task id
+- Fixed: one damaged saved row no longer hides or wipes the rest of the download queue and Library
+- Fixed: pausing a batch now lets the next queued download start right away
+- Fixed: double-tapping Update or Update yt-dlp no longer starts two downloads or engine updates at once
+- Fixed: audio-only links without a reported duration now show the Audio tab
+- Fixed: playlists whose site reports more videos than the first page keep the "Load more" button

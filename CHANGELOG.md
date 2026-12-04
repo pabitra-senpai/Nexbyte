@@ -9,6 +9,17 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.194](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.194) - 2026-12-04
+
+- Fixed: a canceled or paused download can no longer start yt-dlp again with a reused task id
+- Fixed: one damaged saved row no longer hides or wipes the rest of the download queue and Library
+- Fixed: pausing a batch now lets the next queued download start right away
+- Fixed: double-tapping Update or Update yt-dlp no longer starts two downloads or engine updates at once
+- Fixed: audio-only links without a reported duration now show the Audio tab
+- Fixed: playlists whose site reports more videos than the first page keep the "Load more" button
+
+---
+
 ## [1.1.192](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.192) - 2026-12-04
 
 - Changed: the status bar shows a softer, smoother blur and fade while scrolling, without visible steps
