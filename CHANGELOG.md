@@ -9,6 +9,22 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.190](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.190) - 2026-12-04
+
+- Changed: the status bar and navigation bar are now see-through, with a soft blur and fade
+- Fixed: no more black block behind the clock while scrolling, in portrait and landscape
+- Fixed: the large empty space on the left in landscape on phones with a camera cutout
+
+---
+
+## [1.1.189](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.189) - 2026-12-04
+
+- Changed: a shorter About section in Settings: Help, Privacy policy, Licenses and Source code
+- Changed: the Terms of use link is now on the Privacy policy page
+- Fixed: the Error log row in Settings no longer takes so much space
+
+---
+
 ## [1.1.188](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.188) - 2026-12-04
 
 - New: What's new, Help, Privacy policy, Terms of use and Licenses pages under Settings > About
