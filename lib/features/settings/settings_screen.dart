@@ -193,7 +193,7 @@ class SettingsScreen extends ConsumerWidget {
       context,
       title: 'Restore a backup?',
       message: 'Pick a backup file made by Nexbyte.\n\n'
-          '• Settings in the file replace your current settings.\n'
+          '• Settings in the file replace your current settings, including newer ones the backup does not contain.\n'
           '• Downloads from the file are added to your Library. Nothing is removed.\n'
           '• The download folder is not part of a backup.\n'
           '• Files from another phone will show as missing until you download them again.',
@@ -205,6 +205,34 @@ class SettingsScreen extends ConsumerWidget {
       if (text == null) return; // cancelled
       final backup = Backup.parse(text);
       final prefs = ref.read(sharedPrefsProvider);
+      // The dialog promises a replace. An older backup has no key for a setting added
+      // later, so put those back to their defaults instead of leaving a hybrid state.
+      const defaults = SettingsState();
+      final defaultValues = <String, Object>{
+        'quality': defaults.quality,
+        'wifi_only': defaults.wifiOnly,
+        'max_downloads': defaults.maxDownloads,
+        'auto_update': defaults.autoUpdateCheck,
+        'auto_update_engine': defaults.autoUpdateEngine,
+        'theme_mode': defaults.themeMode,
+        'name_template': defaults.fileNameTemplate,
+        'sub_langs': defaults.subLangs,
+        'clipboard_suggest': defaults.clipboardSuggest,
+        'auto_retry': defaults.autoRetry,
+      };
+      for (final key in Backup.backupSettingKeys) {
+        if (backup.settings.containsKey(key)) continue;
+        final v = defaultValues[key]!;
+        if (v is bool) {
+          await prefs.setBool(key, v);
+        } else if (v is int) {
+          await prefs.setInt(key, v);
+        } else if (v is String) {
+          await prefs.setString(key, v);
+        } else if (v is List<String>) {
+          await prefs.setStringList(key, v);
+        }
+      }
       for (final e in backup.settings.entries) {
         final v = e.value;
         if (v is bool) {

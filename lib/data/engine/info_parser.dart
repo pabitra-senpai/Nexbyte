@@ -181,7 +181,10 @@ List<SubtitleLang> parseSubtitleLangs(Map<String, dynamic> j) {
     // Other sites list only a few real languages; take those when there is no "-orig".
     final codes = orig.isNotEmpty ? orig : (caps.length <= 5 ? caps.keys.map((k) => k.toString()).toList() : <String>[]);
     for (final code in codes) {
-      if (manual.any((m) => m.code == code)) continue;
+      // A written caption already offers this language. Without this, YouTube's
+      // "en-orig" appears next to a manual "en" and "Subtitles only" writes two files.
+      final base = code.split('-').first.toLowerCase();
+      if (manual.any((m) => m.base == base)) continue;
       auto.add(SubtitleLang(code, nameOf(caps[code], code), auto: true));
     }
     auto.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));

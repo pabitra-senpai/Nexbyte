@@ -17,7 +17,7 @@ DownloadRequest request({bool subs = false, List<String> langs = const [], bool 
 
 void main() {
   group('parseSubtitleLangs', () {
-    test('lists written subtitles first, then the machine caption of the spoken language', () {
+    test('a written subtitle wins over the machine caption of the same language', () {
       final langs = parseSubtitleLangs({
         'subtitles': {
           'en': [
@@ -40,8 +40,31 @@ void main() {
             ],
         },
       });
-      expect([for (final l in langs) l.code], ['bn', 'en', 'en-orig']);
-      expect([for (final l in langs) l.label], ['Bengali', 'English', 'English (auto)']);
+      expect([for (final l in langs) l.code], ['bn', 'en']);
+      expect([for (final l in langs) l.label], ['Bengali', 'English']);
+      expect(langs.any((l) => l.auto), isFalse);
+    });
+
+    test('the machine caption is still offered when no written subtitle covers that language', () {
+      final langs = parseSubtitleLangs({
+        'subtitles': {
+          'bn': [
+            {'name': 'Bengali'},
+          ],
+        },
+        'automatic_captions': {
+          'en-orig': [
+            {'name': 'English (Original)'},
+          ],
+          'fr': [
+            {'name': 'French'},
+          ],
+          'de': [
+            {'name': 'German'},
+          ],
+        },
+      });
+      expect([for (final l in langs) l.code], ['bn', 'en-orig']);
       expect(langs.last.auto, isTrue);
       expect(langs.last.base, 'en');
     });
