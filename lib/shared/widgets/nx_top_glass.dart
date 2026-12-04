@@ -4,9 +4,9 @@ import 'nx_edge_fade.dart';
 
 /// The veil behind the status bar. The tab screens scroll UNDER it: nothing shows while a page
 /// is at the top (the status bar is fully see-through), and as soon as the content moves up
-/// beneath the clock, a soft blur appears along the top edge (see [NxEdgeFade]): blur only, no
-/// color over the page, hardest at the screen edge and easing out below the bar. The content is
-/// frosted under the clock and icons rather than hidden.
+/// beneath the clock, a soft blur and a light fade appear along the top edge (see [NxEdgeFade]),
+/// hardest at the screen edge and easing out below the bar, so the clock and icons stay readable
+/// and the content is frosted under them rather than hidden.
 ///
 /// Its height follows the system's top inset, so it is right in portrait, in landscape and with any status bar or camera cutout.
 ///
@@ -120,10 +120,12 @@ class _NxTopGlassState extends State<NxTopGlass> {
                 builder: (context, t, _) => NxEdgeFade(
                   edge: AxisDirection.up,
                   amount: t,
-                  // Blur only; the strongest blur sits behind the status bar itself.
-                  tint: false,
-                  barFraction: top / height,
-                  // Used only where blur is switched off: full strength behind the upper half of the bar.
+                  // Two soft blur layers and only a light fade of the page color. Every extra blur
+                  // layer costs a pass over the page in each frame of a scroll, and without some
+                  // color the steps between layers show.
+                  layers: NxEdgeFade.softLayers,
+                  tintStrength: 0.4,
+                  // Full strength behind the upper half of the status bar.
                   hold: top * 0.5 / height,
                   veilKey: const ValueKey('nx-top-glass-veil'),
                 ),

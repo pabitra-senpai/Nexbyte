@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexbyte/shared/widgets/nx_edge_fade.dart';
 import 'package:nexbyte/shared/widgets/nx_top_glass.dart';
 
 Widget _host(int index, {ScrollController? controller, Axis axis = Axis.vertical}) => MaterialApp(
@@ -72,17 +71,19 @@ void main() {
     expect(hasBorder, isFalse);
   });
 
-  testWidgets('the veil is blur only: no color is laid over the page', (t) async {
+  testWidgets('the veil is a soft blur and a light fade, never a solid block', (t) async {
     final c = ScrollController();
     await t.pumpWidget(_host(0, controller: c));
     expect(find.byType(BackdropFilter), findsNothing); // at the top the status bar is see-through
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    expect(_veil, findsOneWidget);
-    expect(find.byType(BackdropFilter), findsWidgets);
-    // No tinted gradient inside the veil, so nothing hides the content, it is only frosted.
-    expect(find.descendant(of: find.byType(NxEdgeFade), matching: find.byType(DecoratedBox)), findsNothing);
+    final d = t.widget<DecoratedBox>(_veil).decoration as BoxDecoration;
+    final colors = (d.gradient! as LinearGradient).colors;
+    expect(colors.first.a, lessThan(0.5)); // a light fade only: the content stays visible
+    expect(colors.last.a, 0);
+    // Two blur layers: every extra one is another pass over the page in each frame of a scroll.
+    expect(find.byType(BackdropFilter), findsNWidgets(2));
   });
 
   testWidgets('a list nested inside the page does not move the veil', (t) async {
