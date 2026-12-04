@@ -1,3 +1,3 @@
-- New: What's new, Help, Privacy policy, Terms of use and Licenses pages under Settings > About
-- New: these pages show the latest text from GitHub and still open without internet
-- New: "Report a problem" under Settings > About
+- Changed: a shorter About section in Settings: Help, Privacy policy, Licenses and Source code
+- Changed: the Terms of use link is now on the Privacy policy page
+- Fixed: the Error log row in Settings no longer takes so much space

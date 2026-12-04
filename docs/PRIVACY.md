@@ -41,6 +41,10 @@ Each of these services can see your IP address and handles it under its own priv
 **Settings > Data > Clear history** removes the lists, not your files. Uninstalling the app removes
 its private data. Files saved in your download folder stay until you delete them.
 
+## Terms of use
+
+Read the [terms of use](https://github.com/pabitra-senpai/Nexbyte/blob/main/docs/TERMS.md).
+
 ## Questions
 
 Open an issue at <https://github.com/pabitra-senpai/Nexbyte/issues>. Issues are public, so do not

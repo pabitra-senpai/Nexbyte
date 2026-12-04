@@ -473,7 +473,7 @@ class SettingsScreen extends ConsumerWidget {
                 builder: (context, _, __) => _Row(
                   icon: Icons.bug_report_rounded,
                   title: 'Error log',
-                  subtitle: 'Stays on this phone. Copy it only if you want to report a problem',
+                  subtitle: 'Stays on this phone',
                   value: AppLog.isEmpty ? 'Empty' : '${AppLog.length} ${AppLog.length == 1 ? 'entry' : 'entries'}',
                   onTap: () => showErrorLogDialog(
                     context,
@@ -498,17 +498,9 @@ class SettingsScreen extends ConsumerWidget {
         NxCard(
           child: Column(
             children: [
-              _docRow(context, AppDoc.whatsNew, Icons.auto_awesome_rounded, 'Changes in recent versions'),
               _docRow(context, AppDoc.help, Icons.help_outline_rounded, 'Fix common problems'),
               _docRow(context, AppDoc.privacy, Icons.shield_outlined, 'What stays on your phone'),
-              _docRow(context, AppDoc.terms, Icons.description_outlined, 'Download only what you may'),
               _docRow(context, AppDoc.licenses, Icons.balance_rounded, 'Nexbyte and the software it uses'),
-              _Row(
-                icon: Icons.flag_outlined,
-                title: 'Report a problem',
-                subtitle: 'Opens GitHub issues',
-                onTap: () => _openLink(ref, '${AppConfig.repoUrl}/issues'),
-              ),
               _Row(
                 icon: Icons.code_rounded,
                 title: 'Source code',
