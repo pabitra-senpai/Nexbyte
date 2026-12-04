@@ -179,6 +179,10 @@ class EngineChannel {
     }
   }
   Future<int?> freeBytes() => _call<int>('freeBytes');
+
+  /// Same check for a chosen save folder [treeUri], which may be on another volume (SD card).
+  Future<int?> freeBytesFor(String? treeUri) =>
+      _call<int>('freeBytes', treeUri == null ? null : {'treeUri': treeUri});
   Future<String> cacheDir() async => (await _call<String>('cacheDir')) ?? '';
 
   Future<void> updateService({required int count, required int percent, required String text}) =>

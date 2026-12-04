@@ -105,8 +105,10 @@ object Notifier {
     fun done(ctx: Context, title: String) {
         try {
             val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val showing = doneIsShowing(ctx)
             val (count, recent) = synchronized(doneLock) {
+                // Read the "is showing" state under the same lock: two downloads finishing
+                // together must not both start a new count from 1.
+                val showing = doneIsShowing(ctx)
                 val oldCount = if (showing) prefs.getInt(KEY_COUNT, 0) else 0
                 val oldRecent = if (showing) {
                     prefs.getString(KEY_RECENT, "")?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()

@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.os.StatFs
+import android.provider.DocumentsContract
 import android.provider.Settings
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -26,6 +27,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
@@ -39,6 +41,8 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object EngineBridge {
     private lateinit var appContext: Context
+    /** Weak, so an old Activity/FlutterEngine is never kept alive by this singleton. */
+    private var activityRef: WeakReference<Activity>? = null
     private val main = Handler(Looper.getMainLooper())
     /** Short jobs (link lookups, saving files, engine update). Never used for downloads. */
     private val pool = Executors.newCachedThreadPool()
@@ -91,13 +95,21 @@ object EngineBridge {
 
     fun attach(activity: Activity, messenger: BinaryMessenger) {
         appContext = activity.applicationContext
+        activityRef = WeakReference(activity)
+        // A sink left over from an old engine must not receive events after a restart.
+        sink = null
         Notifier.ensureChannels(appContext)
         // Opening the app counts as seeing the "completed" notification.
         Notifier.clearDone(appContext)
 
         MethodChannel(messenger, "nexbyte/engine").setMethodCallHandler { call, result ->
+            val act = activityRef?.get()
+            if (act == null) {
+                result.error("unavailable", "Activity is gone", null)
+                return@setMethodCallHandler
+            }
             try {
-                handle(activity, call, result)
+                handle(act, call, result)
             } catch (e: Throwable) {
                 result.error(ErrorClassifier.classify(e), e.message ?: e.javaClass.simpleName, null)
             }
@@ -146,22 +158,27 @@ object EngineBridge {
      */
     fun onNotificationAction(ctx: Context, action: String) {
         if (!::appContext.isInitialized) appContext = ctx
-        if (sink != null) {
-            emit(mapOf("type" to "action", "action" to action))
-            return
+        // Decide on the main thread, when the event is actually delivered: the sink can be
+        // cleared between the tap and a posted emit while the app is being swiped away.
+        main.post {
+            val live = sink
+            if (live != null) {
+                live.success(mapOf("type" to "action", "action" to action))
+                return@post
+            }
+            val ids = runs.keys.toList()
+            cancelAll() // keeps partial files, so a paused download can continue later
+            if (action == "cancelAll") pool.execute { ids.forEach { cleanTemp(it) } }
+            val prefs = appContext.getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
+            // "cancel" wins over an earlier "pause" that the app has not picked up yet.
+            val keepCancel = prefs.getString("action", null) == "cancelAll"
+            val pendingIds = (prefs.getString("ids", "")?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()) + ids
+            prefs.edit()
+                .putString("action", if (keepCancel) "cancelAll" else action)
+                .putString("ids", pendingIds.distinct().joinToString(","))
+                .commit() // critical, and the service may stop the process right after this
+            DownloadService.stop(appContext)
         }
-        val ids = runs.keys.toList()
-        cancelAll() // keeps partial files, so a paused download can continue later
-        if (action == "cancelAll") pool.execute { ids.forEach { cleanTemp(it) } }
-        val prefs = appContext.getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
-        // "cancel" wins over an earlier "pause" that the app has not picked up yet.
-        val keepCancel = prefs.getString("action", null) == "cancelAll"
-        val pendingIds = (prefs.getString("ids", "")?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()) + ids
-        prefs.edit()
-            .putString("action", if (keepCancel) "cancelAll" else action)
-            .putString("ids", pendingIds.distinct().joinToString(","))
-            .apply()
-        DownloadService.stop(appContext)
     }
 
     private const val PENDING_PREFS = "nexbyte_pending_action"
@@ -250,27 +267,62 @@ object EngineBridge {
     private fun tempDir(): File = File(appContext.cacheDir, "dl").apply { mkdirs() }
 
     /**
+     * Free space of the volume that will actually receive the file. A SAF tree can be on an
+     * SD card, where the internal-storage check would be wrong. null = cannot tell: skip
+     * the preflight rather than block a download based on the wrong disk.
+     */
+    private fun freeBytesFor(treeUri: String?): Long? {
+        if (treeUri == null) {
+            @Suppress("DEPRECATION")
+            val dir = Environment.getExternalStorageDirectory() ?: appContext.cacheDir
+            return StatFs(dir.path).availableBytes
+        }
+        return try {
+            val id = DocumentsContract.getTreeDocumentId(Uri.parse(treeUri))
+            // "1234-5678:Documents" on an SD card, "root:..." on internal storage.
+            val dir = File("/storage/${id.substringBefore(':')}")
+            if (dir.exists()) StatFs(dir.path).availableBytes else null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /**
      * One JSON line per download that finished while the app side was not listening.
      * `drainCompleted()` hands them over and clears the file, so nothing is lost
      * when the process is killed right after the last file is saved.
      */
     private fun doneFile(): File = File(appContext.cacheDir, "nx_done.jsonl")
 
+    private val doneLock = Any()
+
     private fun appendDoneRecord(record: Map<String, Any?>) {
-        try {
-            val o = org.json.JSONObject()
-            for ((k, v) in record) if (v != null) o.put(k, v)
-            doneFile().appendText(o.toString() + "\n")
-        } catch (_: Throwable) {
+        synchronized(doneLock) {
+            try {
+                val o = org.json.JSONObject()
+                for ((k, v) in record) if (v != null) o.put(k, v)
+                doneFile().appendText(o.toString() + "\n")
+            } catch (_: Throwable) {
+            }
         }
     }
 
     private fun readDoneRecords(): List<Map<String, Any?>> {
         val f = doneFile()
         if (!f.exists()) return emptyList()
+        val snapshot = File(appContext.cacheDir, "nx_done.snapshot.jsonl")
+        // Take an atomic snapshot under the writers' lock: deleting the live file after
+        // reading would destroy completions appended in between (e.g. a finishing playlist).
+        synchronized(doneLock) {
+            if (snapshot.exists()) snapshot.delete()
+            if (!f.renameTo(snapshot)) {
+                snapshot.writeText(f.readText())
+                f.writeText("")
+            }
+        }
         val out = mutableListOf<Map<String, Any?>>()
         try {
-            for (line in f.readLines()) {
+            for (line in snapshot.readLines()) {
                 val t = line.trim()
                 if (t.isEmpty()) continue
                 val o = org.json.JSONObject(t)
@@ -278,8 +330,9 @@ object EngineBridge {
                 for (k in o.keys()) m[k] = o.get(k)
                 out.add(m)
             }
-            f.delete()
         } catch (_: Throwable) {
+        } finally {
+            snapshot.delete()
         }
         return out
     }
@@ -631,9 +684,8 @@ object EngineBridge {
             }
 
             "freeBytes" -> {
-                @Suppress("DEPRECATION")
-                val dir = Environment.getExternalStorageDirectory() ?: appContext.cacheDir
-                result.success(StatFs(dir.path).availableBytes)
+                val treeUri = call.argument<String>("treeUri")
+                async(result) { freeBytesFor(treeUri) }
             }
 
             "cacheDir" -> result.success(appContext.cacheDir.absolutePath)

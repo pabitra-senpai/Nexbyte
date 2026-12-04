@@ -34,6 +34,9 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   bool _serviceMaybeRunning = true; // unknown at launch: the service may be left over from before
   bool _askedNotification = false;
 
+  /// In-flight image HTTP requests, so cancel() can stop the transfer in Dart too.
+  final Map<String, HttpClientRequest> _imageRequests = {};
+
   /// Canceled downloads that can still be restored with Undo.
   /// Partial files are kept until the undo window closes.
   static const undoWindow = Duration(seconds: 6);
@@ -385,7 +388,14 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     final task = state[index];
     _forgetRetry(id);
     state = [...state]..removeAt(index);
-    // Stop the process but keep partial files until the undo window closes.
+    // Stop the native process and any Dart-side image transfer (it does not know about
+    // the native cancel) so a cancelled picture is not saved after the cancel.
+    final imageReq = _imageRequests.remove(id);
+    if (imageReq != null) {
+      try {
+        imageReq.abort();
+      } catch (_) {}
+    }
     _quiet(_engine.cancelDownload(id, deleteTemp: false));
     _pendingCancels[id]?.timer.cancel();
     _pendingCancels[id] = _PendingCancel(task, restoreIndex ?? index, Timer(undoWindow, () => _finalizeCancel(id)));
@@ -537,7 +547,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       if (!storageOk) {
         throw EngineException('storage_permission', 'Storage permission is not granted');
       }
-      final free = await _engine.freeBytes();
+      final free = await _engine.freeBytesFor(ref.read(settingsProvider).saveTreeUri);
       if (free != null && free < 30 * 1024 * 1024) {
         throw EngineException(ErrorCode.noSpace, 'No space left on device');
       }
@@ -585,6 +595,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       for (var i = 0; i < urls.length; i++) {
         if (!_isActive(t.id)) return;
         final req = await client.getUrl(Uri.parse(urls[i]));
+        _imageRequests[t.id] = req;
         headers.forEach(req.headers.set);
         final res = await req.close();
         if (res.statusCode >= 400) {
@@ -600,6 +611,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
         }
         // The file type comes from the file's own bytes, not from the link or the server.
         final ext = await _detectImageExt(tmp, urls[i], res.headers.contentType?.mimeType);
+        // A cancel can arrive while the file type is inspected: never publish it afterwards.
+        if (!_isActive(t.id)) {
+          _deleteQuietly(tmp);
+          return;
+        }
         final suffix = urls.length > 1 ? '_${i + 1}' : (t.request.isThumbnail ? '_thumbnail' : '');
         final name = '$base$suffix.$ext';
         final saved = await _engine.saveToPublic(tmp.path, name, _imageMime(ext), treeUri: settings.saveTreeUri);
@@ -622,6 +638,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       }
       if (_isActive(t.id)) _markCompleted(t.id, lastUri, lastMime);
     } finally {
+      _imageRequests.remove(t.id);
       client.close(force: true);
     }
   }
@@ -850,7 +867,12 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
   /// Keeps the foreground-service notification in step with the queue.
   void _syncService() {
     final active = state.where((t) => t.status == DownloadStatus.downloading).toList();
-    if (active.isEmpty) {
+    // A Wi-Fi/internet wait is queued, but the process (and its network listener) must
+    // stay alive until the link is back, so it keeps the foreground service running too.
+    final waiting = state.where((t) =>
+        t.status == DownloadStatus.queued &&
+        (t.message == 'Waiting for Wi-Fi' || t.message == 'Waiting for internet')).toList();
+    if (active.isEmpty && waiting.isEmpty) {
       if (_serviceMaybeRunning) {
         _serviceMaybeRunning = false;
         _lastNotifKey = -1;
@@ -858,15 +880,19 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       }
       return;
     }
-    final pct = (active.map((t) => t.progress).reduce((a, b) => a + b) / active.length * 100).round();
-    final key = active.length * 1000 + pct;
+    final pct = active.isEmpty
+        ? 0
+        : (active.map((t) => t.progress).reduce((a, b) => a + b) / active.length * 100).round();
+    final key = active.isEmpty ? 1_000_000 + waiting.length : active.length * 1000 + pct;
     if (key == _lastNotifKey) return;
     _lastNotifKey = key;
     _serviceMaybeRunning = true;
     _quiet(_engine.updateService(
-      count: active.length,
+      count: active.isEmpty ? waiting.length : active.length,
       percent: pct,
-      text: active.length == 1 ? active.first.title : '${active.length} downloads',
+      text: active.isEmpty
+          ? (waiting.first.message ?? 'Waiting for Wi-Fi')
+          : (active.length == 1 ? active.first.title : '${active.length} downloads'),
     ));
   }
 

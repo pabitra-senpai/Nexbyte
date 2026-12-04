@@ -18,6 +18,12 @@ class DownloadService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val gen = intent?.getIntExtra("gen", -1) ?: -1
+        if (gen < 0 || gen != generation) {
+            // stop() happened while this start was still in flight: no stale notification.
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val count = intent?.getIntExtra("count", 1) ?: 1
         val percent = intent?.getIntExtra("percent", 0) ?: 0
         val text = intent?.getStringExtra("text") ?: "Downloading"
@@ -65,6 +71,10 @@ class DownloadService : Service() {
         @Volatile
         private var startRequestedAt = 0L
 
+        /** Invalidates starts that are still in flight when stop() is called. */
+        @Volatile
+        private var generation = 0
+
         fun update(ctx: Context, count: Int, percent: Int, text: String) {
             try {
                 val now = SystemClock.elapsedRealtime()
@@ -72,8 +82,10 @@ class DownloadService : Service() {
                     ServiceAction.UPDATE_NOTIFICATION -> Notifier.notifyProgress(ctx, text, percent, count)
                     ServiceAction.WAIT -> Unit
                     ServiceAction.START -> {
+                        val gen = ++generation
                         startRequestedAt = now
                         val intent = Intent(ctx, DownloadService::class.java)
+                            .putExtra("gen", gen)
                             .putExtra("count", count)
                             .putExtra("percent", percent)
                             .putExtra("text", text)
@@ -88,6 +100,7 @@ class DownloadService : Service() {
         }
 
         fun stop(ctx: Context) {
+            generation++ // any start already requested is now stale
             foreground = false
             startRequestedAt = 0L
             try {

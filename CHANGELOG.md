@@ -9,6 +9,20 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.197](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.197) - 2026-12-04
+
+- Fixed: downloads waiting for Wi-Fi keep the background service alive
+- Fixed: cancelling an image download now stops the transfer and prevents a late save
+- Fixed: notification Pause/Cancel all is no longer lost while the app is closing
+- Fixed: completions recorded while the app was closed are no longer lost when a playlist finishes
+- Fixed: a cancelled service start no longer leaves a stale "Downloading" notification
+- Fixed: the free-space check now uses the chosen folder's volume (SD card) instead of internal storage
+- Fixed: a pending notification action is saved before the process can stop
+- Fixed: concurrent completions no longer show a wrong "N downloads complete" count
+- Fixed: engine restarts no longer keep an old Activity or event listener alive
+
+---
+
 ## [1.1.196](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.196) - 2026-12-04
 
 - Fixed: retrying a partially downloaded image batch no longer adds duplicate Library entries

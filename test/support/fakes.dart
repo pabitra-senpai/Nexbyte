@@ -167,6 +167,9 @@ class FakeEngine extends EngineChannel {
   Future<int?> freeBytes() async => free;
 
   @override
+  Future<int?> freeBytesFor(String? treeUri) async => free;
+
+  @override
   Future<bool> ensureStoragePermission() async => storageGranted;
 
   @override

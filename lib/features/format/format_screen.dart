@@ -164,7 +164,7 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
   Future<void> _loadDevice() async {
     final engine = ref.read(engineProvider);
     try {
-      final free = await engine.freeBytes();
+      final free = await engine.freeBytesFor(ref.read(settingsProvider).saveTreeUri);
       final net = await engine.networkState();
       if (!mounted) return;
       setState(() {
@@ -1138,7 +1138,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   Future<void> _loadDevice() async {
     final engine = ref.read(engineProvider);
     try {
-      final free = await engine.freeBytes();
+      final free = await engine.freeBytesFor(ref.read(settingsProvider).saveTreeUri);
       final net = await engine.networkState();
       if (!mounted) return;
       setState(() {
