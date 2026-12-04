@@ -8,6 +8,10 @@ import 'app_colors.dart';
 /// [insets] is the system's view padding. When the app is drawn behind the navigation bar (edge
 /// to edge, so the system reports room for it) the bar is see-through. On Android versions that
 /// do not draw behind it, nothing is reported and the bar takes the app's own navigation color.
+///
+/// Behind the bar the system keeps its own contrast scrim (it draws one only for the three-button
+/// bar, at the bottom or at the side in landscape, never for gesture navigation), so the buttons
+/// stay readable over any page. The status bar gets no scrim: the app's blur does that job.
 SystemUiOverlayStyle systemBarsStyle(Brightness brightness, EdgeInsets insets) {
   final icons = brightness == Brightness.dark ? Brightness.light : Brightness.dark;
   final behind = insets.bottom > 0 || insets.left > 0 || insets.right > 0;
@@ -21,6 +25,6 @@ SystemUiOverlayStyle systemBarsStyle(Brightness brightness, EdgeInsets insets) {
     systemNavigationBarColor: navColor,
     systemNavigationBarDividerColor: navColor,
     systemNavigationBarIconBrightness: icons,
-    systemNavigationBarContrastEnforced: false,
+    systemNavigationBarContrastEnforced: behind,
   );
 }

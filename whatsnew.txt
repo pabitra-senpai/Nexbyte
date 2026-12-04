@@ -1,3 +1,4 @@
-- Changed: the status bar and navigation bar are now see-through, with a soft blur and fade
-- Fixed: no more black block behind the clock while scrolling, in portrait and landscape
-- Fixed: the large empty space on the left in landscape on phones with a camera cutout
+- Changed: the status bar now frosts whatever scrolls under it with a soft blur only, strongest at the top edge and fading out below it
+- Fixed: the navigation buttons beside the screen in landscape stay readable over the page
+- Fixed: scrolling a list inside a page no longer flickers the status bar blur
+- Fixed: no black bar beside the camera cutout while the app starts in landscape

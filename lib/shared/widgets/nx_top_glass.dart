@@ -4,8 +4,9 @@ import 'nx_edge_fade.dart';
 
 /// The veil behind the status bar. The tab screens scroll UNDER it: nothing shows while a page
 /// is at the top (the status bar is fully see-through), and as soon as the content moves up
-/// beneath the clock, a soft blur and fade appear along the top edge (see [NxEdgeFade]), so the
-/// clock and icons stay readable and the content melts away under them.
+/// beneath the clock, a soft blur appears along the top edge (see [NxEdgeFade]): blur only, no
+/// color over the page, hardest at the screen edge and easing out below the bar. The content is
+/// frosted under the clock and icons rather than hidden.
 ///
 /// Its height follows the system's top inset, so it is right in portrait, in landscape and with any status bar or camera cutout.
 ///
@@ -53,6 +54,8 @@ class _NxTopGlassState extends State<NxTopGlass> {
 
   bool _onScroll(ScrollNotification n) {
     if (n.metrics.axis != Axis.vertical) return false; // the site carousel on Home moves sideways
+    // depth 0 = the page itself. A list or field nested inside it must not move the veil.
+    if (n.depth != 0) return false;
     final t = _amountFor(n.metrics.pixels);
     _byTab[widget.index] = t;
     _set(t);
@@ -117,7 +120,10 @@ class _NxTopGlassState extends State<NxTopGlass> {
                 builder: (context, t, _) => NxEdgeFade(
                   edge: AxisDirection.up,
                   amount: t,
-                  // Full strength behind the upper half of the status bar.
+                  // Blur only; the strongest blur sits behind the status bar itself.
+                  tint: false,
+                  barFraction: top / height,
+                  // Used only where blur is switched off: full strength behind the upper half of the bar.
                   hold: top * 0.5 / height,
                   veilKey: const ValueKey('nx-top-glass-veil'),
                 ),

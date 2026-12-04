@@ -34,6 +34,14 @@ void main() {
         Colors.transparent);
     expect(systemBarsStyle(Brightness.dark, EdgeInsets.zero).systemNavigationBarColor,
         isNot(Colors.transparent));
+    // Behind the bar the system keeps its contrast scrim (three-button bar); no status bar scrim.
+    expect(systemBarsStyle(Brightness.dark, const EdgeInsets.only(bottom: 24)).systemNavigationBarContrastEnforced,
+        isTrue);
+    expect(systemBarsStyle(Brightness.dark, const EdgeInsets.only(left: 48)).systemNavigationBarContrastEnforced,
+        isTrue);
+    expect(systemBarsStyle(Brightness.dark, EdgeInsets.zero).systemNavigationBarContrastEnforced, isFalse);
+    expect(systemBarsStyle(Brightness.dark, const EdgeInsets.only(bottom: 24)).systemStatusBarContrastEnforced,
+        isFalse);
     expect(systemBarsStyle(Brightness.light, EdgeInsets.zero).statusBarIconBrightness, Brightness.dark);
     expect(systemBarsStyle(Brightness.dark, EdgeInsets.zero).statusBarColor, Colors.transparent);
   });

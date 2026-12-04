@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexbyte/shared/widgets/nx_edge_fade.dart';
 import 'package:nexbyte/shared/widgets/nx_top_glass.dart';
 
 Widget _host(int index, {ScrollController? controller, Axis axis = Axis.vertical}) => MaterialApp(
@@ -71,18 +72,42 @@ void main() {
     expect(hasBorder, isFalse);
   });
 
-  testWidgets('the veil is a blur and a fade, never a solid block', (t) async {
+  testWidgets('the veil is blur only: no color is laid over the page', (t) async {
     final c = ScrollController();
     await t.pumpWidget(_host(0, controller: c));
     expect(find.byType(BackdropFilter), findsNothing); // at the top the status bar is see-through
     c.jumpTo(120);
     await t.pump();
     await t.pump();
-    final d = t.widget<DecoratedBox>(_veil).decoration as BoxDecoration;
-    final colors = (d.gradient! as LinearGradient).colors;
-    expect(colors.first.a, lessThan(1));
-    expect(colors.last.a, 0);
+    expect(_veil, findsOneWidget);
     expect(find.byType(BackdropFilter), findsWidgets);
+    // No tinted gradient inside the veil, so nothing hides the content, it is only frosted.
+    expect(find.descendant(of: find.byType(NxEdgeFade), matching: find.byType(DecoratedBox)), findsNothing);
+  });
+
+  testWidgets('a list nested inside the page does not move the veil', (t) async {
+    final inner = ScrollController();
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: NxTopGlass(
+          index: 0,
+          child: ListView(children: [
+            SizedBox(
+              height: 200,
+              child: ListView(
+                controller: inner,
+                children: [for (var i = 0; i < 40; i++) SizedBox(height: 80, child: Text('inner $i'))],
+              ),
+            ),
+            for (var i = 0; i < 40; i++) SizedBox(height: 80, child: Text('row $i')),
+          ]),
+        ),
+      ),
+    ));
+    inner.jumpTo(300);
+    await t.pump();
+    await t.pump();
+    expect(_veil, findsNothing); // the page itself is still at the top
   });
 
   testWidgets('the veil goes away when the page fits the screen again (rotation)', (t) async {
