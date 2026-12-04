@@ -103,7 +103,13 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             right: 0,
             bottom: 0,
             height: systemBottom,
-            child: const NxEdgeFade(edge: AxisDirection.down, veilKey: ValueKey('nx-bottom-glass-veil')),
+            // The same soft blur and light fade as the status bar, mirrored.
+            child: const NxEdgeFade(
+              edge: AxisDirection.down,
+              layers: NxEdgeFade.softLayers,
+              tintStrength: 0.4,
+              veilKey: ValueKey('nx-bottom-glass-veil'),
+            ),
           ),
       ],
     );

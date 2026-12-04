@@ -40,8 +40,10 @@ class NxEdgeFade extends StatelessWidget {
   /// The default [tintStrength] (the navigation bar).
   static const double strength = 0.78;
 
-  /// A gentler pair for the status bar: lower blur, and a smaller step between the two layers.
-  static const softLayers = [(1.0, 1.0), (0.5, 3.2)];
+  /// The status bar's and the system navigation bar's blur: ONE soft layer. Each blur layer costs a
+  /// pass over the page in every frame of a scroll. Its lower edge sits where the light fade has
+  /// almost gone, so no step shows.
+  static const softLayers = [(0.75, 2.0)];
 
   /// One strong blur always ends in a visible step. Two weak ones of different depth add up
   /// towards the edge instead: (part of the height, blur sigma). Two keeps scrolling cheap.

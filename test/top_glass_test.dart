@@ -82,8 +82,8 @@ void main() {
     final colors = (d.gradient! as LinearGradient).colors;
     expect(colors.first.a, lessThan(0.5)); // a light fade only: the content stays visible
     expect(colors.last.a, 0);
-    // Two blur layers: every extra one is another pass over the page in each frame of a scroll.
-    expect(find.byType(BackdropFilter), findsNWidgets(2));
+    // One blur layer: every extra one is another pass over the page in each frame of a scroll.
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 
   testWidgets('a list nested inside the page does not move the veil', (t) async {

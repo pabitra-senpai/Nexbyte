@@ -82,4 +82,21 @@ void main() {
     expect(tester.getSize(veil), const Size(900, 32));
     expect(find.byType(NxSideNav), findsOneWidget);
   });
+
+  testWidgets('the side bar draws the same four icons as the bottom bar', (tester) async {
+    int glyphs() => find
+        .byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_GlyphPainter')
+        .evaluate()
+        .length;
+
+    await _start(tester, const Size(400, 900), const FakeViewPadding(top: 24, bottom: 32));
+    expect(find.byType(NxBottomNav), findsOneWidget);
+    expect(glyphs(), 4);
+
+    tester.view.physicalSize = const Size(900, 400);
+    await tester.pumpAndSettle();
+    expect(find.byType(NxSideNav), findsOneWidget);
+    expect(glyphs(), 4);
+    expect(find.descendant(of: find.byType(NxSideNav), matching: find.byType(Icon)), findsNothing);
+  });
 }

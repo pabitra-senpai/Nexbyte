@@ -17,15 +17,8 @@ class NxBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  /// Used by [NxSideNav] (the vertical bar for tablets and landscape).
-  static const _items = [
-    (Icons.home_outlined, 'Home'),
-    (Icons.arrow_circle_down_outlined, 'Downloads'),
-    (Icons.play_arrow_outlined, 'Library'),
-    (Icons.tune_outlined, 'Settings'),
-  ];
-
-  /// The pill's own icons (same order as [_items]).
+  /// The four tabs and their icons. [NxSideNav] (the vertical bar for tablets and landscape)
+  /// draws the very same icons, so a tab looks the same in both orientations.
   static const _pillItems = [
     (_Glyph.home, 'Home'),
     (_Glyph.downloads, 'Downloads'),
@@ -337,7 +330,7 @@ class NxSideNav extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  for (var i = 0; i < NxBottomNav._items.length; i++)
+                  for (var i = 0; i < NxBottomNav._pillItems.length; i++)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: AnimatedContainer(
@@ -347,8 +340,8 @@ class NxSideNav extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: _NavItem(
-                          icon: NxBottomNav._items[i].$1,
-                          label: NxBottomNav._items[i].$2,
+                          glyph: NxBottomNav._pillItems[i].$1,
+                          label: NxBottomNav._pillItems[i].$2,
                           selected: i == currentIndex,
                           filled: true,
                           onTap: () {
@@ -370,14 +363,14 @@ class NxSideNav extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
-    required this.icon,
+    required this.glyph,
     required this.label,
     required this.selected,
     required this.onTap,
     this.filled = false,
   });
 
-  final IconData icon;
+  final _Glyph glyph;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -414,7 +407,11 @@ class _NavItem extends StatelessWidget {
                     child: TweenAnimationBuilder<Color?>(
                       tween: ColorTween(end: iconColor),
                       duration: nxMotion(context, NxMotion.quick),
-                      builder: (context, color, _) => Icon(icon, size: 22, color: color),
+                      builder: (context, color, _) => SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CustomPaint(painter: _GlyphPainter(glyph, color ?? iconColor)),
+                      ),
                     ),
                   ),
                 ),

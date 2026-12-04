@@ -120,9 +120,8 @@ class _NxTopGlassState extends State<NxTopGlass> {
                 builder: (context, t, _) => NxEdgeFade(
                   edge: AxisDirection.up,
                   amount: t,
-                  // Two soft blur layers and only a light fade of the page color. Every extra blur
-                  // layer costs a pass over the page in each frame of a scroll, and without some
-                  // color the steps between layers show.
+                  // One soft blur layer and only a light fade of the page color. Every extra blur
+                  // layer costs a pass over the page in each frame of a scroll.
                   layers: NxEdgeFade.softLayers,
                   tintStrength: 0.4,
                   // Full strength behind the upper half of the status bar.
