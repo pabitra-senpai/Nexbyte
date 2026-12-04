@@ -372,6 +372,8 @@ Third-party software (yt-dlp, youtubedl-android, FFmpeg, Flutter and the fonts) 
 
 <div align="center">
 
-<sub>Badges and stats: shields.io · Powered by the GitHub API</sub>
+<sub>Built with Flutter &amp; Kotlin · Powered by <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> · <a href="LICENSE">GPL-3.0</a></sub>
+
+<sub><a href="#contents">↑ Back to top</a></sub>
 
 </div>
