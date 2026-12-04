@@ -160,14 +160,15 @@ Sites in the table have their own handler for link cleanup and site-specific arg
 | Tooling | GitHub Actions, Gradle, JDK 17 | CI checks, signed release APKs, checksums |
 
 <a id="stats"></a>
-### Repository insights
+### Repository stats
 
 <div align="center">
 
-[![Nexbyte repository card](https://github-readme-stats.vercel.app/api/pin/?username=pabitra-senpai&repo=Nexbyte&theme=tokyonight&hide_border=true)](https://github.com/pabitra-senpai/Nexbyte)
-
-[![GitHub stats](https://github-readme-stats.vercel.app/api?username=pabitra-senpai&show_icons=true&theme=tokyonight&hide_border=true&include_all_commits=true)](https://github.com/pabitra-senpai)
-[![Top languages](https://github-readme-stats.vercel.app/api/top-langs/?username=pabitra-senpai&layout=compact&theme=tokyonight&hide_border=true)](https://github.com/pabitra-senpai)
+[![Stars](https://img.shields.io/github/stars/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/stargazers)
+[![Forks](https://img.shields.io/github/forks/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/network/members)
+[![Open issues](https://img.shields.io/github/issues/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/issues)
+[![Contributors](https://img.shields.io/github/contributors/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/graphs/contributors)
+[![Top language](https://img.shields.io/github/languages/top/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte)
 
 </div>
 
@@ -371,6 +372,6 @@ Third-party software (yt-dlp, youtubedl-android, FFmpeg, Flutter and the fonts) 
 
 <div align="center">
 
-<sub>Badges: shields.io · Insights: github-readme-stats</sub>
+<sub>Badges and stats: shields.io · Powered by the GitHub API</sub>
 
 </div>
