@@ -9,6 +9,7 @@ import '../../features/downloads/downloads_provider.dart';
 import '../../features/settings/update_provider.dart';
 import 'nx_backdrop.dart';
 import 'nx_bottom_nav.dart';
+import 'nx_edge_fade.dart';
 import 'nx_top_glass.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -54,28 +55,57 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // Wide screen (tablet, or a phone held sideways): tabs on the left and the content
     // in a column of readable width. Narrow screen: exactly as before.
     final wide = MediaQuery.sizeOf(context).width >= kRailBreakpoint;
-    // The glass strip over the status bar fades in when a tab scrolls beneath it (see NxTopGlass).
-    final content = NxTopGlass(
-      index: index,
-      child: NxContentFrame(child: _TabTransition(index: index, child: widget.shell)),
-    );
-    if (!wide) {
-      return Scaffold(
-        // The page runs on behind the rounded navigation bar, so the glass blurs real content
-        // and outside the bar's rounded corners the page is simply visible. Each tab adds the bar's
-        // height to its bottom padding (MediaQuery.padding.bottom), so the last item can scroll clear.
-        extendBody: true,
-        body: content,
-        bottomNavigationBar: NxBottomNav(currentIndex: index, onTap: _goTab),
-      );
-    }
-    return Scaffold(
-      body: Row(
-        children: [
-          NxSideNav(currentIndex: index, onTap: _goTab),
-          Expanded(child: content),
-        ],
-      ),
+    final content = NxContentFrame(child: _TabTransition(index: index, child: widget.shell));
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    // The system's gesture bar or navigation buttons at the bottom (0 while the keyboard is up).
+    final systemBottom = MediaQuery.paddingOf(context).bottom;
+    // The shape of this tree is the same in both orientations (the keyed content keeps its
+    // place), so turning the phone does not build the pages or the status bar veil again.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Scaffold(
+            // The page runs on behind the rounded navigation bar, so the glass blurs real content
+            // and outside the bar's rounded corners the page is simply visible. Each tab adds the bar's
+            // height to its bottom padding (MediaQuery.padding.bottom), so the last item can scroll clear.
+            extendBody: !wide,
+            body: Row(
+              // Laid out from the right, so the side bar is painted after the page: the veil
+              // over the status bar runs on beneath it without ever blurring the bar itself.
+              textDirection: TextDirection.rtl,
+              children: [
+                Expanded(
+                  key: const ValueKey('nx-shell-content'),
+                  // The veil fades in when a tab scrolls beneath the status bar.
+                  child: NxTopGlass(
+                    index: index,
+                    bleedLeft: wide ? screenWidth : 0,
+                    child: Builder(
+                      // The side bar already keeps clear of the left inset (camera cutout or
+                      // navigation buttons), so the page must not leave that room a second time.
+                      builder: (context) => MediaQuery.removePadding(
+                        context: context,
+                        removeLeft: wide,
+                        child: SizedBox(height: double.infinity, child: content),
+                      ),
+                    ),
+                  ),
+                ),
+                if (wide) NxSideNav(currentIndex: index, onTap: _goTab),
+              ],
+            ),
+            bottomNavigationBar: wide ? null : NxBottomNav(currentIndex: index, onTap: _goTab),
+          ),
+        ),
+        if (systemBottom > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: systemBottom,
+            child: const NxEdgeFade(edge: AxisDirection.down, veilKey: ValueKey('nx-bottom-glass-veil')),
+          ),
+      ],
     );
   }
 }

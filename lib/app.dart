@@ -7,6 +7,7 @@ import 'core/messenger.dart';
 import 'core/router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/system_bars.dart';
 import 'features/settings/app_info_provider.dart';
 import 'features/settings/engine_boot_provider.dart';
 import 'features/settings/settings_provider.dart';
@@ -78,13 +79,6 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
     }
 
     final isDark = brightness == Brightness.dark;
-    final overlay = SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-      systemNavigationBarColor: AppColors.surfaceNav,
-      systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-    );
-
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
@@ -94,7 +88,7 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
       scaffoldMessengerKey: rootMessengerKey,
       routerConfig: appRouter,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: overlay,
+        value: systemBarsStyle(brightness, MediaQuery.viewPaddingOf(context)),
         // While any page scrolls up or down the drifting background holds still (see
         // BackdropMotion), so every frame of the scroll is spent on the list. Sideways
         // scrolling does not count: the site carousel on Home moves by itself.

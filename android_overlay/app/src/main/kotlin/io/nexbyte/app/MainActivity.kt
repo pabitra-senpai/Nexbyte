@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.Display
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,7 +15,17 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        drawIntoCutout()
         initialText = extractSharedText(intent)
+    }
+
+    // Held sideways, a phone with a camera cutout would otherwise keep a black bar beside it.
+    // The app draws there too; Flutter reports the cutout as padding, so nothing hides under it.
+    private fun drawIntoCutout() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        val attrs = window.attributes
+        attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        window.attributes = attrs
     }
 
     // Many phones keep an app at 60 Hz (or less) unless the app asks for a faster display mode.

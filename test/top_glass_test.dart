@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexbyte/shared/widgets/nx_glass.dart';
 import 'package:nexbyte/shared/widgets/nx_top_glass.dart';
 
 Widget _host(int index, {ScrollController? controller, Axis axis = Axis.vertical}) => MaterialApp(
@@ -72,38 +71,34 @@ void main() {
     expect(hasBorder, isFalse);
   });
 
-  testWidgets('the fade is a plain gradient: no blur pass at all', (t) async {
+  testWidgets('the veil is a blur and a fade, never a solid block', (t) async {
+    final c = ScrollController();
+    await t.pumpWidget(_host(0, controller: c));
+    expect(find.byType(BackdropFilter), findsNothing); // at the top the status bar is see-through
+    c.jumpTo(120);
+    await t.pump();
+    await t.pump();
+    final d = t.widget<DecoratedBox>(_veil).decoration as BoxDecoration;
+    final colors = (d.gradient! as LinearGradient).colors;
+    expect(colors.first.a, lessThan(1));
+    expect(colors.last.a, 0);
+    expect(find.byType(BackdropFilter), findsWidgets);
+  });
+
+  testWidgets('the veil goes away when the page fits the screen again (rotation)', (t) async {
+    t.view.devicePixelRatio = 1.0;
+    t.view.physicalSize = const Size(800, 600);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
     final c = ScrollController();
     await t.pumpWidget(_host(0, controller: c));
     c.jumpTo(120);
     await t.pump();
     await t.pump();
     expect(_veil, findsOneWidget);
-    expect(find.byType(BackdropFilter), findsNothing);
-  });
 
-  testWidgets('liquid look: the fade is a gradient veil and still has no blur', (t) async {
-    NxGlass.liquid = true;
-    addTearDown(() => NxGlass.liquid = false);
-    final c = ScrollController();
-    await t.pumpWidget(_host(0, controller: c));
-    c.jumpTo(120);
-    await t.pump();
-    await t.pump();
-    final veil = t.widget<DecoratedBox>(_veil);
-    expect((veil.decoration as BoxDecoration).gradient, isNotNull);
-    expect(find.byType(BackdropFilter), findsNothing);
-  });
-
-  testWidgets('solid look: the strip behind the clock is one plain color', (t) async {
-    final c = ScrollController();
-    await t.pumpWidget(_host(0, controller: c));
-    c.jumpTo(120);
-    await t.pump();
-    await t.pump();
-    final veil = t.widget<DecoratedBox>(_veil);
-    final d = veil.decoration as BoxDecoration;
-    expect(d.gradient, isNull);
-    expect(d.color, isNotNull);
+    t.view.physicalSize = const Size(800, 4000); // all 40 rows fit
+    await t.pumpAndSettle();
+    expect(_veil, findsNothing);
   });
 }

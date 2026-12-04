@@ -36,6 +36,9 @@ Future<void> main() async {
   firstRunAccepted.value = prefs.getBool('first_run_accepted') ?? false;
   firstRunAccepted.addListener(() => prefs.setBool('first_run_accepted', firstRunAccepted.value));
 
+  // The app draws behind the status bar and the navigation bar (Android 10 and newer).
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+
   // First frame only; NexbyteApp keeps the bars in sync with the theme after that.
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
