@@ -9,6 +9,20 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.196](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.196) - 2026-12-04
+
+- Fixed: retrying a partially downloaded image batch no longer adds duplicate Library entries
+- Fixed: Undo after "Cancel all" restores downloads in their original order
+- Fixed: an automatic and a manual update check can no longer race each other
+- Fixed: `www.youtube-nocookie.com` links now use the YouTube handler
+- Fixed: links ending in a matched ")" or "]" are no longer truncated
+- Fixed: task ids can no longer collide when a playlist is added at once
+- Fixed: a broken progress stream no longer leaves downloads stuck as "downloading"
+- Fixed: reopening the app on the Format screen no longer shows an empty link
+- Fixed: a temporary engine init failure no longer skips download recovery
+
+---
+
 ## [1.1.194](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.194) - 2026-12-04
 
 - Fixed: a canceled or paused download can no longer start yt-dlp again with a reused task id

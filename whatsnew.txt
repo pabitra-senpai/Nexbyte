@@ -1,6 +1,9 @@
-- Fixed: a canceled or paused download can no longer start yt-dlp again with a reused task id
-- Fixed: one damaged saved row no longer hides or wipes the rest of the download queue and Library
-- Fixed: pausing a batch now lets the next queued download start right away
-- Fixed: double-tapping Update or Update yt-dlp no longer starts two downloads or engine updates at once
-- Fixed: audio-only links without a reported duration now show the Audio tab
-- Fixed: playlists whose site reports more videos than the first page keep the "Load more" button
+- Fixed: retrying a partially downloaded image batch no longer adds duplicate Library entries
+- Fixed: Undo after "Cancel all" restores downloads in their original order
+- Fixed: an automatic and a manual update check can no longer race each other
+- Fixed: `www.youtube-nocookie.com` links now use the YouTube handler
+- Fixed: links ending in a matched ")" or "]" are no longer truncated
+- Fixed: task ids can no longer collide when a playlist is added at once
+- Fixed: a broken progress stream no longer leaves downloads stuck as "downloading"
+- Fixed: reopening the app on the Format screen no longer shows an empty link
+- Fixed: a temporary engine init failure no longer skips download recovery
