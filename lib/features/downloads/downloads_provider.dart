@@ -883,7 +883,7 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
     final pct = active.isEmpty
         ? 0
         : (active.map((t) => t.progress).reduce((a, b) => a + b) / active.length * 100).round();
-    final key = active.isEmpty ? 1_000_000 + waiting.length : active.length * 1000 + pct;
+    final key = active.isEmpty ? 1000000 + waiting.length : active.length * 1000 + pct;
     if (key == _lastNotifKey) return;
     _lastNotifKey = key;
     _serviceMaybeRunning = true;
