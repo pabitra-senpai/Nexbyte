@@ -8,19 +8,12 @@
 
 **An open-source Android app that saves videos, audio, images and thumbnails from share links — entirely on your phone, powered by yt-dlp.**
 
-[![Latest release](https://img.shields.io/github/v/release/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640&logo=github)](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/pabitra-senpai/Nexbyte/total?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/pabitra-senpai/Nexbyte/ci.yml?style=for-the-badge&label=CI&logo=github)](https://github.com/pabitra-senpai/Nexbyte/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-GPL--3.0-FB2640?style=for-the-badge)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-7.0%2B-FB2640?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
+[![Release](https://img.shields.io/github/v/release/pabitra-senpai/Nexbyte?style=flat-square&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/pabitra-senpai/Nexbyte/ci.yml?style=flat-square&label=CI)](https://github.com/pabitra-senpai/Nexbyte/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-GPL--3.0-FB2640?style=flat-square)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-7.0%2B-FB2640?style=flat-square)](https://github.com/pabitra-senpai/Nexbyte/releases/latest)
 
-[![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev/)
-[![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev/)
-[![Kotlin](https://img.shields.io/badge/Kotlin-A97BFF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![yt-dlp](https://img.shields.io/badge/yt--dlp-FF2640?style=for-the-badge)](https://github.com/yt-dlp/yt-dlp)
-
-[![Download APK](https://img.shields.io/badge/Download-APK-FB2640?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pabitra-senpai/Nexbyte/releases/latest/download/nexbyte-arm64-v8a.apk)
+**[Download APK](https://github.com/pabitra-senpai/Nexbyte/releases/latest/download/nexbyte-arm64-v8a.apk)** · [All releases](https://github.com/pabitra-senpai/Nexbyte/releases)
 
 </div>
 
@@ -164,11 +157,9 @@ Sites in the table have their own handler for link cleanup and site-specific arg
 
 <div align="center">
 
-[![Stars](https://img.shields.io/github/stars/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/stargazers)
-[![Forks](https://img.shields.io/github/forks/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/network/members)
-[![Open issues](https://img.shields.io/github/issues/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/issues)
-[![Contributors](https://img.shields.io/github/contributors/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/graphs/contributors)
-[![Top language](https://img.shields.io/github/languages/top/pabitra-senpai/Nexbyte?style=for-the-badge&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte)
+[![Stars](https://img.shields.io/github/stars/pabitra-senpai/Nexbyte?style=flat-square&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/stargazers)
+[![Forks](https://img.shields.io/github/forks/pabitra-senpai/Nexbyte?style=flat-square&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/network/members)
+[![Issues](https://img.shields.io/github/issues/pabitra-senpai/Nexbyte?style=flat-square&color=FB2640)](https://github.com/pabitra-senpai/Nexbyte/issues)
 
 </div>
 
