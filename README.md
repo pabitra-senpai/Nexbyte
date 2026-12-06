@@ -1,13 +1,8 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Nexbyte app icon" width="96" height="96" />
+<img src="docs/banner.png" alt="Nexbyte: paste a link, get the file" width="100%" />
 
-# Nexbyte
-
-### Paste a link. Get the file.
-
-An open-source Android app that saves videos, audio, images and thumbnails from share links.<br>
-Everything happens on your phone, powered by yt-dlp.
+<p><b>An open-source Android app that saves videos, audio, images and thumbnails from share links.<br>Everything happens on your phone, powered by yt-dlp.</b></p>
 
 <br>
 
@@ -28,12 +23,6 @@ Everything happens on your phone, powered by yt-dlp.
 [![Flutter](https://img.shields.io/badge/Flutter-Dart%20%2B%20Kotlin-FB2640?style=flat-square&logo=flutter&logoColor=white&labelColor=111111)](https://flutter.dev)
 
 </div>
-
-<p align="center">
-  <img src="docs/home.png" width="31%" alt="Home">
-  <img src="docs/format.png" width="31%" alt="Choosing a format">
-  <img src="docs/downloads.png" width="31%" alt="Downloads">
-</p>
 
 <p align="center">
   <a href="#overview">Overview</a> ·
