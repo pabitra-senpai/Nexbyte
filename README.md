@@ -222,15 +222,11 @@ Copy a link, or Share it to Nexbyte
 <a id="screenshots"></a>
 ## Screenshots
 
-Screenshots are not bundled in this repository yet, so none are shown here. To add them, place `docs/home.png`, `docs/format.png` and `docs/downloads.png` in the repo, then replace the placeholder below with real images:
-
-<!--
 <p align="center">
   <img src="docs/home.png" width="31%" alt="Home">
   <img src="docs/format.png" width="31%" alt="Choosing a format">
   <img src="docs/downloads.png" width="31%" alt="Downloads">
 </p>
--->
 
 ---
 
