@@ -9,6 +9,14 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [Unreleased]
+
+- Fixed: a video with a written English caption no longer shows a duplicate auto English caption
+- Fixed: "Subtitles only" no longer saves two near-identical .srt files for the same language
+- Fixed: restoring a backup now really replaces settings missing from the file with their defaults
+
+---
+
 ## [1.1.199](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.199) - 2026-12-04
 
 - Fixed: downloads waiting for Wi-Fi keep the background service alive
