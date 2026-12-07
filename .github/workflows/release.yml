@@ -17,6 +17,11 @@ on:
       - '**.md'
       - 'docs/**'
       - 'LICENSE'
+      # Meta-only pushes (templates, Dependabot, notes) must not consume a
+      # version number or publish an empty release. A push that also changes
+      # code still releases, because the code paths are not ignored.
+      - '.github/**'
+      - 'whatsnew.txt'
   workflow_dispatch:
     inputs:
       test_build:

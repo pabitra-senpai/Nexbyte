@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a download problem or another bug in Nexbyte
+title: "[Bug]: "
+labels: ["bug"]
+assignees: ["pabitra-senpai"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Before you file:
+
+        - Try **Settings > Update yt-dlp** once, then try the link again — many link failures are fixed by a newer engine.
+        - Check the [Help & FAQ](https://github.com/pabitra-senpai/Nexbyte/blob/main/docs/HELP.md).
+        - **Never paste** private or login-only links, cookies, passwords, or anything you would not want public. Describing the site and link type (for example "public YouTube playlist") is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Pasted a public ...
+        2. Tapped Go / Download
+        3. Saw "..." / the download failed with "..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Site and link type
+      description: Which site, and what kind of link (video, playlist, post, photo set). Only paste the full link if it is public and you are happy for it to be public.
+      placeholder: e.g. YouTube playlist, 25 videos, quality 1080p
+  - type: input
+    id: device
+    attributes:
+      label: Phone model
+      placeholder: e.g. Samsung Galaxy M14, Pixel 7a
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: e.g. Android 14
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Nexbyte and yt-dlp versions
+      description: Nexbyte version is in Settings > About. The yt-dlp/engine version is shown in Settings next to "Update yt-dlp".
+      placeholder: e.g. Nexbyte v1.1.208, yt-dlp 2026.01.01
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error log (optional)
+      description: "In the app: Settings > Data > Error log > Copy. Paste it here only if you are comfortable with it being public — remove anything private first."
+      placeholder: Paste the copied error log here, if you have one.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before filing
+      options:
+        - label: I updated yt-dlp in Settings and tried again
+        - label: I searched the existing issues and did not find this problem

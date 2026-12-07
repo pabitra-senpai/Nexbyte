@@ -38,6 +38,9 @@ A run can fail (analyze, tests, signing, network), and then that version is neve
    real version, for example `v1.1.165`.
 5. Only now add a section at the top of `CHANGELOG.md` with that exact version and the same notes
    as `whatsnew.txt`, then push. This push changes only `*.md`, so it does **not** start a new release.
+6. In that same push, clear the used notes out of `whatsnew.txt` (keep only the `#` comment lines).
+   Old notes left in the file are reused by the next release. A push touching only `whatsnew.txt`
+   does not start a release either (it is in `paths-ignore`), so clearing is always safe.
 
 If the run failed, fix the problem and push again. The next successful run gives the next version.
 Do not add anything to `CHANGELOG.md` for the failed run.
@@ -94,7 +97,7 @@ Base64 encode:
 3. Wait for Actions → Release to finish **green**. If it failed, fix and push again; do not touch `CHANGELOG.md`.
 4. On the [Releases](https://github.com/pabitra-senpai/Nexbyte/releases/latest) page, confirm `Latest`,
    the three APKs and `SHA256SUMS.txt`, and note the real version.
-5. Add that version's section to the top of `CHANGELOG.md` and push (no new release starts).
+5. Add that version's section to the top of `CHANGELOG.md`, clear the used notes from `whatsnew.txt`, and push (no new release starts).
 6. Open the app, check for the update card, install it and verify the version in Settings.
 
 ## Test the update flow

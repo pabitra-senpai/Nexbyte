@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest an idea for Nexbyte
+title: "[Feature]: "
+labels: ["enhancement"]
+assignees: ["pabitra-senpai"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like Nexbyte to do?
+      description: Describe the feature or change in plain words.
+      placeholder: e.g. Let me ...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What problem does it solve?
+      description: What are you trying to do today that Nexbyte cannot do (or makes hard)?
+      placeholder: |
+        I am trying to ...
+        At the moment I have to ...
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: Any workaround you use now?
+      description: Optional — another app, a manual step, or "none".
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before filing
+      options:
+        - label: I searched the existing issues and did not find this request
+        - label: This does not need an account, ads, tracking, or bypassing DRM/login/paywalls

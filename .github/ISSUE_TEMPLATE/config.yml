@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help & FAQ
+    url: https://github.com/pabitra-senpai/Nexbyte/blob/main/docs/HELP.md
+    about: Common problems (downloads stop, files missing, link failures) and how to fix them
+  - name: Privacy policy
+    url: https://github.com/pabitra-senpai/Nexbyte/blob/main/docs/PRIVACY.md
+    about: What Nexbyte collects (nothing), where links and files go, and what the error log contains
+  - name: Report a security problem privately
+    url: https://github.com/pabitra-senpai/Nexbyte/security/advisories/new
+    about: Do not open a public issue for a security problem — see SECURITY.md

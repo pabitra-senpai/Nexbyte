@@ -9,7 +9,7 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
-## [1.1.207](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.207) - 2026-12-07
+## [1.1.208](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.208) - 2026-12-07
 
 - Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
 - Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
@@ -22,6 +22,33 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.207](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.207) - 2026-12-07
+
+- Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
+- Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
+- Improved: a thumbnail that is still loading shows a soft skeleton light instead of a plain tile
+- Improved: pressing Go on a link that cannot be used now shakes the field and gives a short tick
+- Improved: Android 14 and newer show the system back gesture animation (the app slides away as you swipe back)
+- Improved: copying the error log gives a short tick
+
+---
+
+## [1.1.206](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.206) - 2026-12-07
+
+- Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
+- Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
+- Improved: a thumbnail that is still loading shows a soft skeleton light instead of a plain tile
+- Improved: pressing Go on a link that cannot be used now shakes the field and gives a short tick
+
+---
+
+## [1.1.204](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.204) - 2026-12-07
+
+- Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
+- Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
+
+---
+
 ## [1.1.203](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.203) - 2026-12-07
 
 - Fixed: a video with a written English caption no longer shows a duplicate auto English caption
@@ -31,6 +58,34 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 - Improved: the Library tab icon is now a folder instead of a play symbol
 - Improved: the blur behind the status bar is softer
 - Improved: Home now shows your recent downloads, and the supported sites sit in one sideways row
+
+---
+
+## [1.1.202](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.202) - 2026-12-07
+
+- Fixed: a video with a written English caption no longer shows a duplicate auto English caption
+- Fixed: "Subtitles only" no longer saves two near-identical .srt files for the same language
+- Fixed: restoring a backup now really replaces settings missing from the file with their defaults
+- Improved: the Home link field now sits in a card with a "Share link" label
+- Improved: the Library tab icon is now a folder instead of a play symbol
+- Improved: the blur behind the status bar is softer
+
+---
+
+## [1.1.201](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.201) - 2026-12-07
+
+- Fixed: a video with a written English caption no longer shows a duplicate auto English caption
+- Fixed: "Subtitles only" no longer saves two near-identical .srt files for the same language
+- Fixed: restoring a backup now really replaces settings missing from the file with their defaults
+- Improved: the Home link field now sits in a card with a "Share link" label
+
+---
+
+## [1.1.200](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.200) - 2026-12-04
+
+- Fixed: a video with a written English caption no longer shows a duplicate auto English caption
+- Fixed: "Subtitles only" no longer saves two near-identical .srt files for the same language
+- Fixed: restoring a backup now really replaces settings missing from the file with their defaults
 
 ---
 
@@ -50,20 +105,6 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ## [1.1.197](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.197) - 2026-12-04
 
-- Fixed: downloads waiting for Wi-Fi keep the background service alive
-- Fixed: cancelling an image download now stops the transfer and prevents a late save
-- Fixed: notification Pause/Cancel all is no longer lost while the app is closing
-- Fixed: completions recorded while the app was closed are no longer lost when a playlist finishes
-- Fixed: a cancelled service start no longer leaves a stale "Downloading" notification
-- Fixed: the free-space check now uses the chosen folder's volume (SD card) instead of internal storage
-- Fixed: a pending notification action is saved before the process can stop
-- Fixed: concurrent completions no longer show a wrong "N downloads complete" count
-- Fixed: engine restarts no longer keep an old Activity or event listener alive
-
----
-
-## [1.1.196](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.196) - 2026-12-04
-
 - Fixed: retrying a partially downloaded image batch no longer adds duplicate Library entries
 - Fixed: Undo after "Cancel all" restores downloads in their original order
 - Fixed: an automatic and a manual update check can no longer race each other
@@ -76,7 +117,7 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
-## [1.1.194](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.194) - 2026-12-04
+## [1.1.196](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.196) - 2026-12-04
 
 - Fixed: a canceled or paused download can no longer start yt-dlp again with a reused task id
 - Fixed: one damaged saved row no longer hides or wipes the rest of the download queue and Library
@@ -84,6 +125,37 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 - Fixed: double-tapping Update or Update yt-dlp no longer starts two downloads or engine updates at once
 - Fixed: audio-only links without a reported duration now show the Audio tab
 - Fixed: playlists whose site reports more videos than the first page keep the "Load more" button
+
+---
+
+## [1.1.195](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.195) - 2026-12-04
+
+- Fixed: a canceled or paused download can no longer start yt-dlp again with a reused task id
+- Fixed: one damaged saved row no longer hides or wipes the rest of the download queue and Library
+- Fixed: pausing a batch now lets the next queued download start right away
+- Fixed: double-tapping Update or Update yt-dlp no longer starts two downloads or engine updates at once
+- Fixed: audio-only links without a reported duration now show the Audio tab
+- Fixed: playlists whose site reports more videos than the first page keep the "Load more" button
+
+---
+
+## [1.1.194](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.194) - 2026-12-04
+
+- Changed: the status bar and the bottom system bar use one soft blur layer with a light fade, so scrolling stays smooth
+- Fixed: in landscape the side bar now uses the same icons as the bottom bar, including Downloads
+- Fixed: the navigation buttons beside the screen in landscape stay readable over the page
+- Fixed: scrolling a list inside a page no longer flickers the status bar blur
+- Fixed: no black bar beside the camera cutout while the app starts in landscape
+
+---
+
+## [1.1.193](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.193) - 2026-12-04
+
+- Changed: the status bar and the bottom system bar use one soft blur layer with a light fade, so scrolling stays smooth
+- Fixed: in landscape the side bar now uses the same icons as the bottom bar, including Downloads
+- Fixed: the navigation buttons beside the screen in landscape stay readable over the page
+- Fixed: scrolling a list inside a page no longer flickers the status bar blur
+- Fixed: no black bar beside the camera cutout while the app starts in landscape
 
 ---
 
@@ -122,7 +194,15 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
-## [1.1.188](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.188) - 2026-12-04
+## [1.1.188](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.188) - 2026-12-03
+
+- New: What's new, Help, Privacy policy, Terms of use and Licenses pages under Settings > About
+- New: these pages show the latest text from GitHub and still open without internet
+- New: "Report a problem" under Settings > About
+
+---
+
+## [1.1.187](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.187) - 2026-12-03
 
 - New: What's new, Help, Privacy policy, Terms of use and Licenses pages under Settings > About
 - New: these pages show the latest text from GitHub and still open without internet
@@ -132,7 +212,7 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ## [1.1.186](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.186) - 2026-12-03
 
-Improved: all screen changes, popups, tabs, buttons and progress bars now follow the phone's "Remove animations" setting
+- Improved: all screen changes, popups, tabs, buttons and progress bars now follow the phone's "Remove animations" setting
 - Improved: choosing a quality in a list now animates the selection dot, gives a small press effect and a light haptic tick
 - Improved: pause, resume and cancel buttons on the Downloads screen shrink slightly when pressed
 - Improved: one shared set of animation lengths and curves, so the same kind of action feels the same everywhere
