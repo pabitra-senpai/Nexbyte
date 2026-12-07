@@ -65,7 +65,7 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
   Widget build(BuildContext context) {
     ref.listen(engineBootProvider, (_, __) {}); // warm up + auto-update yt-dlp
     final update = ref.watch(updateProvider);
-    final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
+    final version = ref.watch(appVersionProvider).value ?? AppConfig.fallbackVersion;
     final brightness = _brightnessFor(ref.watch(settingsProvider.select((s) => s.themeMode)));
 
     // The palette must be set before anything below is built.

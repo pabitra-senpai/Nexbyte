@@ -30,7 +30,7 @@ class DocScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(docProvider(doc));
-    final snapshot = async.valueOrNull;
+    final snapshot = async.value;
     return Scaffold(
       body: SafeArea(
         child: NxContentFrame(
