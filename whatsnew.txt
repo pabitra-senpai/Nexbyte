@@ -1,2 +1,4 @@
 - Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
 - Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
+- Improved: a thumbnail that is still loading shows a soft skeleton light instead of a plain tile
+- Improved: pressing Go on a link that cannot be used now shakes the field and gives a short tick

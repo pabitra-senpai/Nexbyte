@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/local_thumbs.dart';
 import '../../core/utils/thumb_cache.dart';
 import '../../data/models/media_models.dart';
+import 'nx_shimmer.dart';
 
 IconData kindIcon(MediaKind kind) => switch (kind) {
       MediaKind.video => Icons.play_arrow_rounded,
@@ -156,7 +157,10 @@ class _NxThumbState extends State<NxThumb> {
           future: _future,
           builder: (context, snap) {
             final file = snap.data;
-            return file == null ? placeholder : _image(file, placeholder);
+            if (file != null) return _image(file, placeholder);
+            // Still loading: the same tile with a light sweeping over it (a skeleton). When the
+            // picture could not be loaded the plain icon is left, until the next try.
+            return snap.connectionState == ConnectionState.done ? placeholder : NxShimmer(child: placeholder);
           },
         );
       }

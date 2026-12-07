@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -26,8 +27,11 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final _controller = TextEditingController();
+
+  /// A short side-to-side shake of the link field when "Go" is pressed on a link that cannot be used.
+  late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
 
   LinkResult get _result => resolveLink(_controller.text);
 
@@ -55,6 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _clipTimer?.cancel();
     homePrefill.removeListener(_takePrefill);
     WidgetsBinding.instance.removeObserver(this);
+    _shake.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -156,7 +161,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   void _fetch() {
     final r = _result;
-    if (!r.isOk) return;
+    if (!r.isOk) {
+      // The hint line under the field already says what is wrong; this adds a quick shake and a
+      // tick so the refusal is felt too (nothing important is shown by the shake alone).
+      if (_controller.text.trim().isNotEmpty) {
+        nxHaptic(NxHaptic.error);
+        if (!MediaQuery.disableAnimationsOf(context)) _shake.forward(from: 0);
+      }
+      return;
+    }
     FocusScope.of(context).unfocus();
     // The link is on its way to the Format screen, so the field is empty when the person comes
     // back. It is marked as seen so the same link is not offered again as a "copied link".
@@ -241,7 +254,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           // The field below already announces itself as "Share link".
                           child: ExcludeSemantics(child: Text('SHARE LINK', style: AppText.sectionLabel)),
                         ),
-                        Container(
+                        AnimatedBuilder(
+                          animation: _shake,
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(math.sin(_shake.value * math.pi * 4) * 8 * (1 - _shake.value), 0),
+                            child: child,
+                          ),
+                          child: Container(
                           constraints: const BoxConstraints(minHeight: 56),
                           padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
                           decoration: BoxDecoration(
@@ -287,6 +306,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                               ),
                             ],
                           ),
+                        ),
                         ),
                       ],
                     ),

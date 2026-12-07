@@ -6,7 +6,8 @@ import '../../core/motion.dart';
 /// The one place that decides how the app feels under a finger.
 ///  * [light]: a button that does something (Continue, Done, Paste a link).
 ///  * [selection]: a switch, a tab or a choice that changes a state.
-enum NxHaptic { none, light, selection }
+///  * [error]: the app refuses what was just asked (used together with a shake).
+enum NxHaptic { none, light, selection, error }
 
 /// Gives the haptic tick of [kind]. Every widget and screen calls this instead of using
 /// `HapticFeedback` itself, so the feel of the app can be changed in this one place.
@@ -18,6 +19,9 @@ void nxHaptic(NxHaptic kind) {
       HapticFeedback.lightImpact();
     case NxHaptic.selection:
       HapticFeedback.selectionClick();
+    case NxHaptic.error:
+      // A refused action (a link that cannot be used): firmer than a tap, still short.
+      HapticFeedback.mediumImpact();
   }
 }
 
