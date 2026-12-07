@@ -217,49 +217,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 style: AppText.title,
               ),
               const SizedBox(height: 20),
+              // Card: a small label above the field, all inside one rounded card.
               Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(28),
+                  color: AppColors.bg,
+                  borderRadius: BorderRadius.circular(32),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.link_rounded, size: 20, color: AppColors.muted),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Semantics(
-                        label: 'Share link',
-                        textField: true,
-                        child: TextField(
-                          controller: _controller,
-                          keyboardType: TextInputType.url,
-                          textInputAction: TextInputAction.go,
-                          style: AppText.body,
-                          onChanged: (_) => setState(() {}),
-                          onSubmitted: (_) => _fetch(),
-                          decoration: InputDecoration(
-                            hintText: 'Paste share link here',
-                            hintStyle: AppText.meta,
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                        ),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6, bottom: 10),
+                      // The field below already announces itself as "Share link".
+                      child: ExcludeSemantics(child: Text('SHARE LINK', style: AppText.sectionLabel)),
                     ),
-                    if (hasText)
-                      IconButton(
-                        tooltip: 'Clear',
-                        constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
-                        onPressed: _clear,
-                        icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: AppColors.border),
                       ),
-                    _GoButton(
-                      hasText: hasText,
-                      onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
+                      child: Row(
+                        children: [
+                          Icon(Icons.link_rounded, size: 20, color: AppColors.muted),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Semantics(
+                              label: 'Share link',
+                              textField: true,
+                              child: TextField(
+                                controller: _controller,
+                                keyboardType: TextInputType.url,
+                                textInputAction: TextInputAction.go,
+                                style: AppText.body,
+                                onChanged: (_) => setState(() {}),
+                                onSubmitted: (_) => _fetch(),
+                                decoration: InputDecoration(
+                                  hintText: 'Paste share link here',
+                                  hintStyle: AppText.meta,
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (hasText)
+                            IconButton(
+                              tooltip: 'Clear',
+                              constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                              onPressed: _clear,
+                              icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                            ),
+                          _GoButton(
+                            hasText: hasText,
+                            onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
