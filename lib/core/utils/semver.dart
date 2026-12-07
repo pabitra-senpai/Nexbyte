@@ -4,7 +4,8 @@ List<int>? _parse(String v) {
   return [for (var i = 1; i <= 3; i++) int.parse(m.group(i)!)];
 }
 
-/// `<0` if a<b, `0` if equal/unknown, `>0` if a>b.
+/// Negative if the first version is older, zero if equal or unknown,
+/// positive if the first version is newer.
 int compareVersions(String a, String b) {
   final x = _parse(a);
   final y = _parse(b);
