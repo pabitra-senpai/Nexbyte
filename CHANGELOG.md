@@ -9,7 +9,12 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
-## [Unreleased]
+## [1.1.206](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.206) - 2026-12-07
+
+- Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
+- Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
+- Improved: a thumbnail that is still loading shows a soft skeleton light instead of a plain tile
+- Improved: pressing Go on a link that cannot be used now shakes the field and gives a short tick
 
 ---
 
