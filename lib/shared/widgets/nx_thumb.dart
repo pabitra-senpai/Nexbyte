@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -52,17 +53,64 @@ class _NxThumbState extends State<NxThumb> {
   late Future<dynamic> _future;
   static const _previewSize = 256;
 
+  // A picture that could not be loaded (no internet, a slow link) is tried again by itself:
+  // after a short wait, and at once when the connection comes back. Before, the first failure
+  // kept the icon until the screen was rebuilt from scratch.
+  static const _retryDelays = [Duration(seconds: 3), Duration(seconds: 8), Duration(seconds: 20)];
+  Timer? _retryTimer;
+  int _attempt = 0;
+
   @override
   void initState() {
     super.initState();
-    _future = _resolve();
+    ThumbCache.retryTick.addListener(_onRetryTick);
+    _future = _track(_resolve());
+  }
+
+  @override
+  void dispose() {
+    ThumbCache.retryTick.removeListener(_onRetryTick);
+    _retryTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Watches a web thumbnail; when it fails, schedules another try.
+  Future<dynamic> _track(Future<dynamic> f) {
+    if (widget._fromFile) return f;
+    final u = widget.url;
+    if (u == null || u.isEmpty) return f;
+    return f.then((v) {
+      if (v == null) _scheduleRetry(u);
+      return v;
+    });
+  }
+
+  void _scheduleRetry(String u) {
+    if (!mounted || _attempt >= _retryDelays.length) return;
+    _retryTimer?.cancel();
+    _retryTimer = Timer(_retryDelays[_attempt++], () => _retry(u));
+  }
+
+  void _retry(String u) {
+    if (!mounted || widget.url != u || ThumbCache.peek(u) != null) return;
+    setState(() => _future = _track(ThumbCache.get(u)));
+  }
+
+  void _onRetryTick() {
+    final u = widget.url;
+    if (u == null || u.isEmpty || widget._fromFile || ThumbCache.peek(u) != null) return;
+    _retryTimer?.cancel();
+    _attempt = 0;
+    _retry(u);
   }
 
   @override
   void didUpdateWidget(NxThumb old) {
     super.didUpdateWidget(old);
     if (old.url != widget.url || old.localUri != widget.localUri || old.localPath != widget.localPath) {
-      _future = _resolve();
+      _retryTimer?.cancel();
+      _attempt = 0;
+      _future = _track(_resolve());
     }
   }
 

@@ -122,7 +122,11 @@ class DownloadsNotifier extends Notifier<List<DownloadTask>> {
       _retryTimer?.cancel();
       _retryTimer = null;
       // The connection is back: downloads waiting to retry do not need to wait any longer.
-      if (net.online) _notBefore.clear();
+      if (net.online) {
+        _notBefore.clear();
+        // Thumbnails that could not be loaded while offline try again now.
+        ThumbCache.retryFailed();
+      }
       _pump();
     }, onError: (_) {
       // Keep the last known state; the per-download Wi-Fi check still applies.

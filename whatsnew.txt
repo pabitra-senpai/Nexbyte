@@ -1,7 +1,2 @@
-- Fixed: a video with a written English caption no longer shows a duplicate auto English caption
-- Fixed: "Subtitles only" no longer saves two near-identical .srt files for the same language
-- Fixed: restoring a backup now really replaces settings missing from the file with their defaults
-- Improved: the Home link field now sits in a card with a "Share link" label
-- Improved: the Library tab icon is now a folder instead of a play symbol
-- Improved: the blur behind the status bar is softer
-- Improved: Home now shows your recent downloads, and the supported sites sit in one sideways row
+- Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
+- Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
