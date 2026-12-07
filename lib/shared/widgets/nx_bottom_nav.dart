@@ -271,11 +271,19 @@ class _GlyphPainter extends CustomPainter {
           paint,
         );
       case _Glyph.library:
+        // A folder: the Library holds saved files, so it should not look like a media player.
         canvas.drawPath(
           Path()
-            ..moveTo(7, 4.5)
-            ..lineTo(7, 19.5)
-            ..lineTo(19, 12)
+            ..moveTo(3, 7)
+            ..arcToPoint(const Offset(5, 5), radius: const Radius.circular(2))
+            ..lineTo(9.2, 5)
+            ..lineTo(11.5, 7.5)
+            ..lineTo(19, 7.5)
+            ..arcToPoint(const Offset(21, 9.5), radius: const Radius.circular(2))
+            ..lineTo(21, 18)
+            ..arcToPoint(const Offset(19, 20), radius: const Radius.circular(2))
+            ..lineTo(5, 20)
+            ..arcToPoint(const Offset(3, 18), radius: const Radius.circular(2))
             ..close(),
           paint,
         );

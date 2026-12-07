@@ -28,6 +28,10 @@ class NxTopGlass extends StatefulWidget {
   /// How far the glass reaches below the status bar before it has dissolved completely.
   static const double fadeHeight = 30;
 
+  /// The status bar's blur: one layer, gentler than [NxEdgeFade.softLayers] (which the bottom
+  /// system bar still uses): (part of the height, blur sigma).
+  static const blurLayers = [(0.75, 1.2)];
+
   @override
   State<NxTopGlass> createState() => _NxTopGlassState();
 }
@@ -122,7 +126,7 @@ class _NxTopGlassState extends State<NxTopGlass> {
                   amount: t,
                   // One soft blur layer and only a light fade of the page color. Every extra blur
                   // layer costs a pass over the page in each frame of a scroll.
-                  layers: NxEdgeFade.softLayers,
+                  layers: NxTopGlass.blurLayers,
                   tintStrength: 0.4,
                   // Full strength behind the upper half of the status bar.
                   hold: top * 0.5 / height,

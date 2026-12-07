@@ -15,6 +15,8 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 - Fixed: "Subtitles only" no longer saves two near-identical .srt files for the same language
 - Fixed: restoring a backup now really replaces settings missing from the file with their defaults
 - Improved: the Home link field now sits in a card with a "Share link" label
+- Improved: the Library tab icon is now a folder instead of a play symbol
+- Improved: the blur behind the status bar is softer
 
 ---
 
