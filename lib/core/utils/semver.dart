@@ -4,7 +4,7 @@ List<int>? _parse(String v) {
   return [for (var i = 1; i <= 3; i++) int.parse(m.group(i)!)];
 }
 
-/// <0 if a<b, 0 if equal/unknown, >0 if a>b.
+/// `<0` if a<b, `0` if equal/unknown, `>0` if a>b.
 int compareVersions(String a, String b) {
   final x = _parse(a);
   final y = _parse(b);
