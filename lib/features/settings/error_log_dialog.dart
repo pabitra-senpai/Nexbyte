@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../shared/widgets/nx_choice_sheet.dart';
 import '../../shared/widgets/nx_confirm_dialog.dart';
+import '../../shared/widgets/nx_pressable.dart';
 
 /// Shows the on-phone error log. The person can copy it (to paste into a GitHub issue or a chat),
 /// open the issues page, or clear it. Nothing is ever sent by the app itself.
@@ -68,6 +69,7 @@ Future<void> showErrorLogDialog(
                         onPressed: () async {
                           // The log is too long for a link, so it goes to the clipboard and the person pastes it.
                           await Clipboard.setData(ClipboardData(text: text));
+                          nxHaptic(NxHaptic.light);
                           showToast('Log copied. Paste it into the issue');
                           final url = Uri.parse('${AppConfig.repoUrl}/issues/new').replace(queryParameters: {
                             'title': 'Problem with Nexbyte $appVersion',
@@ -84,6 +86,7 @@ Future<void> showErrorLogDialog(
                       TextButton(
                         onPressed: () async {
                           await Clipboard.setData(ClipboardData(text: text));
+                          nxHaptic(NxHaptic.light);
                           showToast(
                             'Copied. Paste it where you want to send it',
                             actionLabel: 'Open GitHub',

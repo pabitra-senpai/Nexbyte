@@ -14,7 +14,8 @@
         android:name="${applicationName}"
         android:label="Nexbyte"
         android:icon="@mipmap/ic_launcher"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true">
 
         <activity
             android:name=".MainActivity"
