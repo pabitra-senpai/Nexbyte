@@ -16,6 +16,7 @@ import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../settings/settings_provider.dart';
 import 'home_prefill.dart';
+import 'home_recent.dart';
 import 'more_sites_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -198,124 +199,139 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           top: false, // scrolls under the status bar; the glass strip (NxTopGlass) blurs it
           bottom: false,
           child: ListView(
-            padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
+            // No side padding here: the sideways rows (Recent, sites) run to the screen edge, so each
+            // block below adds the 24 itself.
+            padding: EdgeInsets.fromLTRB(0, 16 + inset.top, 0, 24 + inset.bottom),
             children: [
-              Row(
-                children: [
-                  const NxBrandMark(size: 32),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(AppConfig.appName, style: AppText.appName)),
-                  if (activeCount > 0) _ActivePill(count: activeCount, onTap: () => context.go('/downloads')),
-                ],
-              ),
-              const SizedBox(height: 28),
-              Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: 'Paste a link.\n', style: AppText.title.copyWith(color: AppColors.muted)),
-                  const TextSpan(text: 'Get the file.'),
-                ]),
-                style: AppText.title,
-              ),
-              const SizedBox(height: 20),
-              // Card: a small label above the field, all inside one rounded card.
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.bg,
-                  borderRadius: BorderRadius.circular(32),
-                  border: Border.all(color: AppColors.border),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6, bottom: 10),
-                      // The field below already announces itself as "Share link".
-                      child: ExcludeSemantics(child: Text('SHARE LINK', style: AppText.sectionLabel)),
+                  Row(
+                    children: [
+                      const NxBrandMark(size: 32),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(AppConfig.appName, style: AppText.appName)),
+                      if (activeCount > 0) _ActivePill(count: activeCount, onTap: () => context.go('/downloads')),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: 'Paste a link.\n', style: AppText.title.copyWith(color: AppColors.muted)),
+                      const TextSpan(text: 'Get the file.'),
+                    ]),
+                    style: AppText.title,
+                  ),
+                  const SizedBox(height: 20),
+                  // Card: a small label above the field, all inside one rounded card.
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.bg,
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(color: AppColors.border),
                     ),
-                    Container(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.link_rounded, size: 20, color: AppColors.muted),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Semantics(
-                              label: 'Share link',
-                              textField: true,
-                              child: TextField(
-                                controller: _controller,
-                                keyboardType: TextInputType.url,
-                                textInputAction: TextInputAction.go,
-                                style: AppText.body,
-                                onChanged: (_) => setState(() {}),
-                                onSubmitted: (_) => _fetch(),
-                                decoration: InputDecoration(
-                                  hintText: 'Paste share link here',
-                                  hintStyle: AppText.meta,
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6, bottom: 10),
+                          // The field below already announces itself as "Share link".
+                          child: ExcludeSemantics(child: Text('SHARE LINK', style: AppText.sectionLabel)),
+                        ),
+                        Container(
+                          constraints: const BoxConstraints(minHeight: 56),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.link_rounded, size: 20, color: AppColors.muted),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Semantics(
+                                  label: 'Share link',
+                                  textField: true,
+                                  child: TextField(
+                                    controller: _controller,
+                                    keyboardType: TextInputType.url,
+                                    textInputAction: TextInputAction.go,
+                                    style: AppText.body,
+                                    onChanged: (_) => setState(() {}),
+                                    onSubmitted: (_) => _fetch(),
+                                    decoration: InputDecoration(
+                                      hintText: 'Paste share link here',
+                                      hintStyle: AppText.meta,
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              if (hasText)
+                                IconButton(
+                                  tooltip: 'Clear',
+                                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                                  onPressed: _clear,
+                                  icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                                ),
+                              _GoButton(
+                                hasText: hasText,
+                                onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
+                              ),
+                            ],
                           ),
-                          if (hasText)
-                            IconButton(
-                              tooltip: 'Clear',
-                              constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
-                              onPressed: _clear,
-                              icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: hintMinHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (showHintIcon) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(
+                                soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
+                                size: 14,
+                                color: calm ? AppColors.muted : AppColors.warn,
+                              ),
                             ),
-                          _GoButton(
-                            hasText: hasText,
-                            onPressed: hasText ? (result.isOk ? _fetch : null) : _pasteAndFetch,
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              hint,
+                              style: AppText.metaSmall.copyWith(fontSize: 12, color: calm ? AppColors.muted : AppColors.warn),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),
                     ),
+                  ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: hintMinHeight),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (showHintIcon) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            soon ? Icons.schedule_rounded : Icons.info_outline_rounded,
-                            size: 14,
-                            color: calm ? AppColors.muted : AppColors.warn,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: Text(
-                          hint,
-                          style: AppText.metaSmall.copyWith(fontSize: 12, color: calm ? AppColors.muted : AppColors.warn),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              const SizedBox(height: 14),
+              const HomeRecent(),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
+                child: Text('SUPPORTED', style: AppText.sectionLabel),
               ),
-              const SizedBox(height: 22),
-              Text('SUPPORTED', style: AppText.sectionLabel),
               const SizedBox(height: 12),
               _SupportedChips(handlers: platformRegistry.listed, onPasteLink: _pasteAndFetch),
             ],
@@ -540,7 +556,7 @@ class _ActivePill extends StatelessWidget {
   }
 }
 
-/// The supported sites as a still set of chips, ending with the "1,000+ more" chip.
+/// The supported sites as one sideways row of chips, with the "1,000+ more" chip under it.
 class _SupportedChips extends StatelessWidget {
   const _SupportedChips({required this.handlers, required this.onPasteLink});
 
@@ -551,12 +567,30 @@ class _SupportedChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Every chip sits in a 44 high touch area (_ChipArea), so the rows need no extra gap.
-    return Wrap(
-      spacing: 8,
+    // Every chip sits in a 44 high touch area (_ChipArea). The sites scroll sideways in one row
+    // that runs to the screen edge; the "more" chip stays under it, always in reach.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final h in handlers) _SiteChip(handler: h),
-        _MoreSitesChip(onPasteLink: onPasteLink),
+        SizedBox(
+          height: 44,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
+            child: Row(
+              children: [
+                for (var i = 0; i < handlers.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  _SiteChip(handler: handlers[i]),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
+          child: _MoreSitesChip(onPasteLink: onPasteLink),
+        ),
       ],
     );
   }

@@ -17,6 +17,7 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 - Improved: the Home link field now sits in a card with a "Share link" label
 - Improved: the Library tab icon is now a folder instead of a play symbol
 - Improved: the blur behind the status bar is softer
+- Improved: Home now shows your recent downloads, and the supported sites sit in one sideways row
 
 ---
 
