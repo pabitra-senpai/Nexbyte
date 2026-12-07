@@ -4,3 +4,5 @@
 - Improved: pressing Go on a link that cannot be used now shakes the field and gives a short tick
 - Improved: Android 14 and newer show the system back gesture animation (the app slides away as you swipe back)
 - Improved: copying the error log gives a short tick
+- New: pull down on the Library to check all saved files again
+- New: swipe a finished or failed download sideways to remove it from the list (with Undo; the file stays)

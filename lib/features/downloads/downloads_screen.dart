@@ -738,7 +738,7 @@ class _Section extends StatelessWidget {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               // Own layer: a progress update repaints this row, not the whole list.
-              child: RepaintBoundary(child: _TaskRow(task: tasks[i])),
+              child: RepaintBoundary(child: _SwipeToRemove(task: tasks[i], child: _TaskRow(task: tasks[i]))),
             ),
           ),
       ],
@@ -984,6 +984,42 @@ class _RetryCountdownState extends State<_RetryCountdown> {
       style: widget.style,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// A finished or failed row can be swiped away. Only the list entry goes (a saved file stays), and
+/// the same Undo as "Remove from list" brings it back. A running row is not swipeable: it has
+/// its own cross, which cancels it.
+class _SwipeToRemove extends ConsumerWidget {
+  const _SwipeToRemove({required this.task, required this.child});
+
+  final DownloadTask task;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (task.status != DownloadStatus.completed && task.status != DownloadStatus.failed) return child;
+    final notifier = ref.read(downloadsProvider.notifier);
+    Widget hint(Alignment align) => Container(
+          alignment: align,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Icon(Icons.delete_outline_rounded, color: AppColors.muted),
+        );
+    return Dismissible(
+      key: ValueKey('swipe-${task.id}'),
+      background: hint(Alignment.centerLeft),
+      secondaryBackground: hint(Alignment.centerRight),
+      dismissThresholds: const {DismissDirection.startToEnd: 0.4, DismissDirection.endToStart: 0.4},
+      onDismissed: (_) {
+        nxHaptic(NxHaptic.light);
+        final token = notifier.removeWithUndo(task.id);
+        if (token == null) return;
+        showUndoToast('Download removed from the list', () {
+          if (!notifier.undoClear(token)) showToast('Too late to undo');
+        }, undoWindow: DownloadsNotifier.undoWindow);
+      },
+      child: child,
     );
   }
 }

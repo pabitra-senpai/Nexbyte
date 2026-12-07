@@ -244,6 +244,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
         ScreenScaffold(
           title: 'Library',
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          // Pull down to check every file again (for example after deleting some in a file manager).
+          onRefresh: () => ref.read(libraryProvider.notifier).refreshExistence(force: true),
           children: [
             NxSearchField(
               controller: _search,
