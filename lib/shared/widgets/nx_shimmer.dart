@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 
 /// A soft light that sweeps across [child] while something is loading (a skeleton).
