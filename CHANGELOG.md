@@ -9,12 +9,16 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
-## [1.1.206](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.206) - 2026-12-07
+## [1.1.207](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.207) - 2026-12-07
 
 - Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back
 - Improved: thumbnails load faster (shared connection, a few at a time) and a stalled link no longer blocks them
 - Improved: a thumbnail that is still loading shows a soft skeleton light instead of a plain tile
 - Improved: pressing Go on a link that cannot be used now shakes the field and gives a short tick
+- Improved: Android 14 and newer show the system back gesture animation (the app slides away as you swipe back)
+- Improved: copying the error log gives a short tick
+- New: pull down on the Library to check all saved files again
+- New: swipe a finished or failed download sideways to remove it from the list (with Undo; the file stays)
 
 ---
 
