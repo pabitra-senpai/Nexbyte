@@ -280,7 +280,7 @@ class SettingsScreen extends ConsumerWidget {
     final appIcon = ref.watch(appIconProvider);
     final update = ref.watch(updateProvider);
     final engineUpdate = ref.watch(engineUpdateProvider);
-    final version = ref.watch(appVersionProvider).valueOrNull ?? AppConfig.fallbackVersion;
+    final version = ref.watch(appVersionProvider).value ?? AppConfig.fallbackVersion;
     final engineVersion = ref.watch(engineVersionProvider).when(
           data: (v) => v,
           loading: () => '…',
