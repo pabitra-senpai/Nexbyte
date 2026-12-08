@@ -58,19 +58,19 @@ class AppPalette {
   /// The four soft glows of the animated background.
   final List<Color> glow;
 
-  /// "BitChord" palette (dark): pure black base, Apple-style neutral greys, and a white accent.
+  /// "BitChord" palette (dark): pure black base, iOS system greys (cards 1C1C1E), and a white accent.
   /// The token names keep their old "lime" wording so no widget needs to change.
   static const dark = AppPalette(
     brightness: Brightness.dark,
     bg: Color(0xFF000000),
-    surface: Color(0xFF0D0D0F),
-    surfaceNav: Color(0xFF0D0D0F),
-    field: Color(0xFF1C1C1E),
-    border: Color(0xFF2C2C2E),
+    surface: Color(0xFF1C1C1E),
+    surfaceNav: Color(0xFF1C1C1E),
+    field: Color(0xFF2C2C2E),
+    border: Color(0xFF38383A),
     lime: Color(0xFFFFFFFF),
     onLime: Color(0xFF000000),
     text: Color(0xFFFFFFFF),
-    muted: Color(0xFF8E8E93),
+    muted: Color(0xFF9A9AA0),
     radioOff: Color(0xFF48484A),
     error: Color(0xFFFF6B6B),
     limeSoft: Color(0x1FFFFFFF),
@@ -80,26 +80,26 @@ class AppPalette {
     warn: Color(0xFFFFC45A),
     warnSoft: Color(0x14FFC45A),
     warnBorder: Color(0x33FFC45A),
-    skeleton: Color(0xFF242426),
+    skeleton: Color(0xFF2C2C2E),
     glassTop: Color(0x2EFFFFFF),
     glassBottom: Color(0x0AFFFFFF),
     glassEdge: [Color(0x8CFFFFFF), Color(0x14FFFFFF), Color(0x14FFFFFF), Color(0x47FFFFFF)],
     glow: [Color(0x14FFFFFF), Color(0x0DFFFFFF), Color(0x08FFFFFF), Color(0x0DFFFFFF)],
   );
 
-  /// "BitChord" palette (light): white base, soft grey cards, and a black accent. Mirrors [dark]
+  /// "BitChord" palette (light): iOS grouped grey base (F2F2F7), white cards, and a black accent. Mirrors [dark]
   /// token by token (every contrast is checked in test/theme_test.dart).
   static const light = AppPalette(
     brightness: Brightness.light,
-    bg: Color(0xFFFFFFFF),
-    surface: Color(0xFFF7F7F9),
-    surfaceNav: Color(0xFFF7F7F9),
+    bg: Color(0xFFF2F2F7),
+    surface: Color(0xFFFFFFFF),
+    surfaceNav: Color(0xFFFFFFFF),
     field: Color(0xFFF2F2F7),
     border: Color(0xFFE5E5EA),
     lime: Color(0xFF000000),
     onLime: Color(0xFFFFFFFF),
     text: Color(0xFF000000),
-    muted: Color(0xFF6E6E73),
+    muted: Color(0xFF6B6B70),
     radioOff: Color(0xFFC7C7CC),
     error: Color(0xFFC9271B),
     limeSoft: Color(0x1F000000),
@@ -109,7 +109,7 @@ class AppPalette {
     warn: Color(0xFF9A5B00),
     warnSoft: Color(0x149A5B00),
     warnBorder: Color(0x339A5B00),
-    skeleton: Color(0xFFEBEBF0),
+    skeleton: Color(0xFFE5E5EA),
     glassTop: Color(0xCCFFFFFF),
     glassBottom: Color(0x73FFFFFF),
     glassEdge: [Color(0xFFFFFFFF), Color(0x1F6E6E73), Color(0x1F6E6E73), Color(0xE6FFFFFF)],

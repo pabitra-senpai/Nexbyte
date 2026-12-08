@@ -242,7 +242,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.bg,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(32),
                       border: Border.all(color: AppColors.border),
                     ),
@@ -264,7 +264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           constraints: const BoxConstraints(minHeight: 56),
                           padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.bg,
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(color: AppColors.border),
                           ),

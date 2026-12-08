@@ -46,6 +46,15 @@ flutter:
           weight: 600
         - asset: assets/fonts/Sora-Bold.ttf
           weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.otf
+        - asset: assets/fonts/Inter-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.otf
+          weight: 700
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Regular.ttf

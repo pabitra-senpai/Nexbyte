@@ -19,7 +19,7 @@ ThemeData buildTheme(AppPalette p) {
   return ThemeData(
     useMaterial3: true,
     brightness: p.brightness,
-    fontFamily: 'Manrope',
+    fontFamily: 'Inter',
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.transparent, // the animated backdrop (see app.dart) shows through
     splashFactory: InkRipple.splashFactory,
@@ -41,7 +41,7 @@ ThemeData buildTheme(AppPalette p) {
       // Transparent: the liquid-glass pill is drawn by nxSnackBar (core/messenger.dart).
       backgroundColor: Colors.transparent,
       elevation: 0,
-      contentTextStyle: TextStyle(color: p.text, fontFamily: 'Manrope'),
+      contentTextStyle: TextStyle(color: p.text, fontFamily: 'Inter'),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),

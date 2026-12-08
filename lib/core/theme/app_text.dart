@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
 /// Text styles. Two bundled fonts (see assets/fonts):
-/// - Sora: display font for headings, brand name, buttons.
-/// - Manrope: clean reading font for body text, labels and navigation.
+/// - Inter (an iOS-like system look): headings, brand name, buttons, body text, labels and navigation.
+/// Sora and Manrope are still bundled but no longer used by the text styles.
 ///
 /// Styles that carry a text color are getters (the color follows the active theme),
 /// so they cannot be used inside a `const` expression.
 abstract final class AppText {
-  static const display = 'Sora';
-  static const _b = 'Manrope';
+  static const display = 'Inter';
+  static const _b = 'Inter';
 
   static TextStyle get title => TextStyle(fontFamily: display, fontSize: 26, height: 1.2, letterSpacing: -0.4, fontWeight: FontWeight.w700, color: AppColors.text);
   static TextStyle get headline => TextStyle(fontFamily: display, fontSize: 31, height: 1.18, letterSpacing: -0.8, fontWeight: FontWeight.w700, color: AppColors.text);

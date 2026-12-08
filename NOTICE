@@ -19,7 +19,7 @@ Nexbyte is built on the work of others. Each keeps its own license:
   - youtubedl-android      https://github.com/JunkFood02/youtubedl-android  (GPL-3.0)
   - FFmpeg                 https://ffmpeg.org                               (LGPL / GPL, depending on the build)
   - Flutter and Dart       https://flutter.dev                              (BSD-3-Clause)
-  - Manrope and Sora fonts see assets/fonts/OFL-*.txt                       (SIL Open Font License 1.1)
+  - Inter, Manrope and Sora fonts see assets/fonts/OFL-*.txt                       (SIL Open Font License 1.1)
 
 Please check each project's own repository for its exact, current terms.
 

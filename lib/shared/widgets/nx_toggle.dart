@@ -4,7 +4,7 @@ import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import 'nx_pressable.dart';
 
-/// The app's switch: a round pill whose knob glides across and grows a little when it is on.
+/// The app's switch, iOS style: a round pill whose white knob glides across.
 /// Same look as the rest of the rounded UI; gives a light haptic tick when it flips.
 class NxToggle extends StatelessWidget {
   const NxToggle({super.key, required this.value, required this.onChanged, required this.label});
@@ -13,8 +13,10 @@ class NxToggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
   final String label;
 
-  static const double _trackWidth = 52;
-  static const double _trackHeight = 30;
+  /// iOS switch: 51 x 31 track, 27 px white knob, green when on.
+  static const double _trackWidth = 51;
+  static const double _trackHeight = 31;
+  static const Color _on = Color(0xFF34C759);
 
   @override
   Widget build(BuildContext context) {
@@ -40,11 +42,10 @@ class NxToggle extends StatelessWidget {
               curve: Curves.easeOutCubic,
               width: _trackWidth,
               height: _trackHeight,
-              padding: const EdgeInsets.all(3),
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: value ? AppColors.lime : AppColors.bg,
+                color: value ? _on : AppColors.radioOff,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: value ? AppColors.lime : AppColors.border),
               ),
               child: AnimatedAlign(
                 duration: d,
@@ -53,11 +54,12 @@ class NxToggle extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: d,
                   curve: Curves.easeOutCubic,
-                  width: value ? 22 : 18,
-                  height: value ? 22 : 18,
-                  decoration: BoxDecoration(
+                  width: 27,
+                  height: 27,
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: value ? AppColors.onLime : AppColors.muted,
+                    color: Color(0xFFFFFFFF),
+                    boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 2))],
                   ),
                 ),
               ),
