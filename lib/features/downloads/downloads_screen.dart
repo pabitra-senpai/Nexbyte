@@ -156,27 +156,20 @@ class _GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.brightness == Brightness.dark;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: isDark ? null : AppColors.surface,
-        gradient: isDark
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x13FFFFFF), Color(0x06FFFFFF)], // white 7.5% -> 2.5%
-              )
-            : null,
-        border: Border.all(color: borderColor ?? (isDark ? const Color(0x1AFFFFFF) : AppColors.border)),
+        // A solid iOS-style card (same as Home and Settings), with a hairline edge.
+        color: AppColors.surface,
+        border: Border.all(color: borderColor ?? AppColors.border, width: 0.5),
       ),
       child: child,
     );
   }
 }
 
-/// 3 px progress line with a soft glow at its tip (a plain accent line in the light theme).
+/// 5 px progress line: a plain accent fill on a thin grey track (iOS style).
 class _GlowBar extends StatelessWidget {
   const _GlowBar({required this.value});
 
@@ -185,16 +178,12 @@ class _GlowBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value.clamp(0.0, 1.0);
-    final isDark = AppColors.brightness == Brightness.dark;
     return Semantics(
       label: 'Progress',
       value: '${(v * 100).round()}%',
       child: Container(
-        height: 3,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0x1AFFFFFF) : AppColors.border,
-          borderRadius: BorderRadius.circular(2),
-        ),
+        height: 5,
+        decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(3)),
         child: Align(
           alignment: Alignment.centerLeft,
           child: TweenAnimationBuilder<double>(
@@ -203,14 +192,7 @@ class _GlowBar extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (context, w, _) => FractionallySizedBox(
               widthFactor: w.clamp(0.0, 1.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  color: isDark ? null : AppColors.lime,
-                  gradient: isDark ? const LinearGradient(colors: [Color(0xFF8E8E93), Color(0xFFFFFFFF)]) : null,
-                  boxShadow: isDark ? const [BoxShadow(color: Color(0x73FFFFFF), blurRadius: 10)] : null,
-                ),
-              ),
+              child: Container(decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(3))),
             ),
           ),
         ),
@@ -240,8 +222,7 @@ class _GlassIconButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.brightness == Brightness.dark ? const Color(0x0DFFFFFF) : AppColors.surface,
-          border: Border.all(color: AppColors.brightness == Brightness.dark ? const Color(0x1AFFFFFF) : AppColors.border),
+          color: AppColors.field,
         ),
         child: Icon(icon, size: 18, color: AppColors.text),
       ),
@@ -508,8 +489,8 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                   // One Undo in the snackbar brings them all back (same as a playlist's "Cancel all").
                   onPressed: () => notifier.cancelBatch([for (final t in tasks) t.id]),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.text,
-                    side: BorderSide(color: AppColors.border),
+                    foregroundColor: AppColors.error,
+                    side: BorderSide(color: AppColors.border, width: 0.5),
                     minimumSize: const Size(0, 40),
                     shape: buttonShape,
                     textStyle: AppText.button.copyWith(fontSize: 13),
@@ -716,7 +697,7 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 0, 4),
+          padding: const EdgeInsets.fromLTRB(8, 18, 0, 4),
           child: Row(
             children: [
               Expanded(child: Text('$label · ${tasks.length}', style: AppText.sectionLabel)),
@@ -767,9 +748,9 @@ class _TaskRow extends ConsumerWidget {
     final pct = (task.progress * 100).round();
 
     Widget leading = NxThumb(
-      width: 52,
-      height: 52,
-      radius: 16,
+      width: 60,
+      height: 60,
+      radius: 14,
       kind: task.kind,
       url: thumbUrl,
       icon: task.request.subtitlesOnly ? Icons.subtitles_rounded : null,
@@ -826,21 +807,32 @@ class _TaskRow extends ConsumerWidget {
         onTap = () => showDownloadDetails(context, task.id);
         actions = [cancelAction];
       case DownloadStatus.completed:
-        leading = Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.bg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: 1),
-            duration: nxMotion(context, 500), // none when the phone asks for no animations
-            curve: Curves.elasticOut,
-            builder: (context, v, child) => Transform.scale(scale: v, child: child),
-            child: Icon(Icons.check_rounded, color: AppColors.lime),
-          ),
+        // The picture stays; a small green check marks it as saved.
+        leading = Stack(
+          clipBehavior: Clip.none,
+          children: [
+            leading,
+            Positioned(
+              right: -5,
+              bottom: -5,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: nxMotion(context, 500), // none when the phone asks for no animations
+                curve: Curves.elasticOut,
+                builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF34C759),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.surface, width: 2),
+                  ),
+                  child: const Icon(Icons.check_rounded, size: 13, color: Color(0xFFFFFFFF)),
+                ),
+              ),
+            ),
+          ],
         );
         tag = task.formatLabel;
         sub = 'Saved · Tap to open';
@@ -895,8 +887,13 @@ class _TaskRow extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(task.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          const SizedBox(height: 4),
+                          Text(task.title, style: AppText.bodyStrong.copyWith(fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          if (showBar) ...[
+                            const SizedBox(height: 8),
+                            _GlowBar(value: task.progress),
+                            const SizedBox(height: 7),
+                          ] else
+                            const SizedBox(height: 4),
                           Row(
                             children: [
                               if (tag != null) ...[
@@ -933,10 +930,6 @@ class _TaskRow extends ConsumerWidget {
                     ...actions,
                   ],
                 ),
-                if (showBar) ...[
-                  const SizedBox(height: 10),
-                  _GlowBar(value: task.progress),
-                ],
               ],
             ),
           ),

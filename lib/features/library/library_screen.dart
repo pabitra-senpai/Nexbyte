@@ -254,31 +254,40 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
               onChanged: (v) => setState(() => _query = v),
             ),
             const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
+            // One sideways row (scrolls when the chips do not fit), like an iOS filter bar.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
               children: [
                 NxChip(label: 'All', active: _filter == null && !_subtitleFilter, onTap: () => setState(() {
                       _filter = null;
                       _subtitleFilter = false;
                     })),
+                const SizedBox(width: 8),
                 NxChip(label: 'Video', active: _filter == MediaKind.video && !_subtitleFilter, onTap: () => setState(() {
                       _filter = MediaKind.video;
                       _subtitleFilter = false;
                     })),
+                const SizedBox(width: 8),
                 NxChip(label: 'Audio', active: _filter == MediaKind.audio && !_subtitleFilter, onTap: () => setState(() {
                       _filter = MediaKind.audio;
                       _subtitleFilter = false;
                     })),
+                const SizedBox(width: 8),
                 NxChip(label: 'Image', active: _filter == MediaKind.image && !_subtitleFilter, onTap: () => setState(() {
                       _filter = MediaKind.image;
                       _subtitleFilter = false;
                     })),
+                const SizedBox(width: 8),
                 NxChip(label: 'Subtitle', active: _subtitleFilter, onTap: () => setState(() {
                       _filter = null;
                       _subtitleFilter = true;
                     })),
+                const SizedBox(width: 8),
                 NxChip(label: 'Sort: ${librarySortLabel(sort)}', muted: true, onTap: _chooseSort),
               ],
+            ),
             ),
             const SizedBox(height: 8),
             // Selecting several files starts with a long press; say so once.
@@ -547,10 +556,10 @@ class _LibraryRow extends ConsumerWidget {
           child: Row(
             children: [
               NxThumb(
-                width: 72,
-                height: 54,
+                width: 68,
+                height: 68,
                 kind: item.kind,
-                radius: 10,
+                radius: 16,
                 url: item.thumbnailUrl,
                 localUri: item.uri,
                 localPath: item.path,
@@ -563,7 +572,7 @@ class _LibraryRow extends ConsumerWidget {
                   children: [
                     Text(
                       item.title,
-                      style: item.missing ? AppText.bodyStrong.copyWith(color: AppColors.muted) : AppText.bodyStrong,
+                      style: (item.missing ? AppText.bodyStrong.copyWith(color: AppColors.muted) : AppText.bodyStrong).copyWith(fontSize: 15),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
