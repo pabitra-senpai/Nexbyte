@@ -162,7 +162,7 @@ jobs:
           git push -f origin "refs/tags/${{ steps.sign.outputs.tag }}"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.sign.outputs.tag }}
           name: ${{ steps.sign.outputs.dummy == 'true' && format('Nexbyte v{0} (test build)', steps.ver.outputs.version) || format('Nexbyte v{0}', steps.ver.outputs.version) }}
