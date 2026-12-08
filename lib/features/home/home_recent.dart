@@ -18,7 +18,7 @@ const double kHomeSide = 24;
 const int kHomeRecentMax = 8;
 
 const double _cardWidth = 148;
-const double _thumbHeight = 84;
+const double _thumbHeight = 104;
 
 /// The files shown in the Recent strip: newest first, without caption files (they have no
 /// picture) and without files the Library already knows are gone.
@@ -143,7 +143,7 @@ class _RecentCard extends ConsumerWidget {
                   width: _cardWidth,
                   height: _thumbHeight,
                   kind: item.kind,
-                  radius: 16,
+                  radius: 18,
                   url: item.thumbnailUrl,
                   localUri: item.uri,
                   localPath: item.path,

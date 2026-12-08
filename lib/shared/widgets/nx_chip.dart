@@ -20,7 +20,7 @@ class NxChip extends StatelessWidget {
     final fg = active ? AppColors.onLime : (muted ? AppColors.muted : AppColors.text);
     // minHeight, not height: with a large system font the label grows and the pill grows with it.
     final pill = Container(
-      constraints: const BoxConstraints(minHeight: 36),
+      constraints: const BoxConstraints(minHeight: 34),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: active ? AppColors.lime : (NxGlass.liquid ? null : AppColors.surface),
@@ -34,7 +34,7 @@ class NxChip extends StatelessWidget {
                 colors: [AppColors.glassTop, AppColors.glassBottom],
               ),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: active ? AppColors.lime : AppColors.border),
+        border: Border.all(color: active ? AppColors.lime : AppColors.border, width: 0.5),
       ),
       child: Center(widthFactor: 1, child: Text(label, style: AppText.chip.copyWith(color: fg))),
     );

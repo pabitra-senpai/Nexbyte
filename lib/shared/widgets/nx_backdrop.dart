@@ -151,6 +151,10 @@ class _BackdropPainter extends CustomPainter {
     final r = math.max(w, h);
     final glow = AppColors.glow;
 
+    // Dark only: a soft light from the top centre, so the page fades from dark grey to black.
+    if (brightness == Brightness.dark) {
+      _glow(canvas, size, Offset(w * 0.5, -h * 0.02), r * 0.85, const Color(0x1AFFFFFF));
+    }
     _glow(canvas, size, Offset(w * (0.92 + 0.10 * math.sin(t)), h * (0.06 + 0.05 * math.cos(t))), r * 0.75, glow[0]);
     _glow(canvas, size, Offset(w * (0.08 + 0.12 * math.cos(t)), h * (0.96 + 0.04 * math.sin(t))), r * 0.80, glow[1]);
     _glow(canvas, size, Offset(w * (0.50 + 0.30 * math.sin(2 * t + 1)), h * (0.50 + 0.18 * math.cos(t + 2))), r * 0.55, glow[2]);

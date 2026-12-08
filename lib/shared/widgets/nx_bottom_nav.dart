@@ -89,7 +89,7 @@ class _GlassPill extends StatelessWidget {
               ? const [Color(0x29FFFFFF), Color(0x0DFFFFFF)] // white 16% -> 5%
               : [AppColors.glassTop, AppColors.glassBottom],
         ),
-        border: Border.all(color: isDark ? const Color(0x38FFFFFF) : AppColors.border), // white 22%
+        border: Border.all(color: isDark ? const Color(0x3DFFFFFF) : AppColors.border, width: 0.5), // white 24%, hairline
       ),
       child: SizedBox(
         height: _height,
@@ -164,7 +164,9 @@ class _PillItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.onLime : AppColors.muted;
+    // Not selected: a brighter icon on dark (iOS tab bar look).
+    final idle = AppColors.brightness == Brightness.dark ? const Color(0xFFEBEBF5) : AppColors.muted;
+    final fg = selected ? AppColors.onLime : idle;
     return NxRowSemantics(
       button: true,
       selected: selected,

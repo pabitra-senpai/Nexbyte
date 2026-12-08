@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/motion.dart';
 
-/// 6px progress bar. `value` is 0.0 – 1.0.
+/// 5px progress bar (iOS-like thin track). `value` is 0.0 – 1.0.
 class NxProgressBar extends StatelessWidget {
   const NxProgressBar({super.key, required this.value});
 
@@ -16,8 +16,8 @@ class NxProgressBar extends StatelessWidget {
       label: 'Progress',
       value: '${(v * 100).round()}%',
       child: Container(
-        height: 6,
-        decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(3)),
+        height: 5,
+        decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(3)),
         child: Align(
           alignment: Alignment.centerLeft,
           child: TweenAnimationBuilder<double>(

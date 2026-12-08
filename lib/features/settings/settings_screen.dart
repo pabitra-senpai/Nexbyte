@@ -573,7 +573,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
       child: Text(text, style: AppText.sectionLabel),
     );
   }
@@ -614,7 +614,7 @@ class _StatusChip extends StatelessWidget {
               decoration: BoxDecoration(
                 color: good ? AppColors.limeSoft : AppColors.bg,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: good ? const Color(0x00000000) : AppColors.border),
+                border: Border.all(color: good ? const Color(0x00000000) : AppColors.border, width: 0.5),
               ),
               child: Text(
                 label,

@@ -244,7 +244,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(32),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: AppColors.border, width: 0.5),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           decoration: BoxDecoration(
                             color: AppColors.bg,
                             borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: AppColors.border, width: 0.5),
                           ),
                           child: Row(
                             children: [
@@ -554,21 +554,31 @@ class _ActivePill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
-        child: Container(
+        // 44 px touch area around a 30 px pill with a small green "running" dot.
+        child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: AppColors.limeSoft,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.limeBorder),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.download_rounded, size: 16, color: AppColors.lime),
-              const SizedBox(width: 6),
-              Text('$count active', style: AppText.chip.copyWith(color: AppColors.lime)),
-            ],
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 30),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: AppColors.limeSoft,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(color: Color(0xFF34C759), shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('$count active', style: AppText.chip.copyWith(fontSize: 12, color: AppColors.text)),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -691,8 +701,9 @@ class _SiteChip extends StatelessWidget {
       key: on ? const ValueKey('site-ready') : null,
       padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
       decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.border, width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

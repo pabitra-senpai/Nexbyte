@@ -21,7 +21,7 @@ class NxSearchField extends StatefulWidget {
     this.semanticsLabel,
     this.clearTooltip = 'Clear search',
     this.textInputAction = TextInputAction.search,
-    this.minHeight = 48,
+    this.minHeight = 50,
   });
 
   final TextEditingController controller;
@@ -74,9 +74,9 @@ class _NxSearchFieldState extends State<NxSearchField> {
       constraints: BoxConstraints(minHeight: widget.minHeight),
       padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
       decoration: BoxDecoration(
-        color: AppColors.field,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.border, width: 0.5),
       ),
       child: Row(
         children: [

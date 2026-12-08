@@ -2,6 +2,8 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
-- Improved: Settings rows are now compact iOS-style rows (plain icon, one-line title, hairline dividers, no cramped wrapping)
-- Improved: larger iOS-style screen titles on Home, Downloads, Library and Settings
-- Improved: thinner card borders and lighter section labels
+- Improved: Home and Settings follow the iOS look more closely (thin borders, softer chips and search field)
+- Improved: the active downloads tag on Home shows a small green dot
+- Improved: recent files on Home have taller pictures
+- Improved: thinner progress bars and a soft light at the top of the dark background
+- Improved: the navigation bar icons are brighter in the dark theme
