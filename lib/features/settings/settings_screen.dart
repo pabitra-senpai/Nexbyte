@@ -662,40 +662,34 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = danger ? AppColors.error : AppColors.lime;
+    // iOS-style list row: plain monochrome icon, title and a smaller grey subtitle, and a hairline
+    // divider that starts at the text (not at the card edge).
+    final accent = danger ? AppColors.error : AppColors.muted;
     final row = Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        border: divider ? Border(bottom: BorderSide(color: AppColors.border)) : null,
-      ),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: danger ? AppColors.error.withAlpha(0x1F) : AppColors.limeSoft,
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: Icon(icon, color: accent, size: 18),
-          ),
+          Icon(icon, color: accent, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: danger ? AppText.body.copyWith(color: AppColors.error) : AppText.body),
+                Text(title, style: (danger ? AppText.body.copyWith(color: AppColors.error) : AppText.body).copyWith(fontWeight: FontWeight.w600)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!, style: AppText.metaSmall),
+                  Text(subtitle!, style: AppText.metaSmall.copyWith(fontSize: 12)),
                 ],
               ],
             ),
           ),
           if (value != null && value!.isNotEmpty) ...[
             const SizedBox(width: 8),
-            Flexible(child: Text(value!, style: AppText.meta, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: Text(value!, style: AppText.meta, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis),
+            ),
           ],
           if (trailing != null) trailing!,
           if (busy) ...[
@@ -715,19 +709,31 @@ class _Row extends StatelessWidget {
         ],
       ),
     );
-    if (onTap == null) return row;
     // A switch row keeps only the switch's own accessibility node (no second "button" for the row).
     // A tap on a switch row flips the switch, so it gives the same light tick as the switch itself.
-    return NxRowSemantics(
-      button: showChevron,
-      child: InkWell(
-        onTap: () {
-          if (!showChevron) nxHaptic(NxHaptic.selection);
-          onTap!();
-        },
-        excludeFromSemantics: !showChevron,
-        child: row,
-      ),
+    final tappable = onTap == null
+        ? row
+        : NxRowSemantics(
+            button: showChevron,
+            child: InkWell(
+              onTap: () {
+                if (!showChevron) nxHaptic(NxHaptic.selection);
+                onTap!();
+              },
+              excludeFromSemantics: !showChevron,
+              child: row,
+            ),
+          );
+    if (!divider) return tappable;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        tappable,
+        Padding(
+          padding: const EdgeInsets.only(left: 54),
+          child: Container(height: 0.5, color: AppColors.border),
+        ),
+      ],
     );
   }
 }

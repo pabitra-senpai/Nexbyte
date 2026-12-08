@@ -38,7 +38,7 @@ class ScreenScaffold extends StatelessWidget {
       physics: refresh == null ? null : const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
       children: [
-        Text(title, style: AppText.title),
+        Text(title, style: AppText.largeTitle),
         const SizedBox(height: 24),
         ...children,
       ],

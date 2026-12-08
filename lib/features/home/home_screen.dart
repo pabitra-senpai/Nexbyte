@@ -232,10 +232,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   const SizedBox(height: 28),
                   Text.rich(
                     TextSpan(children: [
-                      TextSpan(text: 'Paste a link.\n', style: AppText.title.copyWith(color: AppColors.muted)),
+                      TextSpan(text: 'Paste a link.\n', style: AppText.largeTitle.copyWith(color: AppColors.muted)),
                       const TextSpan(text: 'Get the file.'),
                     ]),
-                    style: AppText.title,
+                    style: AppText.largeTitle,
                   ),
                   const SizedBox(height: 20),
                   // Card: a small label above the field, all inside one rounded card.

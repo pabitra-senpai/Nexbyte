@@ -70,7 +70,7 @@ class NxGlass extends StatelessWidget {
           decoration: BoxDecoration(
             color: overMedia ? const Color(0xFF0D0D0F) : AppColors.surface,
             borderRadius: r,
-            border: Border.all(color: overMedia ? const Color(0xFF2C2C2E) : AppColors.border),
+            border: Border.all(color: overMedia ? const Color(0xFF2C2C2E) : AppColors.border, width: 0.5),
           ),
           child: child,
         ),

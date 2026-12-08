@@ -14,8 +14,10 @@ abstract final class AppText {
 
   static TextStyle get title => TextStyle(fontFamily: display, fontSize: 26, height: 1.2, letterSpacing: -0.4, fontWeight: FontWeight.w700, color: AppColors.text);
   static TextStyle get headline => TextStyle(fontFamily: display, fontSize: 31, height: 1.18, letterSpacing: -0.8, fontWeight: FontWeight.w700, color: AppColors.text);
+  /// iOS-style large title of a tab screen (Downloads, Library, Settings) and the Home heading.
+  static TextStyle get largeTitle => TextStyle(fontFamily: display, fontSize: 30, height: 1.2, letterSpacing: -0.7, fontWeight: FontWeight.w700, color: AppColors.text);
   static TextStyle get appName => TextStyle(fontFamily: display, fontSize: 19, letterSpacing: -0.2, fontWeight: FontWeight.w700, color: AppColors.text);
-  static TextStyle get sectionLabel => TextStyle(fontFamily: _b, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4, color: AppColors.muted);
+  static TextStyle get sectionLabel => TextStyle(fontFamily: _b, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.2, color: AppColors.muted);
   static TextStyle get body => TextStyle(fontFamily: _b, fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: AppColors.text);
   static TextStyle get bodyStrong => TextStyle(fontFamily: _b, fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: AppColors.text);
   static TextStyle get itemTitle => TextStyle(fontFamily: display, fontSize: 16, height: 1.3, letterSpacing: -0.1, fontWeight: FontWeight.w600, color: AppColors.text);

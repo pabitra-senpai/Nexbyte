@@ -2,7 +2,6 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
-- Improved: new iOS-style look. Cards, chips, fields and the Library use iOS system greys, with the same layout as before
-- Improved: switches look and move like iOS switches (white knob, green when on)
-- Improved: text now uses the Inter font, closer to the iOS system font
-- Improved: light theme uses the iOS grouped grey page with white cards
+- Improved: Settings rows are now compact iOS-style rows (plain icon, one-line title, hairline dividers, no cramped wrapping)
+- Improved: larger iOS-style screen titles on Home, Downloads, Library and Settings
+- Improved: thinner card borders and lighter section labels

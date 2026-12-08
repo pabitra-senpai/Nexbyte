@@ -47,7 +47,7 @@ class DownloadsScreen extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(24, 16 + inset.top, 24, 24 + inset.bottom),
         children: [
-          Text('Downloads', style: AppText.title),
+          Text('Downloads', style: AppText.largeTitle),
           const SizedBox(height: 8),
           if (tasks.isEmpty)
             NxEmptyState(
