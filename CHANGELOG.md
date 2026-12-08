@@ -9,6 +9,61 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.215](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.215) - 2026-12-08
+
+- Improved: Downloads uses solid iOS-style cards, bigger pictures and a thin progress bar under each title
+- Improved: finished downloads keep their picture and show a small green check
+- Improved: Cancel all is shown in red, and the round buttons on download rows are filled
+- Improved: Library rows have bigger square pictures, and the filter chips sit in one scrolling row
+
+---
+
+## [1.1.214](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.214) - 2026-12-08
+
+- Improved: Home and Settings follow the iOS look more closely (thin borders, softer chips and search field)
+- Improved: the active downloads tag on Home shows a small green dot
+- Improved: recent files on Home have taller pictures
+- Improved: thinner progress bars and a soft light at the top of the dark background
+- Improved: the navigation bar icons are brighter in the dark theme
+
+---
+
+## [1.1.213](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.213) - 2026-12-08
+
+- Improved: Settings rows are now compact iOS-style rows (plain icon, one-line title, hairline dividers, no cramped wrapping)
+- Improved: larger iOS-style screen titles on Home, Downloads, Library and Settings
+- Improved: thinner card borders and lighter section labels
+
+---
+
+## [1.1.212](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.212) - 2026-12-08
+
+- Improved: new iOS-style look. Cards, chips, fields and the Library use iOS system greys, with the same layout as before
+- Improved: switches look and move like iOS switches (white knob, green when on)
+- Improved: text now uses the Inter font, closer to the iOS system font
+- Improved: light theme uses the iOS grouped grey page with white cards
+
+---
+
+## [1.1.210](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.210) - 2026-12-08
+
+- Use AsyncValue.value for Riverpod 3 (valueOrNull removed)
+- chore(deps): bump flutter_riverpod from 2.6.1 to 3.5.0
+
+---
+
+## [1.1.209](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.209) - 2026-12-07
+
+- Reword compareVersions doc comment without angle brackets
+- Fix unintended_html_in_doc_comment lint from flutter_lints 6
+- chore(deps): bump flutter_lints from 4.0.0 to 6.0.0
+- Add issue templates, security policy and Dependabot, backfill CHANGELOG
+- Redesign README download button
+- Replace README banner with cinematic 4K poster
+- Remove unused screenshots from docs
+
+---
+
 ## [1.1.208](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.208) - 2026-12-07
 
 - Fixed: thumbnails in Home, Downloads and Library no longer stay empty after one failed load; they try again by themselves and when the internet is back

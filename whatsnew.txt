@@ -2,7 +2,3 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
-- Improved: Downloads uses solid iOS-style cards, bigger pictures and a thin progress bar under each title
-- Improved: finished downloads keep their picture and show a small green check
-- Improved: Cancel all is shown in red, and the round buttons on download rows are filled
-- Improved: Library rows have bigger square pictures, and the filter chips sit in one scrolling row
