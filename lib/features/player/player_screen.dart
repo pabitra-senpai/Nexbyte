@@ -237,6 +237,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     }
   }
 
+  /// The player is black in both themes, so everything on it uses the dark palette.
+  static const _dark = AppPalette.dark;
+
   TextStyle get _timeStyle => AppText.metaSmall.copyWith(color: Colors.white);
 
   /// A time next to the seek bar. It may take up to about a fifth of the width and shrinks past that,
@@ -389,11 +392,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
         height: side,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: _dark.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: _dark.border),
         ),
-        child: Icon(Icons.music_note_rounded, size: side * 0.4, color: AppColors.muted),
+        child: Icon(Icons.music_note_rounded, size: side * 0.4, color: _dark.muted),
       ),
     );
     final url = args.thumbnailUrl;
@@ -436,11 +439,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
             ),
           ],
           const SizedBox(height: 16),
-          NxButton(label: 'Open with another app', expand: false, onPressed: _openExternal),
+          NxButton(label: 'Open with another app', expand: false, palette: _dark, onPressed: _openExternal),
           const SizedBox(height: 4),
           TextButton(
             onPressed: _close,
-            style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+            style: TextButton.styleFrom(foregroundColor: _dark.lime, minimumSize: const Size(44, 44)),
             child: const Text('Back to Library'),
           ),
         ],
@@ -521,10 +524,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                       Expanded(
                         child: SliderTheme(
                           data: SliderTheme.of(context).copyWith(
-                            activeTrackColor: AppColors.lime,
+                            activeTrackColor: _dark.lime,
                             inactiveTrackColor: Colors.white24,
-                            thumbColor: AppColors.lime,
-                            overlayColor: AppColors.limeSoft,
+                            thumbColor: _dark.lime,
+                            overlayColor: _dark.limeSoft,
                             trackHeight: 3,
                           ),
                           child: Slider(

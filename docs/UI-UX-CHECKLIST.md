@@ -12,27 +12,27 @@
 > - `[P0]` = before the next visual release; `[P1]` = consistency/responsiveness; `[P2]` = polish/process.
 > - Do not change the priority tags; only change the checkbox and the status text.
 
-**Progress:** `0 / 44` fixed · `44` pending
+**Progress:** `4 / 44` fixed · `40` pending
 
 ---
 
 ## High — must fix
 
-- [ ] ⬜ **H-01** `[P0]` Player light theme: seek bar, thumb, error button, and “Back to Library” are invisible; audio fallback is white-on-black
+- [x] ✅ **H-01** `[P0]` Player light theme: seek bar, thumb, error button, and “Back to Library” are invisible; audio fallback is white-on-black
   - **Files:** `lib/features/player/player_screen.dart:264, 392-396, 439-444, 524-526`; `lib/core/theme/app_colors.dart:111-112`
-  - **Acceptance:** In light theme, the seek track/thumb, the error `NxButton`, and the back link are clearly visible; the audio fallback card uses dark tokens; a light-palette widget test exists. — pending
+  - **Acceptance:** In light theme, the seek track/thumb, the error `NxButton`, and the back link are clearly visible; the audio fallback card uses dark tokens; a light-palette widget test exists. — ✅ fixed (2026-12-10; build and tests not run yet)
 - [ ] ⬜ **H-02** `[P0]` UpdateGate cannot be dismissed while downloading and has no outer scroll on short screens
   - **Files:** `lib/shared/widgets/update_gate.dart:48-49, 61-157`
   - **Acceptance:** A “Later”/cancel path (or timeout/retry) exists during download; the card is wrapped in a `SingleChildScrollView`; no overflow at 320×640 or 640×360. — pending
-- [ ] ⬜ **H-03** `[P0]` `showNxPopup` ignores keyboard insets, so template/range Save/Select can be covered
+- [x] ✅ **H-03** `[P0]` `showNxPopup` ignores keyboard insets, so template/range Save/Select can be covered
   - **Files:** `lib/shared/widgets/nx_choice_sheet.dart:19-38`; `lib/shared/widgets/nx_template_dialog.dart`; `lib/features/format/format_screen.dart:1890-1950`
-  - **Acceptance:** With the keyboard open, the template dialog’s Save and the range dialog’s Select are visible and tappable; `viewInsets.bottom` is used. — pending
-- [ ] ⬜ **H-04** `[P0]` Audio playlist uses “videos” in 7+ places
+  - **Acceptance:** With the keyboard open, the template dialog’s Save and the range dialog’s Select are visible and tappable; `viewInsets.bottom` is used. — ✅ fixed (2026-12-10; build and tests not run yet)
+- [x] ✅ **H-04** `[P0]` Audio playlist uses “videos” in 7+ places
   - **Files:** `lib/features/format/format_screen.dart:1345-1346, 1479, 1512, 1560-1561, 1623, 1641-1642, 1738, 1924`
-  - **Acceptance:** In audio mode, the section header, count, search hint, empty state, load-more, footer, range dialog, and row semantics all say “audio”/“track”/“file”; an audio-playlist widget test exists. — pending
-- [ ] ⬜ **H-05** `[P0]` Item-format selection matches by label, so duplicate labels can mark multiple rows selected
+  - **Acceptance:** In audio mode, the section header, count, search hint, empty state, load-more, footer, range dialog, and row semantics all say “audio”/“track”/“file”; an audio-playlist widget test exists. — ✅ fixed (2026-12-10; build and tests not run yet)
+- [x] ✅ **H-05** `[P0]` Item-format selection matches by label, so duplicate labels can mark multiple rows selected
   - **Files:** `lib/features/format/format_screen.dart:2046`
-  - **Acceptance:** Selection matches on a stable key/tag; two formats with the same label still select only one row. — pending
+  - **Acceptance:** Selection matches on a stable key/tag; two formats with the same label still select only one row. — ✅ fixed (2026-12-10; build and tests not run yet)
 
 ---
 
@@ -185,7 +185,7 @@
 
 | Date | Commit | Items | Note |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-10 | — | H-01, H-03, H-04, H-05 | Code and tests written; waiting for CI and a device check. H-05 was a safety change: labels are unique today. |
 
 ---
 

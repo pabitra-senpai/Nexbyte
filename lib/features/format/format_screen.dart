@@ -1122,6 +1122,9 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
 
   bool get _isAudio => _kind == MediaKind.audio;
 
+  /// What one row of the list is called: a list taken as audio is a list of tracks.
+  String get _noun => _isAudio ? 'track' : 'video';
+
   bool get _canLoadMore {
     if (!_hasMore) return false;
     final total = info.playlistTotal;
@@ -1194,7 +1197,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
         _hasMore = page.hasMore && fresh.isNotEmpty;
         _loadingMore = false;
       });
-      showToast(fresh.isEmpty ? 'No more videos' : 'Loaded ${fresh.length} more video${fresh.length == 1 ? '' : 's'}');
+      showToast(fresh.isEmpty ? 'No more ${_noun}s' : 'Loaded ${fresh.length} more $_noun${fresh.length == 1 ? '' : 's'}');
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
@@ -1205,7 +1208,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
   Future<void> _pickRange() async {
     final r = await showNxPopup<(int, int)>(
       context,
-      builder: (ctx) => _RangeDialog(count: _entries.length, searching: _query.trim().isNotEmpty),
+      builder: (ctx) => _RangeDialog(count: _entries.length, searching: _query.trim().isNotEmpty, noun: _noun),
     );
     if (r == null || !mounted) return;
     setState(() {
@@ -1342,8 +1345,8 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
 
   String _countLabel() {
     final total = info.playlistTotal;
-    if (total != null && _entries.length < total) return '${_entries.length} of $total videos loaded';
-    return _canLoadMore ? '${_entries.length}+ videos loaded' : '${_entries.length} videos';
+    if (total != null && _entries.length < total) return '${_entries.length} of $total ${_noun}s loaded';
+    return _canLoadMore ? '${_entries.length}+ ${_noun}s loaded' : '${_entries.length} ${_noun}s';
   }
 
   /// "About 1.2 GB in total (a rough guess)", and when a question will come first and why.
@@ -1421,7 +1424,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        Text(_isAudio ? 'AUDIO FORMAT FOR EVERY VIDEO' : 'QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
+                        Text(_isAudio ? 'AUDIO FORMAT FOR EVERY TRACK' : 'QUALITY FOR EVERY VIDEO', style: AppText.sectionLabel),
                         const SizedBox(height: 10),
                         NxCard(
                           child: Column(
@@ -1476,7 +1479,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                         const SizedBox(height: 20),
                         Row(
                           children: [
-                            Expanded(child: Text('VIDEOS', style: AppText.sectionLabel)),
+                            Expanded(child: Text('${_noun.toUpperCase()}S', style: AppText.sectionLabel)),
                             TextButton(
                               onPressed: entries.length < 2 ? null : _pickRange,
                               style: TextButton.styleFrom(
@@ -1509,7 +1512,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                         _SearchBox(
                           controller: _searchC,
                           focusNode: _searchFocus,
-                          hint: 'Search ${entries.length} loaded videos',
+                          hint: 'Search ${entries.length} loaded ${_noun}s',
                           onChanged: (v) => setState(() => _query = v),
                           onClear: () => setState(() {
                             _searchC.clear();
@@ -1539,7 +1542,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'Searching the ${entries.length} loaded videos only. Load more videos to search further.',
+                                      'Searching the ${entries.length} loaded ${_noun}s only. Load more ${_noun}s to search further.',
                                       style: AppText.meta,
                                     ),
                                   ),
@@ -1554,11 +1557,11 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                   ),
                 ),
                 if (visible.isEmpty)
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: NxEmptyState(
                       icon: Icons.search_off_rounded,
-                      title: 'No video matches your search',
-                      subtitle: 'Try another word. Only the videos that are loaded are searched.',
+                      title: 'No $_noun matches your search',
+                      subtitle: 'Try another word. Only the ${_noun}s that are loaded are searched.',
                       aboveHeight: 100000, // inside a list: the block keeps its own 300 px height
                     ),
                   )
@@ -1576,6 +1579,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                             return _PlaylistRow(
                               key: ValueKey<int>(i),
                               index: i,
+                              noun: _noun,
                               entry: entries[i],
                               selected: _selected.contains(i),
                               isFirst: v == 0,
@@ -1620,7 +1624,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                                       height: 20,
                                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime),
                                     )
-                                  : const Text('Load next $kPlaylistLimit videos'),
+                                  : Text('Load next $kPlaylistLimit ${_noun}s'),
                             ),
                           ),
                         ],
@@ -1638,8 +1642,8 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
               children: [
                 Text(
                   n == 0
-                      ? 'Choose videos above, or tap "Select all"'
-                      : '$n of ${entries.length}${_canLoadMore ? '+' : ''} videos · ${_isAudio ? 'Audio · ' : ''}${_options[_choice].label}'
+                      ? 'Choose ${_noun}s above, or tap "Select all"'
+                      : '$n of ${entries.length}${_canLoadMore ? '+' : ''} ${_noun}s · ${_isAudio ? 'Audio · ' : ''}${_options[_choice].label}'
                           '${custom > 0 ? ' · $custom with own quality' : ''}',
                   style: AppText.metaSmall,
                   textAlign: TextAlign.center,
@@ -1693,6 +1697,7 @@ class _PlaylistRow extends StatelessWidget {
   const _PlaylistRow({
     super.key,
     required this.index,
+    required this.noun,
     required this.entry,
     required this.selected,
     required this.isFirst,
@@ -1704,6 +1709,9 @@ class _PlaylistRow extends StatelessWidget {
 
   /// Position in the loaded list (0-based); shown as "#n" so a range is easy to pick.
   final int index;
+
+  /// "video" or "track", for the screen reader.
+  final String noun;
   final PlaylistEntry entry;
   final bool selected;
 
@@ -1735,7 +1743,7 @@ class _PlaylistRow extends StatelessWidget {
             child: NxRowSemantics(
               button: true,
               selected: selected,
-              label: 'Video ${index + 1}: ${entry.title}',
+              label: '${noun[0].toUpperCase()}${noun.substring(1)} ${index + 1}: ${entry.title}',
               excludeSemantics: true,
               child: InkWell(
                 borderRadius: BorderRadius.only(
@@ -1844,9 +1852,12 @@ String? rangeInputError(String from, String to, int count) {
 
 /// "From # to #" popup. Pops with the 1-based, inclusive range.
 class _RangeDialog extends StatefulWidget {
-  const _RangeDialog({required this.count, this.searching = false});
+  const _RangeDialog({required this.count, required this.noun, this.searching = false});
 
   final int count;
+
+  /// "video" or "track".
+  final String noun;
 
   /// A search is active: the numbers still mean the place in the whole loaded list, not in the matches.
   final bool searching;
@@ -1921,7 +1932,7 @@ class _RangeDialogState extends State<_RangeDialog> {
           Text('Select a range', style: AppText.itemTitle),
           const SizedBox(height: 6),
           Text(
-              'Use the # numbers shown on the videos (1 to ${widget.count}). Only these videos stay selected.'
+              'Use the # numbers shown on the ${widget.noun}s (1 to ${widget.count}). Only these ${widget.noun}s stay selected.'
               '${widget.searching ? ' The numbers count the whole loaded list, not only the search matches.' : ''}',
               style: AppText.metaSmall),
           const SizedBox(height: 14),
@@ -1938,7 +1949,7 @@ class _RangeDialogState extends State<_RangeDialog> {
           ],
           const SizedBox(height: 16),
           NxButton(
-            label: r == null ? 'Select' : 'Select ${r.$2 - r.$1 + 1} video${r.$2 == r.$1 ? '' : 's'} (#${r.$1} – #${r.$2})',
+            label: r == null ? 'Select' : 'Select ${r.$2 - r.$1 + 1} ${widget.noun}${r.$2 == r.$1 ? '' : 's'} (#${r.$1} – #${r.$2})',
             onPressed: r == null ? null : () => Navigator.of(context).pop(r),
           ),
         ],
@@ -2043,7 +2054,8 @@ class _ItemFormatSheetState extends State<_ItemFormatSheet> {
                   NxRadioRow(
                     label: (opts[i].sizeBytes ?? 0) > 0 ? '${opts[i].label} · ≈ ${formatBytes(opts[i].sizeBytes!)}' : opts[i].label,
                     tag: opts[i].tag,
-                    selected: cur != null && cur.label == opts[i].label,
+                    // By height (one row per height), not by the visible text.
+                    selected: cur != null && cur.height == opts[i].height,
                     showDivider: i < opts.length - 1,
                     onTap: () => Navigator.of(context).pop(_ItemPick(opts[i])),
                   ),

@@ -16,26 +16,36 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
     barrierLabel: 'Close',
     barrierColor: AppColors.scrim,
     transitionDuration: nxMotion(context, 240),
-    pageBuilder: (ctx, _, __) => SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            // Liquid glass over the dimmed page. The Material is transparent: it is only here
-            // so the rows inside can show their ink splash.
-            child: NxGlass(
-              radius: 28,
-              blur: 22,
-              lifted: true,
-              child: Material(
-                color: Colors.transparent,
-                child: SingleChildScrollView(child: builder(ctx)),
+    // The popup is its own route with no Scaffold, so it has to keep clear of the keyboard itself:
+    // it is centered in the room above it, and scrolls when that room is too small.
+    pageBuilder: (ctx, _, __) => Builder(
+      builder: (media) {
+        final keyboard = MediaQuery.viewInsetsOf(media).bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: keyboard > 0 ? 8 : 24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  // Liquid glass over the dimmed page. The Material is transparent: it is only here
+                  // so the rows inside can show their ink splash.
+                  child: NxGlass(
+                    radius: 28,
+                    blur: 22,
+                    lifted: true,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: SingleChildScrollView(child: builder(ctx)),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
     transitionBuilder: (ctx, animation, _, child) {
       final curved = CurvedAnimation(
