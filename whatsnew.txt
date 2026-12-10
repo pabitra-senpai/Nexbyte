@@ -2,6 +2,3 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
-- Fixed: player seek bar and buttons are visible in the light theme
-- Fixed: the keyboard no longer covers popups such as File name and Select a range
-- Fixed: a playlist downloaded as audio now says tracks instead of videos

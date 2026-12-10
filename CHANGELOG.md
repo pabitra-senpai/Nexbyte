@@ -9,6 +9,14 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.216](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.216) - 2026-12-10
+
+- Fixed: player seek bar and buttons are visible in the light theme
+- Fixed: the keyboard no longer covers popups such as File name and Select a range
+- Fixed: a playlist downloaded as audio now says tracks instead of videos
+
+---
+
 ## [1.1.215](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.215) - 2026-12-08
 
 - Improved: Downloads uses solid iOS-style cards, bigger pictures and a thin progress bar under each title
