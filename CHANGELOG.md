@@ -9,6 +9,13 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.217](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.217) - 2026-12-10
+
+- Improved: you can keep using the app while an update downloads
+- Fixed: the update screen now scrolls on small screens and in landscape
+
+---
+
 ## [1.1.216](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.216) - 2026-12-10
 
 - Fixed: player seek bar and buttons are visible in the light theme

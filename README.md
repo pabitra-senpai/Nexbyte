@@ -24,6 +24,9 @@
 
 </div>
 
+> [!IMPORTANT]
+> **Nexbyte is still under development.** The app is not complete yet and work is ongoing: several UI and UX improvements are still pending, so some screens may look or behave unfinished. Progress is tracked in the [UI/UX checklist](docs/UI-UX-CHECKLIST.md). Found a problem? [Open an issue](https://github.com/pabitra-senpai/Nexbyte/issues).
+
 <p align="center">
   <a href="#overview">Overview</a> ·
   <a href="#features">Features</a> ·

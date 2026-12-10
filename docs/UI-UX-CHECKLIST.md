@@ -23,7 +23,7 @@
   - **Acceptance:** In light theme, the seek track/thumb, the error `NxButton`, and the back link are clearly visible; the audio fallback card uses dark tokens; a light-palette widget test exists. — ✅ fixed (2026-12-10; CI passed in v1.1.216; device check pending)
 - [x] ✅ **H-02** `[P0]` UpdateGate cannot be dismissed while downloading and has no outer scroll on short screens
   - **Files:** `lib/shared/widgets/update_gate.dart:48-49, 61-157`
-  - **Acceptance:** A “Later”/cancel path (or timeout/retry) exists during download; the card is wrapped in a `SingleChildScrollView`; no overflow at 320×640 or 640×360. — ✅ fixed (2026-12-10; CI not run yet)
+  - **Acceptance:** A “Later”/cancel path (or timeout/retry) exists during download; the card is wrapped in a `SingleChildScrollView`; no overflow at 320×640 or 640×360. — ✅ fixed (2026-12-10; CI passed in v1.1.217; device check pending)
 - [x] ✅ **H-03** `[P0]` `showNxPopup` ignores keyboard insets, so template/range Save/Select can be covered
   - **Files:** `lib/shared/widgets/nx_choice_sheet.dart:19-38`; `lib/shared/widgets/nx_template_dialog.dart`; `lib/features/format/format_screen.dart:1890-1950`
   - **Acceptance:** With the keyboard open, the template dialog’s Save and the range dialog’s Select are visible and tappable; `viewInsets.bottom` is used. — ✅ fixed (2026-12-10; CI passed in v1.1.216; device check pending)
@@ -186,7 +186,7 @@
 | Date | Commit | Items | Note |
 |---|---|---|---|
 | 2026-12-10 | c424464 | H-01, H-03, H-04, H-05 | CI passed (v1.1.216); device check pending. H-05 was a safety change: labels are unique today. |
-| 2026-12-10 | — | H-02 | Code and tests written; waiting for CI and a device check. |
+| 2026-12-10 | dcae372 | H-02 | CI passed (v1.1.217); device check pending. |
 
 ---
 
