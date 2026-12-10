@@ -8,7 +8,7 @@ import 'nx_progress_bar.dart';
 
 /// Card shown over a dimmed screen while a newer version exists.
 /// Blocks the app until it is installed — or until the user taps "Later",
-/// which remembers the choice for this release only.
+/// which remembers the choice for this release only. A running download carries on after that.
 class UpdateGate extends StatelessWidget {
   const UpdateGate({
     super.key,
@@ -45,8 +45,16 @@ class UpdateGate extends StatelessWidget {
       UpdateStatus.error => 'Try again',
       _ => 'Update now',
     };
-    // While downloading there is nothing to postpone: the gate stays until it finishes.
-    final canDismiss = onDismiss != null && !downloading;
+    // Always offered, also while downloading: a slow connection must not lock the app.
+    final canDismiss = onDismiss != null;
+    final later = TextButton(
+      onPressed: onDismiss,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.muted,
+        minimumSize: const Size(44, 44),
+      ),
+      child: Text(downloading ? 'Continue in background' : 'Later', style: AppText.meta),
+    );
 
     return Stack(
       children: [
@@ -60,7 +68,8 @@ class UpdateGate extends StatelessWidget {
         ),
         SafeArea(
           child: Center(
-            child: Padding(
+            // The whole card scrolls when the screen is too short for it (small phones, landscape).
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 400),
@@ -92,14 +101,12 @@ class UpdateGate extends StatelessWidget {
                             children: [
                               Text("WHAT'S NEW", style: AppText.sectionLabel),
                               const SizedBox(height: 12),
-                              Flexible(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxHeight: 220),
-                                  child: SingleChildScrollView(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [for (final t in items) _Item(t)],
-                                    ),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxHeight: 220),
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [for (final t in items) _Item(t)],
                                   ),
                                 ),
                               ),
@@ -124,6 +131,10 @@ class UpdateGate extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 8),
                                 NxProgressBar(value: state.progress),
+                                if (canDismiss) ...[
+                                  const SizedBox(height: 10),
+                                  later,
+                                ],
                               ] else ...[
                                 NxButton(
                                   label: buttonLabel,
@@ -131,14 +142,7 @@ class UpdateGate extends StatelessWidget {
                                 ),
                                 if (canDismiss) ...[
                                   const SizedBox(height: 6),
-                                  TextButton(
-                                    onPressed: onDismiss,
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: AppColors.muted,
-                                      minimumSize: const Size(44, 44),
-                                    ),
-                                    child: Text('Later', style: AppText.meta),
-                                  ),
+                                  later,
                                 ],
                               ],
                             ],
@@ -174,15 +178,20 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(999)),
-                child: Text(
-                  pill,
-                  style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w600, letterSpacing: 0.8),
+              // Takes the room the icon leaves, so a long label wraps instead of overflowing.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(999)),
+                    child: Text(
+                      pill,
+                      style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w600, letterSpacing: 0.8),
+                    ),
+                  ),
                 ),
               ),
-              const Spacer(),
               Icon(Icons.rocket_launch_rounded, color: AppColors.onLime, size: 26),
             ],
           ),

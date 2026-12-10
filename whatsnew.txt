@@ -2,3 +2,5 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
+- Improved: you can keep using the app while an update downloads
+- Fixed: the update screen now scrolls on small screens and in landscape
