@@ -124,7 +124,8 @@ class UpdateRepository {
     final client = _newClient();
     try {
       final req = await client.getUrl(Uri.parse(asset.url));
-      final res = await req.close();
+      // A server that never answers must fail too, not only a transfer that stalls.
+      final res = await req.close().timeout(_requestLimit);
       if (res.statusCode != 200) throw HttpException('Download failed (${res.statusCode})');
       final total = res.contentLength > 0 ? res.contentLength : asset.size;
       final sink = file.openWrite();
@@ -152,7 +153,7 @@ class UpdateRepository {
     final client = _newClient();
     try {
       final req = await client.getUrl(Uri.parse(sums.url));
-      final res = await req.close();
+      final res = await req.close().timeout(_requestLimit);
       if (res.statusCode != 200) {
         await res.drain<void>();
         return null;

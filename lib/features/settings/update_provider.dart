@@ -89,8 +89,8 @@ class UpdateNotifier extends Notifier<UpdateState> {
     return check(silent: true);
   }
 
-  /// Hides the gate for this release. The download itself keeps working in
-  /// Settings, and a newer release will show the gate again.
+  /// Hides the gate for this release. A running download carries on, Settings
+  /// brings the gate back, and a newer release shows it again.
   Future<void> dismiss() async {
     final tag = state.release?.tag;
     if (tag != null) await ref.read(sharedPrefsProvider).setString(_skippedTagKey, tag);
@@ -100,7 +100,14 @@ class UpdateNotifier extends Notifier<UpdateState> {
   /// [silent] = automatic check. A manual check (the chip in Settings) always shows
   /// the result, and brings the update screen back if the user had tapped "Later".
   Future<void> check({bool silent = false}) async {
-    if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) return;
+    if (state.status == UpdateStatus.downloading || state.status == UpdateStatus.ready) {
+      // Nothing to look up. A tap in Settings brings back the screen hidden with "Later".
+      if (!silent) {
+        state = state.copyWith(dismissed: false);
+        await ref.read(sharedPrefsProvider).remove(_skippedTagKey);
+      }
+      return;
+    }
     final running = _checkInFlight;
     if (running != null) {
       await running;
@@ -147,6 +154,16 @@ class UpdateNotifier extends Notifier<UpdateState> {
     }
   }
 
+  /// The next state of an update that is under way. "Later" stays in force.
+  UpdateState _step(UpdateStatus status, ReleaseInfo release, {double progress = 0, String? message}) =>
+      UpdateState(
+        status: status,
+        release: release,
+        progress: progress,
+        message: message,
+        dismissed: state.dismissed,
+      );
+
   Future<void> startUpdate() async {
     final release = state.release;
     if (release == null || state.status == UpdateStatus.downloading || _startingUpdate) return;
@@ -157,11 +174,11 @@ class UpdateNotifier extends Notifier<UpdateState> {
       final abis = await _engine.supportedAbis();
       final asset = UpdateRepository.pickApk(release.assets, abis);
       if (asset == null) {
-        state = UpdateState(status: UpdateStatus.error, release: release, message: 'No APK found in this release');
+        state = _step(UpdateStatus.error, release, message: 'No APK found in this release');
         return;
       }
 
-      state = UpdateState(status: UpdateStatus.downloading, release: release);
+      state = _step(UpdateStatus.downloading, release);
       final dir = await _engine.cacheDir();
       final file = await _repo.download(asset, '$dir/update', (p) {
         if (p - state.progress >= 0.01 || p >= 1) state = state.copyWith(progress: p);
@@ -172,9 +189,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
       final ok = await _repo.verify(file, release, asset.name);
       if (ok != true) {
         await file.delete();
-        state = UpdateState(
-          status: UpdateStatus.error,
-          release: release,
+        state = _step(
+          UpdateStatus.error,
+          release,
           message: ok == false
               ? 'Checksum did not match. Update canceled for your safety.'
               : 'Could not verify this update. Update canceled for your safety.',
@@ -183,10 +200,11 @@ class UpdateNotifier extends Notifier<UpdateState> {
       }
 
       _apkPath = file.path;
-      state = UpdateState(status: UpdateStatus.ready, release: release, progress: 1);
-      await install();
+      state = _step(UpdateStatus.ready, release, progress: 1);
+      // After "Later" the installer must not pop up over whatever the user is doing now.
+      if (!state.dismissed) await install();
     } catch (_) {
-      state = UpdateState(status: UpdateStatus.error, release: release, message: 'Update failed. Check your connection.');
+      state = _step(UpdateStatus.error, release, message: 'Update failed. Check your connection.');
     } finally {
       _startingUpdate = false;
     }

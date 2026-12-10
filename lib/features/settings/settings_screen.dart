@@ -592,6 +592,8 @@ class _StatusChip extends StatelessWidget {
       UpdateStatus.checking => 'Checking…',
       UpdateStatus.upToDate => 'Up to date',
       UpdateStatus.error => 'Retry',
+      UpdateStatus.downloading => 'Downloading…',
+      UpdateStatus.ready => 'Install update',
       _ => 'Check update',
     };
     final good = status == UpdateStatus.upToDate;
@@ -599,7 +601,12 @@ class _StatusChip extends StatelessWidget {
     return NxRowSemantics(
       button: true,
       enabled: !checking, // a disabled button while the check runs
-      label: checking ? 'Checking for app update' : 'Check for app update',
+      label: switch (status) {
+        UpdateStatus.checking => 'Checking for app update',
+        UpdateStatus.downloading => 'Downloading app update',
+        UpdateStatus.ready => 'Install app update',
+        _ => 'Check for app update',
+      },
       excludeSemantics: false,
       child: InkWell(
         onTap: checking ? null : onTap,
