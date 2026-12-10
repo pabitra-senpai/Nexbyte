@@ -37,6 +37,9 @@ add a JUnit test in `android_overlay/app/src/test/kotlin/`. Run it with
 
 ## Rules
 
+- `main` is protected: open a pull request instead of pushing to it directly. The required
+  `check` and `build-debug` jobs from [CI](.github/workflows/ci.yml) must be green before merging.
+  The owner can bypass the rule, but a bypass means the checks never gate the change — avoid it.
 - `flutter analyze` and `flutter test` must pass.
 - Keep a change small and focused; do not reformat files you are not changing.
 - Add or update a test for the behaviour you change.
