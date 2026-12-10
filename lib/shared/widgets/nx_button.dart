@@ -8,11 +8,14 @@ import '../../core/motion.dart';
 /// Primary lime button (at least 52px high, fully rounded pill). Pass `onPressed: null` to disable (shown as a faint lime outline button).
 /// Shrinks slightly while pressed and gives a light haptic tap.
 class NxButton extends StatefulWidget {
-  const NxButton({super.key, required this.label, required this.onPressed, this.expand = true});
+  const NxButton({super.key, required this.label, required this.onPressed, this.expand = true, this.palette});
 
   final String label;
   final VoidCallback? onPressed;
   final bool expand;
+
+  /// Colors to use instead of the active theme's, for a surface that is dark in both themes.
+  final AppPalette? palette;
 
   @override
   State<NxButton> createState() => _NxButtonState();
@@ -28,6 +31,7 @@ class _NxButtonState extends State<NxButton> {
   @override
   Widget build(BuildContext context) {
     final onPressed = widget.onPressed;
+    final colors = widget.palette ?? AppColors.palette;
     return Listener(
       onPointerDown: (_) => _set(true),
       onPointerUp: (_) => _set(false),
@@ -47,13 +51,13 @@ class _NxButtonState extends State<NxButton> {
                     onPressed();
                   },
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.lime,
-              foregroundColor: AppColors.onLime,
+              backgroundColor: colors.lime,
+              foregroundColor: colors.onLime,
               // A disabled button must still read as a button: a faint lime tint with a thin border
               // (the plain card color made it disappear into the card it sits on).
-              disabledBackgroundColor: AppColors.limeSoft,
-              disabledForegroundColor: AppColors.lime.withAlpha(0x99),
-              side: onPressed == null ? BorderSide(color: AppColors.limeBorder) : null,
+              disabledBackgroundColor: colors.limeSoft,
+              disabledForegroundColor: colors.lime.withAlpha(0x99),
+              side: onPressed == null ? BorderSide(color: colors.limeBorder) : null,
               minimumSize: const Size(0, 52),
               textStyle: AppText.button,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
