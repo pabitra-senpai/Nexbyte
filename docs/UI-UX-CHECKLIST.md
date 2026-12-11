@@ -46,16 +46,16 @@
   - **Acceptance:** A `success` token exists for light/dark; icon-on-green is ≥3:1; or green is removed in favor of the accent. — pending
 - [x] ✅ **M-03** `[P1]` Library selection bar overflows at 320dp with large text
   - **Files:** `lib/features/library/library_screen.dart:388-433`
-  - **Acceptance:** No overflow at 320dp + 2× text; actions wrap or shrink. — ✅ fixed (2026-12-11; CI not run yet; device check pending)
+  - **Acceptance:** No overflow at 320dp + 2× text; actions wrap or shrink. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
 - [x] ✅ **M-04** `[P1]` Speed card overflows at large text
   - **Files:** `lib/features/downloads/downloads_screen.dart:419-453`
-  - **Acceptance:** The 44px number + ETA do not break at 2× scale; the ETA label/value constrain or wrap. — ✅ fixed (2026-12-11; CI not run yet; device check pending)
+  - **Acceptance:** The 44px number + ETA do not break at 2× scale; the ETA label/value constrain or wrap. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
 - [x] ✅ **M-05** `[P1]` Home chip strip is fixed at 44 high and clips large text
   - **Files:** `lib/features/home/home_screen.dart:605-606`
-  - **Acceptance:** The chip strip grows with text scale or is deliberately clamped. — ✅ fixed (2026-12-11; CI not run yet; device check pending)
+  - **Acceptance:** The chip strip grows with text scale or is deliberately clamped. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
 - [x] ✅ **M-06** `[P1]` More sites `itemExtent: 52` clips large text
   - **Files:** `lib/features/home/more_sites_sheet.dart:208`
-  - **Acceptance:** Row height is intrinsic/text-aware; no clipping at 2× scale. — ✅ fixed (2026-12-11; CI not run yet; device check pending)
+  - **Acceptance:** Row height is intrinsic/text-aware; no clipping at 2× scale. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
 - [ ] ⬜ **M-07** `[P1]` 36–40px touch targets
   - **Files:** `lib/features/home/home_screen.dart:504, 511-514, 525-529`; `lib/features/downloads/downloads_screen.dart:479, 494, 860`
   - **Acceptance:** Every interactive target is ≥44×44 (48dp recommended on Android). — pending
@@ -82,7 +82,7 @@
   - **Acceptance:** Row-level `select`/`Consumer`; a tick rebuilds only the affected row. — pending
 - [x] ✅ **M-15** `[P1]` Settings header crowds at large text
   - **Files:** `lib/features/settings/settings_screen.dart:296-315`
-  - **Acceptance:** No overflow at 2× scale between the title and status chip. — ✅ fixed (2026-12-11; CI not run yet; device check pending)
+  - **Acceptance:** No overflow at 2× scale between the title and status chip. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
 - [ ] ⬜ **M-16** `[P1]` Downloads empty CTA “Paste a link” does not paste or focus
   - **Files:** `lib/features/downloads/downloads_screen.dart:57-63`
   - **Acceptance:** The CTA navigates Home and pastes/focuses, or the label becomes “Go to Home”. — pending
@@ -187,7 +187,7 @@
 |---|---|---|---|
 | 2026-12-10 | c424464 | H-01, H-03, H-04, H-05 | CI passed (v1.1.216); device check pending. H-05 was a safety change: labels are unique today. |
 | 2026-12-10 | dcae372 | H-02 | CI passed (v1.1.217); device check pending. |
-| 2026-12-11 | — | M-03, M-04, M-05, M-06, M-15 | Large-text layouts; CI not run yet. |
+| 2026-12-11 | 995c7bc | M-03, M-04, M-05, M-06, M-15 | CI passed (v1.1.218); device check pending. |
 
 ---
 

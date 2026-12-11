@@ -9,6 +9,12 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.218](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.218) - 2026-12-11
+
+- With large text, the Library selection bar, the download speed card, the site chips, the More sites list and the Settings header no longer overflow or get cut off.
+
+---
+
 ## [1.1.217](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.217) - 2026-12-10
 
 - Improved: you can keep using the app while an update downloads
