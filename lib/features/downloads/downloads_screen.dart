@@ -408,51 +408,63 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+          // Side by side while they fit; with large text the ETA moves under the speed.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('SPEED', style: label),
                     const SizedBox(height: 4),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        NxAnimatedNumber(
-                          key: ValueKey(speedUnit),
-                          text: speedNumber,
-                          style: AppText.title.copyWith(
-                            fontSize: 44,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: -2,
-                            height: 1,
-                            fontFeatures: _tabular,
+                    // Shrinks instead of breaking when the big number is wider than the card.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          NxAnimatedNumber(
+                            key: ValueKey(speedUnit),
+                            text: speedNumber,
+                            style: AppText.title.copyWith(
+                              fontSize: 44,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: -2,
+                              height: 1,
+                              fontFeatures: _tabular,
+                            ),
                           ),
-                        ),
-                        if (speedUnit.isNotEmpty) ...[
-                          const SizedBox(width: 4),
-                          Text(speedUnit, style: AppText.meta.copyWith(fontSize: 15)),
+                          if (speedUnit.isNotEmpty) ...[
+                            const SizedBox(width: 4),
+                            Text(speedUnit, style: AppText.meta.copyWith(fontSize: 15)),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('SLOWEST ETA', style: label),
-                  const SizedBox(height: 6),
-                  Text(
-                    eta > 0 ? _shortEta(eta) : '—',
-                    style: AppText.bodyStrong.copyWith(fontSize: 20, fontFeatures: _tabular),
-                  ),
-                ],
-              ),
-            ],
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('SLOWEST ETA', style: label),
+                    const SizedBox(height: 6),
+                    Text(
+                      eta > 0 ? _shortEta(eta) : '—',
+                      style: AppText.bodyStrong.copyWith(fontSize: 20, fontFeatures: _tabular),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           SizedBox(

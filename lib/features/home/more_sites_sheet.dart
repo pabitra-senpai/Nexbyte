@@ -205,7 +205,8 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                         : ListView.builder(
                             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: EdgeInsets.only(bottom: 18 + media.padding.bottom),
-                            itemExtent: 52,
+                            // Every row has the same height, measured from one row so it follows the text size.
+                            prototypeItem: const _SiteRow(name: 'A'),
                             itemCount: results.length,
                             itemBuilder: (context, i) => _SiteRow(name: results[i]),
                           ),
@@ -234,6 +235,8 @@ class _SiteRow extends StatelessWidget {
       label: '$name, supported site',
       excludeSemantics: true,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
         child: Row(
           children: [
