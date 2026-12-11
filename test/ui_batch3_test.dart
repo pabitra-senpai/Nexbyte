@@ -95,7 +95,9 @@ Future<void> _pump(WidgetTester tester, Widget home, {required Size size, requir
 void main() {
   for (final scale in const [1.0, 2.0]) {
     testWidgets('M-03: the selection bar fits a 320 wide screen at ${scale}x text', (tester) async {
-      await _pump(tester, const LibraryScreen(), size: const Size(320, 700), scale: scale);
+      // Tall on purpose: with large text the header pushes the rows far down, and the list
+      // only builds the rows that are near the screen. The width is what this test is about.
+      await _pump(tester, const LibraryScreen(), size: const Size(320, 1600), scale: scale);
       await tester.longPress(find.text('Clip 2'));
       await tester.pump(const Duration(seconds: 1));
 
