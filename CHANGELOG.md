@@ -9,6 +9,14 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.219](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.219) - 2026-12-11
+
+- Small buttons on Home and Downloads are easier to tap.
+- "Remove animations" on your phone now also stops the app's remaining animations.
+- The button on an empty Downloads screen now says "Go to Home".
+
+---
+
 ## [1.1.218](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.218) - 2026-12-11
 
 - With large text, the Library selection bar, the download speed card, the site chips, the More sites list and the Settings header no longer overflow or get cut off.
