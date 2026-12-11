@@ -117,7 +117,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
       child: Padding(
         padding: EdgeInsets.only(bottom: inset),
         child: AnimatedContainer(
-          duration: _dragging ? Duration.zero : const Duration(milliseconds: 180),
+          duration: _dragging ? Duration.zero : nxMotion(context, 180),
           curve: Curves.easeOut,
           transform: Matrix4.translationValues(0, _drag, 0),
           child: SizedBox(

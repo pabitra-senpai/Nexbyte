@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../features/settings/update_provider.dart';
@@ -61,7 +62,7 @@ class UpdateGate extends StatelessWidget {
         // Fades in together with the card (it used to pop in instantly).
         TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 320),
+          duration: nxMotion(context, 320),
           curve: Curves.easeOutCubic,
           builder: (context, v, child) => Opacity(opacity: v, child: child),
           child: ModalBarrier(dismissible: false, color: AppColors.scrim),
@@ -75,7 +76,7 @@ class UpdateGate extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 400),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween<double>(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 320),
+                  duration: nxMotion(context, 320),
                   curve: Curves.easeOutCubic,
                   builder: (context, v, child) => Opacity(
                     opacity: v,

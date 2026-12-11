@@ -54,7 +54,7 @@ class DownloadsScreen extends ConsumerWidget {
               icon: Icons.arrow_circle_down_outlined,
               title: 'No downloads yet',
               subtitle: 'Paste a link on Home to start.',
-              actionLabel: 'Paste a link',
+              actionLabel: 'Go to Home',
               onAction: () => context.go('/'),
               aboveHeight: 55,
             ),
@@ -488,7 +488,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.lime,
                     foregroundColor: AppColors.onLime,
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(0, 44),
                     shape: buttonShape,
                     textStyle: AppText.button.copyWith(fontSize: 13),
                   ),
@@ -503,7 +503,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.error,
                     side: BorderSide(color: AppColors.border, width: 0.5),
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(0, 44),
                     shape: buttonShape,
                     textStyle: AppText.button.copyWith(fontSize: 13),
                   ),
@@ -726,15 +726,30 @@ class _Section extends StatelessWidget {
           NxAppear(
             key: ValueKey(tasks[i].id),
             index: i,
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
+            // No size animation at all with "Remove animations".
+            child: _SizeSettle(
               // Own layer: a progress update repaints this row, not the whole list.
               child: RepaintBoundary(child: _SwipeToRemove(task: tasks[i], child: _TaskRow(task: tasks[i]))),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _SizeSettle extends StatelessWidget {
+  const _SizeSettle({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: child,
     );
   }
 }
@@ -869,7 +884,7 @@ class _TaskRow extends ConsumerWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.lime,
                 foregroundColor: AppColors.onLime,
-                minimumSize: const Size(0, 40),
+                minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: const StadiumBorder(),
                 textStyle: AppText.button.copyWith(fontSize: 13),

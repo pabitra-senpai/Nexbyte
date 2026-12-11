@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/app_config.dart';
 import '../../core/messenger.dart';
+import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/media_models.dart';
@@ -296,7 +297,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                               if (hasText)
                                 IconButton(
                                   tooltip: 'Clear',
-                                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                                   onPressed: _clear,
                                   icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
                                 ),
@@ -363,7 +364,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           right: 12,
           bottom: inset.bottom + 12,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: nxMotion(context, 220),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeIn,
             transitionBuilder: (child, animation) => FadeTransition(
@@ -501,7 +502,7 @@ class _ClipboardPopup extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.lime,
                     foregroundColor: AppColors.onLime,
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     shape: const StadiumBorder(),
                     textStyle: AppText.button.copyWith(fontSize: 13),
@@ -510,7 +511,7 @@ class _ClipboardPopup extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Dismiss',
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   onPressed: onDismiss,
                   icon: Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
                 ),
@@ -524,7 +525,7 @@ class _ClipboardPopup extends StatelessWidget {
                   onPressed: onNever,
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.muted,
-                    minimumSize: const Size(0, 36),
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     textStyle: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
