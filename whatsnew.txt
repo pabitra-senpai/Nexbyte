@@ -2,3 +2,4 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
+- With large text, the Library selection bar, the download speed card, the site chips, the More sites list and the Settings header no longer overflow or get cut off.

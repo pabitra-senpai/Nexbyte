@@ -602,19 +602,17 @@ class _SupportedChips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: 44,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
-            child: Row(
-              children: [
-                for (var i = 0; i < handlers.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  _SiteChip(handler: handlers[i]),
-                ],
+        // No fixed height: the row grows with the text size.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
+          child: Row(
+            children: [
+              for (var i = 0; i < handlers.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                _SiteChip(handler: handlers[i]),
               ],
-            ),
+            ],
           ),
         ),
         Padding(

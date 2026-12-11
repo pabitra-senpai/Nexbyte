@@ -292,27 +292,39 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         NxCard(
           padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(24)),
-                child: const Center(child: NxBrandMark(size: 28)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(AppConfig.appName, style: AppText.bodyStrong),
-                    const SizedBox(height: 2),
-                    Text('Version $version', style: AppText.metaSmall),
-                  ],
-                ),
-              ),
-              _StatusChip(status: update.status, onTap: () => _checkUpdate(ref)),
-            ],
+          child: Builder(
+            builder: (context) {
+              final chip = _StatusChip(status: update.status, onTap: () => _checkUpdate(ref));
+              // With large text the chip gets its own line, so the name keeps the full width.
+              final chipBelow = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.2;
+              final head = Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(24)),
+                    child: const Center(child: NxBrandMark(size: 28)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AppConfig.appName, style: AppText.bodyStrong),
+                        const SizedBox(height: 2),
+                        Text('Version $version', style: AppText.metaSmall),
+                      ],
+                    ),
+                  ),
+                  if (!chipBelow) chip,
+                ],
+              );
+              if (!chipBelow) return head;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [head, const SizedBox(height: 8), chip],
+              );
+            },
           ),
         ),
         const _SectionLabel('DOWNLOADS'),

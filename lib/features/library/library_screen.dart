@@ -319,8 +319,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
                   ),
                 ),
               ),
-            // Room so the selection bar never covers the last file.
-            if (selecting) const SizedBox(height: 76),
+            // Room under the last row for the floating selection bar (taller when it is stacked).
+            if (selecting)
+              SizedBox(
+                height: _SelectionBar.stacks(context) ? 76 + 48 * _textScale(context) : 76,
+              ),
           ],
         ),
         if (selecting)
@@ -351,6 +354,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
 }
 
 /// Bar shown at the bottom while files are selected.
+double _textScale(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) / 14;
+
 class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
     required this.shownSelected,
@@ -374,8 +379,49 @@ class _SelectionBar extends StatelessWidget {
   final VoidCallback onShare;
   final VoidCallback onDelete;
 
+  /// With large text or on a very narrow screen the count and the buttons do not fit in one row,
+  /// so the bar puts the buttons under the count.
+  static bool stacks(BuildContext context) =>
+      _textScale(context) > 1.15 || MediaQuery.sizeOf(context).width < 340;
+
   @override
   Widget build(BuildContext context) {
+    final close = IconButton(
+      tooltip: 'Cancel selection',
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+      icon: Icon(Icons.close_rounded, color: AppColors.muted),
+      onPressed: onClose,
+    );
+    final count = Text(
+      '$shownSelected of $shownTotal selected${hiddenSelected > 0 ? ' · +$hiddenSelected hidden' : ''}',
+      style: AppText.bodyStrong.copyWith(fontSize: 14),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    final toggle = TextButton(
+      onPressed: onToggleAll,
+      style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
+      // "Shown" = the files the list shows now (a search or filter may hide others).
+      child: Semantics(
+        label: allSelected ? 'Deselect all shown files' : 'Select all shown files',
+        excludeSemantics: true,
+        child: Text(allSelected ? 'None shown' : 'All shown'),
+      ),
+    );
+    final actions = [
+      IconButton(
+        tooltip: 'Share selected',
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+        icon: Icon(Icons.share_outlined, color: AppColors.text),
+        onPressed: onShare,
+      ),
+      IconButton(
+        tooltip: 'Delete selected',
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+        icon: Icon(Icons.delete_outline_rounded, color: AppColors.error),
+        onPressed: onDelete,
+      ),
+    ];
     // Floats over the list: frosted, lifted by a soft shadow, and it rises into place.
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -386,50 +432,24 @@ class _SelectionBar extends StatelessWidget {
         child: Transform.translate(offset: Offset(0, (1 - t) * 14), child: child),
       ),
       child: NxGlass(
-      radius: 28,
-      blur: 14,
-      lifted: true,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Cancel selection',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-            icon: Icon(Icons.close_rounded, color: AppColors.muted),
-            onPressed: onClose,
-          ),
-          Expanded(
-            child: Text(
-              '$shownSelected of $shownTotal selected${hiddenSelected > 0 ? ' · +$hiddenSelected hidden' : ''}',
-              style: AppText.bodyStrong.copyWith(fontSize: 14),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          TextButton(
-            onPressed: onToggleAll,
-            style: TextButton.styleFrom(foregroundColor: AppColors.lime, minimumSize: const Size(44, 44)),
-            // "Shown" = the files the list shows now (a search or filter may hide others).
-            child: Semantics(
-              label: allSelected ? 'Deselect all shown files' : 'Select all shown files',
-              excludeSemantics: true,
-              child: Text(allSelected ? 'None shown' : 'All shown'),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Share selected',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-            icon: Icon(Icons.share_outlined, color: AppColors.text),
-            onPressed: onShare,
-          ),
-          IconButton(
-            tooltip: 'Delete selected',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-            icon: Icon(Icons.delete_outline_rounded, color: AppColors.error),
-            onPressed: onDelete,
-          ),
-        ],
-      ),
+        radius: 28,
+        blur: 14,
+        lifted: true,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: stacks(context)
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(children: [close, Expanded(child: count), const SizedBox(width: 12)]),
+                  Row(
+                    children: [
+                      Expanded(child: Align(alignment: Alignment.centerLeft, child: toggle)),
+                      ...actions,
+                    ],
+                  ),
+                ],
+              )
+            : Row(children: [close, Expanded(child: count), toggle, ...actions]),
       ),
     );
   }
