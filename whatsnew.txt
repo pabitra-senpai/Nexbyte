@@ -2,6 +2,3 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
-- Small buttons on Home and Downloads are easier to tap.
-- "Remove animations" on your phone now also stops the app's remaining animations.
-- The button on an empty Downloads screen now says "Go to Home".
