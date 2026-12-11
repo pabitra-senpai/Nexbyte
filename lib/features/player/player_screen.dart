@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/messenger.dart';
+import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
@@ -300,7 +301,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                 ignoring: !showControls,
                 child: AnimatedOpacity(
                   opacity: showControls ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
+                  duration: nxMotion(context, 200),
                   child: Column(
                     children: [
                       _topBar(args),

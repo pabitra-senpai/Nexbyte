@@ -67,7 +67,7 @@ class FormatScreen extends ConsumerWidget {
             Expanded(
               // Cross-fade between loading / result / error instead of a hard cut.
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
+                duration: nxMotion(context, 300),
                 switchInCurve: Curves.easeOut,
                 switchOutCurve: Curves.easeIn,
                 child: async.when(

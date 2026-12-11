@@ -9,6 +9,7 @@ import '../../core/app_config.dart';
 import '../../core/app_log.dart';
 import '../../core/backup.dart';
 import '../../core/messenger.dart';
+import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/file_names.dart';
@@ -628,7 +629,7 @@ class _StatusChip extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: nxMotion(context, 200),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 color: good ? AppColors.limeSoft : AppColors.bg,
