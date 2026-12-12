@@ -2,3 +2,4 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
+- Picking several items (files in Library, playlist videos, languages) now uses one check mark style everywhere.
