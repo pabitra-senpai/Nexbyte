@@ -61,7 +61,7 @@
   - **Acceptance:** Every interactive target is ≥44×44 (48dp recommended on Android). — ✅ fixed (2026-12-11; CI passed in v1.1.219; device check pending)
 - [x] ✅ **M-08** `[P1]` Format / Welcome / Player do not use `NxContentFrame`
   - **Files:** `lib/shared/widgets/app_shell.dart:58`; `lib/features/about/doc_screen.dart:36`
-  - **Acceptance:** All three screens are capped at 680dp on tablets/landscape; player bars are not excessively wide. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** All three screens are capped at 680dp on tablets/landscape; player bars are not excessively wide. — ✅ fixed (2026-12-12; CI passed in v1.1.220; device check pending)
 - [x] ✅ **M-09** `[P1]` Reduce-motion is bypassed in ~11 places
   - **Files:** `lib/features/downloads/downloads_screen.dart:718`; `lib/features/format/format_screen.dart:70`; `lib/features/home/home_screen.dart:34/366`; `lib/features/library/library_screen.dart:382`; `lib/features/player/player_screen.dart:300`; `lib/features/settings/settings_screen.dart:612`; `lib/shared/widgets/update_gate.dart:56/69`; `lib/features/home/more_sites_sheet.dart:118`
   - **Acceptance:** Every duration goes through `nxMotion` / a `disableAnimations` check. — ✅ fixed (2026-12-11; CI passed in v1.1.219; device check pending)
@@ -79,7 +79,7 @@
   - **Acceptance:** Both navs use the same material, label policy, and size; unselected tabs also show labels. — pending
 - [x] ✅ **M-14** `[P1]` Downloads rebuilds every row on each progress tick
   - **Files:** `lib/features/downloads/downloads_screen.dart:29, 713-724`
-  - **Acceptance:** Row-level `select`/`Consumer`; a tick rebuilds only the affected row. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** Row-level `select`/`Consumer`; a tick rebuilds only the affected row. — ✅ fixed (2026-12-12; CI passed in v1.1.220; device check pending)
 - [x] ✅ **M-15** `[P1]` Settings header crowds at large text
   - **Files:** `lib/features/settings/settings_screen.dart:296-315`
   - **Acceptance:** No overflow at 2× scale between the title and status chip. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
@@ -189,7 +189,7 @@
 | 2026-12-10 | dcae372 | H-02 | CI passed (v1.1.217); device check pending. |
 | 2026-12-11 | 995c7bc | M-03, M-04, M-05, M-06, M-15 | CI passed (v1.1.218); device check pending. |
 | 2026-12-11 | e011f6c | M-07, M-09, M-16 | CI passed (v1.1.219); device check pending. |
-| 2026-12-12 | — | M-08, M-14 | Width cap on Format/Welcome/Player; per-row Downloads updates; CI not run yet. |
+| 2026-12-12 | 68c42fb | M-08, M-14 | CI passed (v1.1.220); device check pending. |
 
 ---
 

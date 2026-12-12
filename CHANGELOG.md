@@ -9,6 +9,13 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.220](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.220) - 2026-12-12
+
+- Format, Welcome and the video player controls keep a comfortable width on tablets and in landscape.
+- The Downloads list updates smoothly while files are downloading.
+
+---
+
 ## [1.1.219](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.219) - 2026-12-11
 
 - Small buttons on Home and Downloads are easier to tap.
