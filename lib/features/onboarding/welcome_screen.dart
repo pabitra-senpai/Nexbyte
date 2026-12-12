@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../shared/widgets/widgets.dart';
@@ -57,7 +58,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
             opacity: 1 - _curve.value,
             child: Transform.translate(offset: Offset(0, -14 * _curve.value), child: child),
           ),
-          child: Padding(
+          child: NxContentFrame(
+            child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,6 +97,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                 const SizedBox(height: 12),
                 NxButton(label: 'I understand', onPressed: _accept),
               ],
+            ),
             ),
           ),
         ),

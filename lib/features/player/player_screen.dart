@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/layout.dart';
 import '../../core/messenger.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -302,12 +303,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                 child: AnimatedOpacity(
                   opacity: showControls ? 1 : 0,
                   duration: nxMotion(context, 200),
-                  child: Column(
-                    children: [
-                      _topBar(args),
-                      const Spacer(),
-                      if (ready) _bottomBar(c),
-                    ],
+                  // The bars keep a readable width on tablets and in landscape; the picture stays full size.
+                  child: NxContentFrame(
+                    child: Column(
+                      children: [
+                        _topBar(args),
+                        const Spacer(),
+                        if (ready) _bottomBar(c),
+                      ],
+                    ),
                   ),
                 ),
               ),
