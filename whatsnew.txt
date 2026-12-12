@@ -2,3 +2,5 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
+- Format, Welcome and the video player controls keep a comfortable width on tablets and in landscape.
+- The Downloads list updates smoothly while files are downloading.

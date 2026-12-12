@@ -26,7 +26,10 @@ class DownloadsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tasks = ref.watch(downloadsProvider);
+    // Only the list's shape (which downloads, in which state) rebuilds this screen. A progress tick
+    // is picked up by the speed card, the playlist cards and the one row it belongs to.
+    ref.watch(downloadsProvider.select((list) => [for (final t in list) '${t.id}:${t.status.index}'].join(',')));
+    final tasks = ref.read(downloadsProvider);
     final active = [
       for (final t in tasks)
         if (t.status == DownloadStatus.downloading ||
@@ -61,14 +64,14 @@ class DownloadsScreen extends ConsumerWidget {
           if (active.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: _SpeedCard(tasks: active),
+              child: const _SpeedCard(),
             ),
           if (batches.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 18, 0, 10),
               child: Text('PLAYLISTS · ${batches.length}', style: AppText.sectionLabel),
             ),
-            for (final b in batches) _BatchCard(batch: b),
+            for (final b in batches) _BatchCard(batchId: b.id),
           ],
           _Section(label: 'IN PROGRESS', tasks: active),
           _Section(
@@ -344,9 +347,7 @@ String _shortEta(int seconds) {
 /// The big card on top: the speed of everything that is downloading now, a small graph of the
 /// recent speed, the time left, and pause / cancel for all of it.
 class _SpeedCard extends ConsumerStatefulWidget {
-  const _SpeedCard({required this.tasks});
-
-  final List<DownloadTask> tasks;
+  const _SpeedCard();
 
   @override
   ConsumerState<_SpeedCard> createState() => _SpeedCardState();
@@ -359,20 +360,8 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
   final _samples = <double>[];
   double _last = -1;
 
-  @override
-  void initState() {
-    super.initState();
-    _record();
-  }
-
-  @override
-  void didUpdateWidget(_SpeedCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _record();
-  }
-
-  void _record() {
-    final v = _totalSpeed(widget.tasks);
+  void _record(List<DownloadTask> tasks) {
+    final v = _totalSpeed(tasks);
     if (v == _last) return;
     _last = v;
     _samples.add(v);
@@ -381,7 +370,14 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
 
   @override
   Widget build(BuildContext context) {
-    final tasks = widget.tasks;
+    final tasks = [
+      for (final t in ref.watch(downloadsProvider))
+        if (t.status == DownloadStatus.downloading ||
+            t.status == DownloadStatus.paused ||
+            t.status == DownloadStatus.queued)
+          t,
+    ];
+    _record(tasks);
     final notifier = ref.read(downloadsProvider.notifier);
     final downloading = tasks.where((t) => t.status == DownloadStatus.downloading).length;
     final queued = tasks.where((t) => t.status == DownloadStatus.queued).length;
@@ -573,13 +569,15 @@ class _SparkPainter extends CustomPainter {
 // ---------------------------------------------------------------- playlists
 
 class _BatchCard extends ConsumerWidget {
-  const _BatchCard({required this.batch});
+  const _BatchCard({required this.batchId});
 
-  final BatchSummary batch;
+  final String batchId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final b = batch;
+    final found = BatchSummary.from(ref.watch(downloadsProvider)).where((x) => x.id == batchId);
+    if (found.isEmpty) return const SizedBox.shrink();
+    final b = found.first;
     final notifier = ref.read(downloadsProvider.notifier);
     final pct = ((b.isFinished ? 1.0 : b.progress) * 100).round();
     final stat = AppText.metaSmall;
@@ -729,7 +727,7 @@ class _Section extends StatelessWidget {
             // No size animation at all with "Remove animations".
             child: _SizeSettle(
               // Own layer: a progress update repaints this row, not the whole list.
-              child: RepaintBoundary(child: _SwipeToRemove(task: tasks[i], child: _TaskRow(task: tasks[i]))),
+              child: RepaintBoundary(child: _TaskRow(taskId: tasks[i].id)),
             ),
           ),
       ],
@@ -754,8 +752,22 @@ class _SizeSettle extends StatelessWidget {
   }
 }
 
+/// One row of the list. It follows its own download, so a progress tick rebuilds this row only.
 class _TaskRow extends ConsumerWidget {
-  const _TaskRow({required this.task});
+  const _TaskRow({required this.taskId});
+
+  final String taskId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final task = ref.watch(downloadsProvider.select((list) => list.where((t) => t.id == taskId).firstOrNull));
+    if (task == null) return const SizedBox.shrink();
+    return _SwipeToRemove(task: task, child: _TaskRowBody(task: task));
+  }
+}
+
+class _TaskRowBody extends ConsumerWidget {
+  const _TaskRowBody({required this.task});
 
   final DownloadTask task;
 

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/motion.dart';
+import '../../core/layout.dart';
 import '../../core/messenger.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/languages.dart';
@@ -48,7 +49,9 @@ class FormatScreen extends ConsumerWidget {
       // The keyboard from the Home screen may still be closing: do not squeeze this page.
       resizeToAvoidBottomInset: false,
       body: SafeArea(
-        child: Column(
+        // Held to a readable width on tablets and in landscape.
+        child: NxContentFrame(
+          child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 8, 24, 0),
@@ -104,6 +107,7 @@ class FormatScreen extends ConsumerWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
