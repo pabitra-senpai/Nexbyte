@@ -62,9 +62,9 @@ class DownloadsScreen extends ConsumerWidget {
               aboveHeight: 55,
             ),
           if (active.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: const _SpeedCard(),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: _SpeedCard(),
             ),
           if (batches.isNotEmpty) ...[
             Padding(
