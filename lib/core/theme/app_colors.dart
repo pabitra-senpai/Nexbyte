@@ -15,6 +15,8 @@ class AppPalette {
     required this.muted,
     required this.radioOff,
     required this.error,
+    required this.success,
+    required this.onSuccess,
     required this.limeSoft,
     required this.limeBorder,
     required this.limeTrack,
@@ -38,6 +40,10 @@ class AppPalette {
   /// The accent: buttons, selected states, links. White on dark, black on light.
   final Color lime;
   final Color onLime, text, muted, radioOff, error;
+
+  /// "On" / "done" green (switch track, finished badge, active dot) and the mark drawn on it.
+  /// Light and dark each keep the mark at 4.5:1 or better against the green.
+  final Color success, onSuccess;
 
   /// Faint / medium tints of [lime] and a switch track.
   final Color limeSoft, limeBorder, limeTrack;
@@ -73,6 +79,8 @@ class AppPalette {
     muted: Color(0xFF9A9AA0),
     radioOff: Color(0xFF48484A),
     error: Color(0xFFFF6B6B),
+    success: Color(0xFF34C759),
+    onSuccess: Color(0xFF000000),
     limeSoft: Color(0x1FFFFFFF),
     limeBorder: Color(0x33FFFFFF),
     limeTrack: Color(0x4DFFFFFF),
@@ -102,6 +110,8 @@ class AppPalette {
     muted: Color(0xFF6B6B70),
     radioOff: Color(0xFFC7C7CC),
     error: Color(0xFFC9271B),
+    success: Color(0xFF1B7F37),
+    onSuccess: Color(0xFFFFFFFF),
     limeSoft: Color(0x1F000000),
     limeBorder: Color(0x33000000),
     limeTrack: Color(0x4D000000),
@@ -140,6 +150,8 @@ abstract final class AppColors {
   static Color get muted => _p.muted;
   static Color get radioOff => _p.radioOff;
   static Color get error => _p.error;
+  static Color get success => _p.success;
+  static Color get onSuccess => _p.onSuccess;
   static Color get limeSoft => _p.limeSoft;
   static Color get limeBorder => _p.limeBorder;
   static Color get limeTrack => _p.limeTrack;

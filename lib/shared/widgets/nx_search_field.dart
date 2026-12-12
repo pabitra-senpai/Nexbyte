@@ -74,7 +74,7 @@ class _NxSearchFieldState extends State<NxSearchField> {
       constraints: BoxConstraints(minHeight: widget.minHeight),
       padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.field,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppColors.border, width: 0.5),
       ),
