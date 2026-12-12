@@ -2,4 +2,3 @@
 # Write them BEFORE pushing code — see docs/RELEASING.md.
 # This file is cleared after each release so notes are never reused by accident.
 # Lines not starting with "- " are ignored by the release workflow.
-- Text fields now share one fill color, and the green of switches and "done" marks is readable in both light and dark themes.
