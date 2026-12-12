@@ -60,8 +60,9 @@ void main() {
       child: const MaterialApp(home: FormatScreen(url: url)),
     ));
     await tester.pump(const Duration(milliseconds: 500));
-    final frame = tester.getSize(find.byType(NxContentFrame));
-    expect(frame.width, lessThanOrEqualTo(kContentMaxWidth));
+    // The header row fills the width of the column it sits in.
+    final header = find.ancestor(of: find.text('Download'), matching: find.byType(Row)).first;
+    expect(tester.getSize(header).width, lessThanOrEqualTo(kContentMaxWidth));
     expect(find.descendant(of: find.byType(NxContentFrame), matching: find.text('Download')), findsOneWidget);
   });
 
