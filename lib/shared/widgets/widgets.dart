@@ -14,6 +14,7 @@ export 'nx_platform_icon.dart';
 export 'nx_pressable.dart';
 export 'nx_progress_bar.dart';
 export 'nx_radio_row.dart';
+export 'nx_select_mark.dart';
 export 'nx_search_field.dart';
 export 'nx_semantics.dart';
 export 'nx_segmented.dart';

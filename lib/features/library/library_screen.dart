@@ -616,10 +616,7 @@ class _LibraryRow extends ConsumerWidget {
               if (selecting)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Icon(
-                    selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    color: selected ? AppColors.lime : AppColors.radioOff,
-                  ),
+                  child: NxSelectMark(selected: selected),
                 )
               else
                 IconButton(

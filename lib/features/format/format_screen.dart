@@ -740,15 +740,10 @@ class _ImageTile extends StatelessWidget {
                 },
               ),
               if (selected)
-                Positioned(
+                const Positioned(
                   top: 8,
                   right: 8,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
-                    child: Icon(Icons.check_rounded, size: 16, color: AppColors.onLime),
-                  ),
+                  child: NxSelectMark(selected: true, size: 24),
                 ),
             ],
           ),
@@ -1761,13 +1756,7 @@ class _PlaylistRow extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(14, 10, onFormat == null ? 14 : 0, 10),
                   child: Row(
                     children: [
-                      SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: selected
-                            ? Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 22)
-                            : Icon(Icons.radio_button_unchecked_rounded, color: AppColors.radioOff, size: 22),
-                      ),
+                      NxSelectMark(selected: selected),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

@@ -5,6 +5,7 @@ import '../../core/theme/app_text.dart';
 import 'nx_button.dart';
 import 'nx_choice_sheet.dart';
 import 'nx_confirm_dialog.dart';
+import 'nx_select_mark.dart';
 import 'nx_semantics.dart';
 
 /// Popup with check boxes, for picking several languages. [options] are (code, label).
@@ -119,10 +120,7 @@ class _CheckRow extends StatelessWidget {
           child: Row(
             children: [
               Expanded(child: Text(label, style: AppText.body)),
-              Icon(
-                checked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                color: checked ? AppColors.lime : AppColors.radioOff,
-              ),
+              NxSelectMark(selected: checked),
             ],
           ),
         ),

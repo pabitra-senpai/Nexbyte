@@ -12,7 +12,7 @@
 > - `[P0]` = before the next visual release; `[P1]` = consistency/responsiveness; `[P2]` = polish/process.
 > - Do not change the priority tags; only change the checkbox and the status text.
 
-**Progress:** `17 / 44` fixed · `27` pending
+**Progress:** `18 / 44` fixed · `26` pending
 
 ---
 
@@ -65,9 +65,9 @@
 - [x] ✅ **M-09** `[P1]` Reduce-motion is bypassed in ~11 places
   - **Files:** `lib/features/downloads/downloads_screen.dart:718`; `lib/features/format/format_screen.dart:70`; `lib/features/home/home_screen.dart:34/366`; `lib/features/library/library_screen.dart:382`; `lib/features/player/player_screen.dart:300`; `lib/features/settings/settings_screen.dart:612`; `lib/shared/widgets/update_gate.dart:56/69`; `lib/features/home/more_sites_sheet.dart:118`
   - **Acceptance:** Every duration goes through `nxMotion` / a `disableAnimations` check. — ✅ fixed (2026-12-11; CI passed in v1.1.219; device check pending)
-- [ ] ⬜ **M-10** `[P1]` Five different selection idioms
+- [x] ✅ **M-10** `[P1]` Five different selection idioms
   - **Files:** `lib/shared/widgets/nx_radio_row.dart`; `lib/shared/widgets/nx_language_sheet.dart`; `lib/features/format/format_screen.dart`; `lib/features/library/library_screen.dart`; `lib/features/downloads/downloads_screen.dart`
-  - **Acceptance:** Single-choice = radio; multi-choice = checkmark; settings = switch; the same context uses the same idiom. — pending
+  - **Acceptance:** Single-choice = radio; multi-choice = checkmark; settings = switch; the same context uses the same idiom. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
 - [ ] ⬜ **M-11** `[P1]` 17 font sizes + 59 inline overrides; unused `headline`
   - **Files:** `lib/core/theme/app_text.dart`; repo-wide
   - **Acceptance:** A 7–8 step scale; one-off sizes moved to tokens; `headline` used or removed. — pending
@@ -191,6 +191,7 @@
 | 2026-12-11 | e011f6c | M-07, M-09, M-16 | CI passed (v1.1.219); device check pending. |
 | 2026-12-12 | 68c42fb | M-08, M-14 | CI passed (v1.1.220); device check pending. |
 | 2026-12-12 | 788a162 | M-01, M-02 | CI passed (v1.1.221); device check pending. |
+| 2026-12-12 | — | M-10 | One multi-select mark; radio kept for single choice; CI not run yet. |
 
 ---
 
