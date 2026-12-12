@@ -40,10 +40,10 @@
 
 - [x] ✅ **M-01** `[P1]` Three different input fills in dark theme (`bg` / `surface` / `field`)
   - **Files:** `lib/features/home/home_screen.dart:267`; `lib/shared/widgets/nx_search_field.dart:77`; `lib/shared/widgets/nx_template_dialog.dart:93`; `lib/features/format/format_screen.dart:1890`
-  - **Acceptance:** All text inputs use the same token. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** All text inputs use the same token. — ✅ fixed (2026-12-12; CI passed in v1.1.221; device check pending)
 - [x] ✅ **M-02** `[P1]` Green `#34C759` is not tokenized; white check is ~2.2:1; it clashes with the monochrome accent
   - **Files:** `lib/shared/widgets/nx_toggle.dart:19`; `lib/features/downloads/downloads_screen.dart:827`; `lib/features/home/home_screen.dart:575`
-  - **Acceptance:** A `success` token exists for light/dark; icon-on-green is ≥3:1; or green is removed in favor of the accent. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** A `success` token exists for light/dark; icon-on-green is ≥3:1; or green is removed in favor of the accent. — ✅ fixed (2026-12-12; CI passed in v1.1.221; device check pending)
 - [x] ✅ **M-03** `[P1]` Library selection bar overflows at 320dp with large text
   - **Files:** `lib/features/library/library_screen.dart:388-433`
   - **Acceptance:** No overflow at 320dp + 2× text; actions wrap or shrink. — ✅ fixed (2026-12-11; CI passed in v1.1.218; device check pending)
@@ -190,7 +190,7 @@
 | 2026-12-11 | 995c7bc | M-03, M-04, M-05, M-06, M-15 | CI passed (v1.1.218); device check pending. |
 | 2026-12-11 | e011f6c | M-07, M-09, M-16 | CI passed (v1.1.219); device check pending. |
 | 2026-12-12 | 68c42fb | M-08, M-14 | CI passed (v1.1.220); device check pending. |
-| 2026-12-12 | — | M-01, M-02 | One input fill; `success` green token; CI not run yet. |
+| 2026-12-12 | 788a162 | M-01, M-02 | CI passed (v1.1.221); device check pending. |
 
 ---
 

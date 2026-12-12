@@ -9,6 +9,12 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.221](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.221) - 2026-12-12
+
+- Text fields now share one fill color, and the green of switches and "done" marks is readable in both light and dark themes.
+
+---
+
 ## [1.1.220](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.220) - 2026-12-12
 
 - Format, Welcome and the video player controls keep a comfortable width on tablets and in landscape.
