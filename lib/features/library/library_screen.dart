@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -331,7 +332,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with WidgetsBindi
           Positioned(
             left: 24,
             right: 24,
-            bottom: 12 + MediaQuery.paddingOf(context).bottom, // above the glass navigation bar
+            bottom: 12 + math.max(MediaQuery.paddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom), // above the navigation bar and the keyboard
             child: _SelectionBar(
               shownSelected: shownSelected,
               shownTotal: items.length,

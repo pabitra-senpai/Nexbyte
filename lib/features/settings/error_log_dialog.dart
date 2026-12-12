@@ -81,7 +81,7 @@ Future<void> showErrorLogDialog(
                             showToast('Could not open the link');
                           }
                         },
-                        child: Text('Copy log & open GitHub', style: TextStyle(color: AppColors.muted)),
+                        child: Text('Copy and report on GitHub', style: TextStyle(color: AppColors.muted)),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -99,7 +99,7 @@ Future<void> showErrorLogDialog(
                             },
                           );
                         },
-                        child: Text('Copy', style: TextStyle(color: AppColors.lime)),
+                        child: Text('Copy only', style: TextStyle(color: AppColors.lime)),
                       ),
                     ],
                   ),

@@ -118,10 +118,10 @@ void main() {
       expect(h.state.message, isNull);
     });
 
-    test('if the installed version cannot be read, 1.0.0 is assumed', () async {
+    test('if the installed version cannot be read, the fallback version is assumed', () async {
       final h = await harness();
       h.engine.appVersionFails = true;
-      h.repo.latest = release('v1.0.1');
+      h.repo.latest = release('v1.1.1');
 
       await h.notifier.check();
 

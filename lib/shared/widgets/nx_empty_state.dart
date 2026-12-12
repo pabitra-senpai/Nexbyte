@@ -49,14 +49,7 @@ class NxEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppText.display,
-                fontSize: 18,
-                height: 1.3,
-                letterSpacing: -0.2,
-                fontWeight: FontWeight.w600,
-                color: AppColors.text,
-              ),
+              style: AppText.itemTitle,
             ),
             const SizedBox(height: 6),
             Text(subtitle, style: AppText.metaSmall, textAlign: TextAlign.center),
