@@ -16,7 +16,6 @@ class NxToggle extends StatelessWidget {
   /// iOS switch: 51 x 31 track, 27 px white knob, green when on.
   static const double _trackWidth = 51;
   static const double _trackHeight = 31;
-  static const Color _on = Color(0xFF34C759);
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +43,7 @@ class NxToggle extends StatelessWidget {
               height: _trackHeight,
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: value ? _on : AppColors.radioOff,
+                color: value ? AppColors.success : AppColors.radioOff,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: AnimatedAlign(

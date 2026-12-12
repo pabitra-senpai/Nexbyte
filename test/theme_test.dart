@@ -27,6 +27,10 @@ void main() {
         expect(contrast(p.warn, surface), greaterThanOrEqualTo(4.5), reason: 'warn');
       }
       expect(contrast(p.onLime, p.lime), greaterThanOrEqualTo(4.5), reason: 'text on a lime button');
+      expect(contrast(p.onSuccess, p.success), greaterThanOrEqualTo(4.5), reason: 'mark on the green');
+      for (final surface in [p.bg, p.surface]) {
+        expect(contrast(p.success, surface), greaterThanOrEqualTo(3), reason: 'green against its background');
+      }
     });
 
     test('$name palette: lists have the sizes the painters expect', () {

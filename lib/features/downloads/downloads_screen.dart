@@ -863,11 +863,11 @@ class _TaskRowBody extends ConsumerWidget {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759),
+                    color: AppColors.success,
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.surface, width: 2),
                   ),
-                  child: const Icon(Icons.check_rounded, size: 13, color: Color(0xFFFFFFFF)),
+                  child: Icon(Icons.check_rounded, size: 13, color: AppColors.onSuccess),
                 ),
               ),
             ),

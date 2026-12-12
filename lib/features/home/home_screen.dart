@@ -265,7 +265,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           constraints: const BoxConstraints(minHeight: 56),
                           padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
                           decoration: BoxDecoration(
-                            color: AppColors.bg,
+                            color: AppColors.field,
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(color: AppColors.border, width: 0.5),
                           ),
@@ -573,7 +573,7 @@ class _ActivePill extends StatelessWidget {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(color: Color(0xFF34C759), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
                   Text('$count active', style: AppText.chip.copyWith(fontSize: 12, color: AppColors.text)),
