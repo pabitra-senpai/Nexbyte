@@ -586,7 +586,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+      padding: const EdgeInsets.fromLTRB(16, 20, 8, 8),
       child: Text(text, style: AppText.sectionLabel),
     );
   }
@@ -620,7 +620,7 @@ class _StatusChip extends StatelessWidget {
         UpdateStatus.ready => 'Install app update',
         _ => 'Check for app update',
       },
-      excludeSemantics: false,
+      excludeSemantics: true,
       child: InkWell(
         onTap: checking ? null : onTap,
         borderRadius: BorderRadius.circular(999),
@@ -750,7 +750,7 @@ class _Row extends StatelessWidget {
       children: [
         tappable,
         Padding(
-          padding: const EdgeInsets.only(left: 54),
+          padding: const EdgeInsets.only(left: 50),
           child: Container(height: 0.5, color: AppColors.border),
         ),
       ],

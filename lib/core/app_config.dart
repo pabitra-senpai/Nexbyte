@@ -3,7 +3,7 @@ abstract final class AppConfig {
   static const appName = 'Nexbyte';
 
   /// Used only if the native side cannot report the installed version.
-  static const fallbackVersion = '1.0.0';
+  static const fallbackVersion = '1.1.0';
 
   /// GitHub repository that publishes the releases.
   /// While repoOwner is still 'OWNER' the in-app update check is disabled.

@@ -551,7 +551,7 @@ class _ActivePill extends StatelessWidget {
     return NxRowSemantics(
       button: true,
       label: '$count active downloads',
-      excludeSemantics: false,
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),

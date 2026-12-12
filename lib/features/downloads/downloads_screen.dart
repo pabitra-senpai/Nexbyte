@@ -563,7 +563,14 @@ class _SparkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SparkPainter old) => true;
+  bool shouldRepaint(_SparkPainter old) {
+    // The list is a fresh copy on every build, so compare the values, not the object.
+    if (old.color != color || old.samples.length != samples.length) return true;
+    for (var i = 0; i < samples.length; i++) {
+      if (old.samples[i] != samples[i]) return true;
+    }
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------- playlists

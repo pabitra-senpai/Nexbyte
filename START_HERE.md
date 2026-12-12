@@ -56,5 +56,5 @@ flutter run        # a real phone, or an emulator with Google APIs
 
 ## 6. Optional
 
-- Fonts: Sora and Manrope, see [assets/fonts/README.md](assets/fonts/README.md).
+- Font: Inter, see [assets/fonts/README.md](assets/fonts/README.md).
 - Add a new site: see [CONTRIBUTING.md](CONTRIBUTING.md).

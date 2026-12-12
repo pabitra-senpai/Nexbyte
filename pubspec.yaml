@@ -36,16 +36,6 @@ flutter:
     - docs/PRIVACY.md
     - docs/TERMS.md
   fonts:
-    # Sora: headings, buttons, brand. Manrope: body text, labels, navigation.
-    - family: Sora
-      fonts:
-        - asset: assets/fonts/Sora-Regular.ttf
-        - asset: assets/fonts/Sora-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Sora-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Sora-Bold.ttf
-          weight: 700
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.otf
@@ -54,13 +44,4 @@ flutter:
         - asset: assets/fonts/Inter-SemiBold.otf
           weight: 600
         - asset: assets/fonts/Inter-Bold.otf
-          weight: 700
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-        - asset: assets/fonts/Manrope-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
           weight: 700

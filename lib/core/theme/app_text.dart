@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Text styles. Two bundled fonts (see assets/fonts):
-/// - Inter (an iOS-like system look): headings, brand name, buttons, body text, labels and navigation.
-/// Sora and Manrope are still bundled but no longer used by the text styles.
+/// Text styles. One bundled font (see assets/fonts): Inter (an iOS-like system look) for
+/// headings, brand name, buttons, body text, labels and navigation.
 ///
 /// Styles that carry a text color are getters (the color follows the active theme),
 /// so they cannot be used inside a `const` expression.
