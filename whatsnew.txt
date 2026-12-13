@@ -1,7 +1,0 @@
-# Release notes for the NEXT release go here, one "- ..." line per change (max 10).
-# Write them BEFORE pushing code — see docs/RELEASING.md.
-# This file is cleared after each release so notes are never reused by accident.
-# Lines not starting with "- " are ignored by the release workflow.
-- Bottom navigation bar is now solid like the side bar
-- Navigation bar color at launch follows the saved theme
-- Link preview shows a loading placeholder
