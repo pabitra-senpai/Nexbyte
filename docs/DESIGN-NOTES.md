@@ -23,3 +23,12 @@ Surfaces over a video or photo use `NxGlass.overMediaFill` / `overMediaBorder`. 
 ## Detail screens (UI checklist L-18)
 
 Full-screen detail routes (Format, About documents) have no top veil: they use a plain header row inside `NxContentFrame`, because their content does not scroll under the status bar. The Home, Downloads, Library and Settings tabs use the top veil because their lists do.
+
+## Type and corner scales (UI checklist M-11, M-12)
+
+- Font sizes come from `AppText` (`caption` 11 ... `large` 16, `sheetTitle` 19, `titleSize` 26, `largeTitleSize` 30, `hero` 34, `heroNumber` 44). Do not write a size number in a screen; pick the nearest step.
+- Corner radii come from `AppRadius` (`card` 24, `sheet` 28, `pill` 999). Radii of bars, dots and round buttons that equal half of the element's height are the exception.
+
+## Navigation bars (UI checklist M-13)
+
+Bottom and side bars show every tab as an icon with its name (11px), on the same solid material. The selected tab sits on the accent pill.

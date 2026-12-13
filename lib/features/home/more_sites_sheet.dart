@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/supported_sites.dart';
 import '../../shared/widgets/widgets.dart';
@@ -127,7 +128,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
             color: AppColors.surface,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
               side: BorderSide(color: AppColors.border),
             ),
             child: Padding(
@@ -155,7 +156,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Text('More sites', style: AppText.title.copyWith(fontSize: 19, letterSpacing: -0.2)),
+                          Text('More sites', style: AppText.title.copyWith(fontSize: AppText.sheetTitle, letterSpacing: -0.2)),
                           if (!compact) ...[
                             const SizedBox(height: 4),
                             Text(
@@ -184,7 +185,7 @@ class _MoreSitesSheetState extends State<_MoreSitesSheet> {
                       maintainState: true,
                       child: Text(
                         hasText ? 'Showing ${results.length} of ${kMoreSites.length}' : '${kMoreSites.length} sites',
-                        style: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                        style: AppText.metaSmall.copyWith(fontSize: AppText.small, fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 2),

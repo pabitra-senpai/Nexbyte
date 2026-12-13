@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_radius.dart';
 
 /// Material theme for one palette. Widgets that use AppColors / AppText directly read the
 /// active palette; this covers what Material draws itself (switches, snackbars, selection).
@@ -43,7 +44,7 @@ ThemeData buildTheme(AppPalette p) {
       elevation: 0,
       contentTextStyle: TextStyle(color: p.text, fontFamily: 'Inter'),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sheet)),
     ),
   );
 }

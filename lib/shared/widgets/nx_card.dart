@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_radius.dart';
 import 'nx_glass.dart';
 
 /// Surface card: always radius 24 (the card step of the radius scale, see M-12 in the UI checklist

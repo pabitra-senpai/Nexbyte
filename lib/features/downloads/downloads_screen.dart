@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/messenger.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/media_models.dart';
@@ -291,7 +292,7 @@ class _Tag extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: AppText.metaSmall.copyWith(fontSize: 11),
+          style: AppText.metaSmall.copyWith(fontSize: AppText.caption),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -395,11 +396,11 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
       if (queued > 0) '$queued queued',
       if (paused > 0) '$paused paused',
     ].join(' · ');
-    final label = AppText.sectionLabel.copyWith(fontSize: 11);
+    final label = AppText.sectionLabel.copyWith(fontSize: AppText.caption);
     const buttonShape = StadiumBorder();
 
     return _GlassCard(
-      radius: 26,
+      radius: AppRadius.card,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +432,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                             key: ValueKey(speedUnit),
                             text: speedNumber,
                             style: AppText.title.copyWith(
-                              fontSize: 44,
+                              fontSize: AppText.heroNumber,
                               fontWeight: FontWeight.w500,
                               letterSpacing: -2,
                               height: 1,
@@ -440,7 +441,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                           ),
                           if (speedUnit.isNotEmpty) ...[
                             const SizedBox(width: 4),
-                            Text(speedUnit, style: AppText.meta.copyWith(fontSize: 15)),
+                            Text(speedUnit, style: AppText.meta.copyWith(fontSize: AppText.bodySize)),
                           ],
                         ],
                       ),
@@ -455,7 +456,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                     const SizedBox(height: 6),
                     Text(
                       eta > 0 ? _shortEta(eta) : '—',
-                      style: AppText.bodyStrong.copyWith(fontSize: 20, fontFeatures: _tabular),
+                      style: AppText.bodyStrong.copyWith(fontSize: AppText.sheetTitle, fontFeatures: _tabular),
                     ),
                   ],
                 ),
@@ -474,7 +475,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(summary, style: AppText.metaSmall.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(summary, style: AppText.metaSmall.copyWith(fontSize: AppText.small), maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -486,7 +487,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                     foregroundColor: AppColors.onLime,
                     minimumSize: const Size(0, 44),
                     shape: buttonShape,
-                    textStyle: AppText.button.copyWith(fontSize: 13),
+                    textStyle: AppText.button.copyWith(fontSize: AppText.compact),
                   ),
                   child: Text(running ? 'Pause all' : 'Resume all'),
                 ),
@@ -501,7 +502,7 @@ class _SpeedCardState extends ConsumerState<_SpeedCard> {
                     side: BorderSide(color: AppColors.border, width: 0.5),
                     minimumSize: const Size(0, 44),
                     shape: buttonShape,
-                    textStyle: AppText.button.copyWith(fontSize: 13),
+                    textStyle: AppText.button.copyWith(fontSize: AppText.compact),
                   ),
                   child: const Text('Cancel all'),
                 ),
@@ -906,7 +907,7 @@ class _TaskRowBody extends ConsumerWidget {
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: const StadiumBorder(),
-                textStyle: AppText.button.copyWith(fontSize: 13),
+                textStyle: AppText.button.copyWith(fontSize: AppText.compact),
               ),
               child: const Text('Retry'),
             ),
@@ -933,7 +934,7 @@ class _TaskRowBody extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(task.title, style: AppText.bodyStrong.copyWith(fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(task.title, style: AppText.bodyStrong.copyWith(fontSize: AppText.bodySize), maxLines: 1, overflow: TextOverflow.ellipsis),
                           if (showBar) ...[
                             const SizedBox(height: 8),
                             _GlowBar(value: task.progress),
@@ -950,11 +951,11 @@ class _TaskRowBody extends ConsumerWidget {
                                 child: retry != null
                                     ? _RetryCountdown(
                                         retry: retry,
-                                        style: AppText.metaSmall.copyWith(fontSize: 12, color: subColor, fontFeatures: _tabular),
+                                        style: AppText.metaSmall.copyWith(fontSize: AppText.small, color: subColor, fontFeatures: _tabular),
                                       )
                                     : Text(
                                         sub,
-                                        style: AppText.metaSmall.copyWith(fontSize: 12, color: subColor, fontFeatures: _tabular),
+                                        style: AppText.metaSmall.copyWith(fontSize: AppText.small, color: subColor, fontFeatures: _tabular),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -965,7 +966,7 @@ class _TaskRowBody extends ConsumerWidget {
                             const SizedBox(height: 2),
                             Text(
                               hint,
-                              style: AppText.metaSmall.copyWith(fontSize: 11, color: AppColors.muted),
+                              style: AppText.metaSmall.copyWith(fontSize: AppText.caption, color: AppColors.muted),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/messenger.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/media_models.dart';
 import '../../shared/widgets/widgets.dart';
@@ -63,7 +64,7 @@ class HomeRecent extends ConsumerWidget {
                       foregroundColor: AppColors.muted,
                       minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      textStyle: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                      textStyle: AppText.metaSmall.copyWith(fontSize: AppText.small, fontWeight: FontWeight.w600),
                     ),
                     child: const Text('See all'),
                   ),
@@ -151,13 +152,13 @@ class _RecentCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   item.title,
-                  style: AppText.itemTitle.copyWith(fontSize: 13),
+                  style: AppText.itemTitle.copyWith(fontSize: AppText.compact),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   item.meta,
-                  style: AppText.metaSmall.copyWith(fontSize: 12),
+                  style: AppText.metaSmall.copyWith(fontSize: AppText.small),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -184,7 +185,7 @@ class _EmptyRecent extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -193,11 +194,11 @@ class _EmptyRecent extends StatelessWidget {
           children: [
             Icon(Icons.folder_open_rounded, size: 26, color: AppColors.muted),
             const SizedBox(height: 8),
-            Text('Saved files appear here', style: AppText.itemTitle.copyWith(fontSize: 14), textAlign: TextAlign.center),
+            Text('Saved files appear here', style: AppText.itemTitle.copyWith(fontSize: AppText.base), textAlign: TextAlign.center),
             const SizedBox(height: 2),
             Text(
               'Your recent downloads will show up in this spot.',
-              style: AppText.metaSmall.copyWith(fontSize: 12),
+              style: AppText.metaSmall.copyWith(fontSize: AppText.small),
               textAlign: TextAlign.center,
             ),
           ],

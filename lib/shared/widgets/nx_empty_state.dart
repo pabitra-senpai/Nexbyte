@@ -92,7 +92,7 @@ class _EmptyAction extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: Center(
                   widthFactor: 1,
-                  child: Text(label, style: AppText.chip.copyWith(fontSize: 14, color: AppColors.onLime)),
+                  child: Text(label, style: AppText.chip.copyWith(fontSize: AppText.base, color: AppColors.onLime)),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/file_names.dart';
 import 'nx_button.dart';
@@ -73,13 +74,13 @@ class _TemplateDialogState extends State<_TemplateDialog> {
             children: [
               for (final t in kNameTokens)
                 InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                   onTap: () => _insert(t),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppColors.limeSoft,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                       border: Border.all(color: AppColors.limeBorder),
                     ),
                     child: Text(t, style: AppText.chip.copyWith(color: AppColors.lime)),
@@ -91,7 +92,7 @@ class _TemplateDialogState extends State<_TemplateDialog> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.field,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               border: Border.all(color: AppColors.border),
             ),
             child: TextField(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../features/settings/update_provider.dart';
 import 'nx_button.dart';
@@ -86,7 +87,7 @@ class UpdateGate extends StatelessWidget {
                     color: AppColors.surface,
                     clipBehavior: Clip.antiAlias,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(AppRadius.sheet),
                       side: BorderSide(color: AppColors.border),
                     ),
                     child: Column(
@@ -185,7 +186,7 @@ class _Header extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(999)),
+                    decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(AppRadius.pill)),
                     child: Text(
                       pill,
                       style: AppText.metaSmall.copyWith(color: AppColors.lime, fontWeight: FontWeight.w600, letterSpacing: 0.8),
@@ -199,7 +200,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             'v$version',
-            style: AppText.title.copyWith(color: AppColors.onLime, fontSize: 34, fontWeight: FontWeight.w600, height: 1.1),
+            style: AppText.title.copyWith(color: AppColors.onLime, fontSize: AppText.hero, fontWeight: FontWeight.w600, height: 1.1),
           ),
           const SizedBox(height: 2),
           Opacity(

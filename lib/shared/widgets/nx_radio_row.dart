@@ -50,7 +50,7 @@ class NxRadioRow extends StatelessWidget {
                 child: Text.rich(TextSpan(children: [
                   TextSpan(text: label, style: AppText.body.copyWith(color: selected ? AppColors.text : AppColors.muted)),
                   if (tag != null)
-                    TextSpan(text: '  $tag', style: AppText.chip.copyWith(color: AppColors.lime, fontSize: 12)),
+                    TextSpan(text: '  $tag', style: AppText.chip.copyWith(color: AppColors.lime, fontSize: AppText.small)),
                 ])),
               ),
               AnimatedContainer(
