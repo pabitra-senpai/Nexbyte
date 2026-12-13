@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
-/// UI/UX checklist M-03, M-04, M-05, M-06, M-15: layouts with large text.
+/// UI fixes M-03, M-04, M-05, M-06, M-15: layouts with large text.
 
 class _FakeLibrary extends LibraryNotifier {
   @override

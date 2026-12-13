@@ -1,4 +1,4 @@
-/// Visual baselines for the main screens (checklist M-19).
+/// Visual baselines for the main screens.
 ///
 /// The baselines are rendered with the default Flutter test font, so they are identical on
 /// every machine: they track layout, color and spacing rather than glyph shapes. Generate them

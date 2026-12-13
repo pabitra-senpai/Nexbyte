@@ -2,7 +2,7 @@
 
 Short, written decisions about how Nexbyte looks and feels, so they are not guessed again.
 
-## Touch feedback (UI checklist M-18)
+## Touch feedback
 
 Nexbyte is deliberately a **hybrid** of an iOS-like look and Android behavior:
 
@@ -14,21 +14,21 @@ Nexbyte is deliberately a **hybrid** of an iOS-like look and Android behavior:
 
 If the ripple is ever dropped, change `splashFactory` in `lib/core/theme/app_theme.dart` and review every `InkWell`.
 
-## Surfaces (UI checklist M-17)
+## Surfaces
 
 `NxGlass` is the only surface. `NxGlass.liquid = false` (the default) means **every** surface is solid, including the floating bottom navigation bar: no blur, no see-through gradient. `liquid = true` turns on the frosted look everywhere at once, including the bottom bar.
 
 Surfaces over a video or photo use `NxGlass.overMediaFill` / `overMediaBorder`. They stay dark in both themes on purpose.
 
-## Detail screens (UI checklist L-18)
+## Detail screens
 
 Full-screen detail routes (Format, About documents) have no top veil: they use a plain header row inside `NxContentFrame`, because their content does not scroll under the status bar. The Home, Downloads, Library and Settings tabs use the top veil because their lists do.
 
-## Type and corner scales (UI checklist M-11, M-12)
+## Type and corner scales
 
 - Font sizes come from `AppText` (`caption` 11 ... `large` 16, `sheetTitle` 19, `titleSize` 26, `largeTitleSize` 30, `hero` 34, `heroNumber` 44). Do not write a size number in a screen; pick the nearest step.
 - Corner radii come from `AppRadius` (`card` 24, `sheet` 28, `pill` 999). Radii of bars, dots and round buttons that equal half of the element's height are the exception.
 
-## Navigation bars (UI checklist M-13)
+## Navigation bars
 
 Bottom and side bars show every tab as an icon with its name (11px), on the same solid material. The selected tab sits on the accent pill.

@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
-/// UI/UX checklist M-08 (width cap) and M-14 (a progress tick rebuilds one row).
+/// UI fixes M-08 (width cap) and M-14 (a progress tick rebuilds one row).
 
 const _request = DownloadRequest(
   url: 'https://example.test/v',

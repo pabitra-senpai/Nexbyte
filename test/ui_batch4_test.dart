@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
-/// UI/UX checklist M-07 (touch targets), M-09 (reduce motion), M-16 (empty Downloads button).
+/// UI fixes M-07 (touch targets), M-09 (reduce motion), M-16 (empty Downloads button).
 
 const _request = DownloadRequest(
   url: 'https://example.test/v',

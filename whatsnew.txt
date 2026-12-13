@@ -1,1 +1,0 @@
- - The theme switch no longer flashes a half light, half dark frame
