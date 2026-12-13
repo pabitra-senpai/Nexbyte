@@ -9,6 +9,14 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.224](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.224) - 2026-12-13
+
+- Bottom navigation bar is now solid like the side bar
+- Navigation bar color at launch follows the saved theme
+- Link preview shows a loading placeholder
+
+---
+
 ## [1.1.223](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.223) - 2026-12-13
 
 - Settings: dividers and section labels line up with the row text

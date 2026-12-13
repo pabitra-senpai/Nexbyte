@@ -88,10 +88,10 @@
   - **Acceptance:** The CTA navigates Home and pastes/focuses, or the label becomes “Go to Home”. — ✅ fixed (2026-12-11; CI passed in v1.1.219; device check pending)
 - [x] ✅ **M-17** `[P2]` `NxGlass.liquid = false` makes “glass” opaque, while the bottom nav still blurs
   - **Files:** `lib/shared/widgets/nx_glass.dart:33, 70-85`; `lib/shared/widgets/nx_bottom_nav.dart:104-106`
-  - **Acceptance:** Either everything is solid or everything is glass; naming matches output. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** Either everything is solid or everything is glass; naming matches output. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [x] ✅ **M-18** `[P2]` Material ripple + scale on iOS-style cards; the hybrid language is undeclared
   - **Files:** `lib/core/theme/app_theme.dart:26`; `lib/shared/widgets/nx_pressable.dart`; `lib/shared/widgets/nx_button.dart`
-  - **Acceptance:** A written design note declares the hybrid policy; or ripple is replaced with iOS-style feedback. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** A written design note declares the hybrid policy; or ripple is replaced with iOS-style feedback. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [ ] ⬜ **M-19** `[P2]` No golden/screenshot visual tests
   - **Files:** `test/` inventory
   - **Acceptance:** Goldens exist for Home, Downloads, Library selection, Settings, Format (video/audio), Player (light/dark), Welcome, and UpdateGate. — pending
@@ -126,10 +126,10 @@
   - **Acceptance:** Keep only the header or the footer. — pending
 - [x] ✅ **L-09** `[P2]` Hard-coded dark colors bypass the palette
   - **Files:** `lib/shared/widgets/nx_glass.dart:75`; `lib/features/home/home_screen.dart:455`; `lib/features/downloads/downloads_screen.dart:827`
-  - **Acceptance:** Move to tokens or a documented “over media” constant. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** Move to tokens or a documented “over media” constant. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [x] ✅ **L-10** `[P2]` `NxCard` doc says radius 24, callers use 20–32
   - **Files:** `lib/shared/widgets/nx_card.dart:8`
-  - **Acceptance:** The doc matches the radius scale. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** The doc matches the radius scale. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [x] ✅ **L-11** `[P2]` Error log has two copy actions with different follow-ups
   - **Files:** `lib/features/settings/error_log_dialog.dart`
   - **Acceptance:** One primary copy action + one secondary; the label makes the intent clear. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
@@ -138,7 +138,7 @@
   - **Acceptance:** Repaint only when samples/length change. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-13** `[P2]` First-frame nav bar is hard-coded dark
   - **Files:** `lib/main.dart:46`
-  - **Acceptance:** The initial nav color follows the saved theme. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** The initial nav color follows the saved theme. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [x] ✅ **L-14** `[P2]` Player bars are nearly full width on tablets
   - **Files:** `lib/features/player/player_screen.dart:461-505`
   - **Acceptance:** Bars are constrained to the content frame. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending) (already fixed with M-08, v1.1.220)
@@ -147,13 +147,13 @@
   - **Acceptance:** The bar accounts for `viewInsets` when the keyboard is open. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-16** `[P2]` Format preview has no shimmer
   - **Files:** `lib/features/format/format_screen.dart:666`
-  - **Acceptance:** The preview shows `NxShimmer`/a placeholder while loading. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** The preview shows `NxShimmer`/a placeholder while loading. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [ ] ⬜ **L-17** `[P2]` Theme switch may flash a mixed palette for one frame (unverified)
   - **Files:** `lib/app.dart:55-78`
   - **Acceptance:** Verify on a device; if visible, make the palette rebuild atomic. — pending
 - [x] ✅ **L-18** `[P2]` Detail routes have no top veil
   - **Files:** `lib/features/format/format_screen.dart:46-57`; `lib/features/about/doc_screen.dart:33-53`
-  - **Acceptance:** The detail header treatment is documented/consistent. — ✅ fixed (2026-12-13; CI not run yet; device check pending)
+  - **Acceptance:** The detail header treatment is documented/consistent. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
 - [x] ✅ **L-19** `[P2]` Player control fade ignores reduce-motion
   - **Files:** `lib/features/player/player_screen.dart:300`
   - **Acceptance:** The fade uses `nxMotion`. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending) (already fixed with M-09, v1.1.219)
@@ -193,7 +193,7 @@
 | 2026-12-12 | 788a162 | M-01, M-02 | CI passed (v1.1.221); device check pending. |
 | 2026-12-12 | 75c0f22 | M-10 | CI passed (v1.1.222); device check pending. |
 | 2026-12-12 | 0981500 | L-01, L-02, L-03, L-05, L-06, L-07, L-11, L-12, L-14, L-15, L-19, L-20 | CI passed in v1.1.223. Removed NxSplash and Sora/Manrope fonts. L-14/L-19 were already fixed by M-08/M-09. |
-| 2026-12-13 | (pending) | M-17, M-18, L-09, L-10, L-13, L-16, L-18 | CI not run yet. M-18 and L-18 are written decisions in docs/DESIGN-NOTES.md. |
+| 2026-12-13 | 8eac384 | M-17, M-18, L-09, L-10, L-13, L-16, L-18 | CI passed (v1.1.224); device check pending. M-18 and L-18 are written decisions in docs/DESIGN-NOTES.md. |
 
 ---
 
