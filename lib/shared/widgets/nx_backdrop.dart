@@ -80,7 +80,9 @@ class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateM
   final _phase = ValueNotifier<double>(0);
   Ticker? _ticker;
 
-  double _now() => (_clock.elapsedMicroseconds / 1e6 / _periodSeconds) % 1.0;
+  /// Fixed under test: the shared stopwatch would start the glow at a slightly different
+  /// place in every run, which no golden screenshot could match.
+  double _now() => _underTest ? 0.0 : (_clock.elapsedMicroseconds / 1e6 / _periodSeconds) % 1.0;
 
   /// The glow drifts once in 28 seconds, so 30 frames a second look the same as 60 but
   /// repaint the background (and every frosted card on top of it) half as often.
