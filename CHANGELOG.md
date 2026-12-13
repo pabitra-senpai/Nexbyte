@@ -9,6 +9,13 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.226](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.226) - 2026-12-13
+
+- Search fields are read once by screen readers
+- Settings shows the version once
+
+---
+
 ## [1.1.225](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.225) - 2026-12-13
 
 - Bottom bar shows the name of every tab
