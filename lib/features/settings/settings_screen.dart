@@ -554,7 +554,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Text('${AppConfig.appName} $version · GPL-3.0', style: AppText.metaSmall, textAlign: TextAlign.center),
+        Text('${AppConfig.appName} · GPL-3.0', style: AppText.metaSmall, textAlign: TextAlign.center),
       ],
     );
   }

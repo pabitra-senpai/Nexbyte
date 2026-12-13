@@ -68,6 +68,12 @@ class _NxSearchFieldState extends State<NxSearchField> {
     if (mounted) setState(() {});
   }
 
+  Widget _withLabel(Widget field) {
+    final label = widget.semanticsLabel;
+    if (label == null || label == widget.hint) return field;
+    return Semantics(label: label, child: field);
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasText = widget.controller.text.isNotEmpty;
@@ -84,10 +90,10 @@ class _NxSearchFieldState extends State<NxSearchField> {
           Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Semantics(
-              label: widget.semanticsLabel ?? widget.hint,
-              textField: true,
-              child: TextField(
+            // The hint is already announced by the text field itself. A separate label is added
+            // only when a screen gives a different one, so a screen reader never says it twice.
+            child: _withLabel(
+              TextField(
                 controller: widget.controller,
                 focusNode: widget.focusNode,
                 style: AppText.body,
