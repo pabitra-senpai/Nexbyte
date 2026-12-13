@@ -321,7 +321,8 @@ void main() {
     await _pumpFormat(tester);
     await tester.tap(find.text('Audio'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('M4A'), findsWidgets);
+    // The row labels carry the size too: "M4A · ≈ 3.8 MB".
+    expect(find.textContaining('M4A'), findsWidgets);
     await expectGolden(tester, 'format_audio');
   });
 
