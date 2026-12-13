@@ -12,7 +12,7 @@
 > - `[P0]` = before the next visual release; `[P1]` = consistency/responsiveness; `[P2]` = polish/process.
 > - Do not change the priority tags; only change the checkbox and the status text.
 
-**Progress:** `42 / 44` fixed · `2` pending
+**Progress:** `44 / 44` fixed · `0` pending
 
 ---
 
@@ -92,9 +92,9 @@
 - [x] ✅ **M-18** `[P2]` Material ripple + scale on iOS-style cards; the hybrid language is undeclared
   - **Files:** `lib/core/theme/app_theme.dart:26`; `lib/shared/widgets/nx_pressable.dart`; `lib/shared/widgets/nx_button.dart`
   - **Acceptance:** A written design note declares the hybrid policy; or ripple is replaced with iOS-style feedback. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
-- [ ] ⬜ **M-19** `[P2]` No golden/screenshot visual tests
+- [x] ✅ **M-19** `[P2]` No golden/screenshot visual tests
   - **Files:** `test/` inventory
-  - **Acceptance:** Goldens exist for Home, Downloads, Library selection, Settings, Format (video/audio), Player (light/dark), Welcome, and UpdateGate. — pending
+  - **Acceptance:** Goldens exist for Home, Downloads, Library selection, Settings, Format (video/audio), Player (light/dark), Welcome, and UpdateGate. — ✅ fixed (2026-12-13; 12 baselines in `test/goldens/`, compared on every PR run; re-render with the Goldens workflow; device check pending)
 
 ---
 
@@ -148,9 +148,9 @@
 - [x] ✅ **L-16** `[P2]` Format preview has no shimmer
   - **Files:** `lib/features/format/format_screen.dart:666`
   - **Acceptance:** The preview shows `NxShimmer`/a placeholder while loading. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
-- [ ] ⬜ **L-17** `[P2]` Theme switch may flash a mixed palette for one frame (unverified)
+- [x] ✅ **L-17** `[P2]` Theme switch may flash a mixed palette for one frame (unverified)
   - **Files:** `lib/app.dart:55-78`
-  - **Acceptance:** Verify on a device; if visible, make the palette rebuild atomic. — pending
+  - **Acceptance:** Verify on a device; if visible, make the palette rebuild atomic. — ✅ fixed (2026-12-13; palette rebuild moved into the same frame as the change, so no mixed frame can paint; regression test in `test/golden_test.dart`; device check pending)
 - [x] ✅ **L-18** `[P2]` Detail routes have no top veil
   - **Files:** `lib/features/format/format_screen.dart:46-57`; `lib/features/about/doc_screen.dart:33-53`
   - **Acceptance:** The detail header treatment is documented/consistent. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
@@ -196,6 +196,7 @@
 | 2026-12-13 | 8eac384 | M-17, M-18, L-09, L-10, L-13, L-16, L-18 | CI passed (v1.1.224); device check pending. M-18 and L-18 are written decisions in docs/DESIGN-NOTES.md. |
 | 2026-12-13 | 9c54588 | M-11, M-12, M-13 | CI passed (v1.1.225); device check pending. Type scale, radius scale, bottom bar with names on every tab. |
 | 2026-12-13 | 22497e2 | L-04, L-08 | CI passed (v1.1.226); device check pending. |
+| 2026-12-13 | b07c574 | M-19, L-17 | CI passed (analyze + 489 tests, goldens compared); device check pending. 12 golden baselines rendered by CI; theme palette now rebuilds in the same frame. |
 
 ---
 
