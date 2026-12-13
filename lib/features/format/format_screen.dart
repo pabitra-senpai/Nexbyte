@@ -20,6 +20,7 @@ import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../data/platforms/platform_handler.dart';
 import '../../shared/widgets/nx_glass.dart';
+import '../../shared/widgets/nx_shimmer.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../settings/settings_provider.dart';
@@ -667,7 +668,16 @@ class _Preview extends StatelessWidget {
             if (url == null)
               fallback
             else
-              Image.network(url, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback),
+              Image.network(
+                url,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                // While the picture loads: a calm placeholder with the same light sweep as the other loading states.
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : NxShimmer(child: ColoredBox(color: AppColors.field)),
+                errorBuilder: (_, __, ___) => fallback,
+              ),
             if (showDuration && info.duration != null)
               Positioned(
                 right: 10,

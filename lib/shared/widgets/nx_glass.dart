@@ -41,6 +41,11 @@ class NxGlass extends StatelessWidget {
   /// the solid version a dark, opaque surface, whatever the theme.
   static const List<Color> overMedia = [Color(0x99000000), Color(0x80000000)];
 
+  /// The solid fill and border of a surface over a video or a photo. Dark in both themes on
+  /// purpose: it sits on top of media, not on the page, so it does not follow the palette.
+  static const Color overMediaFill = Color(0xFF0D0D0F);
+  static const Color overMediaBorder = Color(0xFF2C2C2E);
+
   final Widget child;
   final double radius;
   final double blur;
@@ -68,9 +73,9 @@ class NxGlass extends StatelessWidget {
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: overMedia ? const Color(0xFF0D0D0F) : AppColors.surface,
+            color: overMedia ? overMediaFill : AppColors.surface,
             borderRadius: r,
-            border: Border.all(color: overMedia ? const Color(0xFF2C2C2E) : AppColors.border, width: 0.5),
+            border: Border.all(color: overMedia ? overMediaBorder : AppColors.border, width: 0.5),
           ),
           child: child,
         ),

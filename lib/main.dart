@@ -40,11 +40,15 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   // First frame only; NexbyteApp keeps the bars in sync with the theme after that.
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+  final savedTheme = prefs.getString('theme_mode') ?? 'dark';
+  final firstDark = savedTheme == 'system'
+      ? WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark
+      : savedTheme != 'light';
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF0D0D0F),
-    systemNavigationBarIconBrightness: Brightness.light,
+    statusBarIconBrightness: firstDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: firstDark ? const Color(0xFF0D0D0F) : const Color(0xFFFFFFFF),
+    systemNavigationBarIconBrightness: firstDark ? Brightness.light : Brightness.dark,
   ));
 
   // Library and download queue live in SQLite. The first launch after this change imports the old
