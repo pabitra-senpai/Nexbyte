@@ -1,8 +1,19 @@
+/// Visual baselines for the main screens (checklist M-19).
+///
+/// The baselines are rendered with the default Flutter test font, so they are identical on
+/// every machine: they track layout, color and spacing rather than glyph shapes. Generate them
+/// once with `flutter test --update-goldens test/golden_test.dart` — the "Goldens" workflow
+/// does that and commits `test/goldens/*.png`. Until a baseline exists its test passes without
+/// comparing, so CI stays green before the first generation. Run the generation with
+/// `NX_GOLDEN_WRITE=true` in the environment, which is what makes a missing file get written
+/// instead of skipped.
+library;
+
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexbyte/app.dart';
 import 'package:nexbyte/core/router.dart';
 import 'package:nexbyte/core/theme/app_colors.dart';
@@ -26,17 +37,6 @@ import 'package:nexbyte/shared/widgets/update_gate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
-
-/// Visual baselines for the main screens (checklist M-19).
-///
-/// The baselines are rendered with the default Flutter test font, so they are identical on
-/// every machine: they track layout, color and spacing rather than glyph shapes. Generate them
-/// once with `flutter test --update-goldens test/golden_test.dart` — the "Goldens" workflow
-/// does that and commits `test/goldens/*.png`. Until a baseline exists its test passes without
-/// comparing, so CI stays green before the first generation. Run the generation with
-/// `NX_GOLDEN_WRITE=true` in the environment, which is what makes a missing file get written
-/// instead of skipped.
-library;
 
 const _phone = Size(390, 844);
 
@@ -80,11 +80,13 @@ Future<ProviderContainer> pumpApp(
 }
 
 /// Shows [body] in a plain scaffold with the shared overrides every screen needs.
+///
+/// [extra] is `List<dynamic>` because riverpod 3 does not export the `Override` type by name.
 Future<void> pumpScreen(
   WidgetTester tester,
   Widget body, {
   Map<String, Object> saved = const {},
-  List<Override> extra = const [],
+  List<dynamic> extra = const [],
 }) async {
   SharedPreferences.setMockInitialValues({'auto_update_engine': false, ...saved});
   final prefs = await SharedPreferences.getInstance();
@@ -232,10 +234,10 @@ Future<void> _pumpPlayer(WidgetTester tester, {required bool light}) async {
   expect(find.text('This file cannot be played here.'), findsOneWidget);
 }
 
-ReleaseInfo _release() => ReleaseInfo(
+ReleaseInfo _release() => const ReleaseInfo(
       tag: 'v1.1.0',
       notes: '- A short line about what this release changes',
-      assets: const [ReleaseAsset(name: 'nexbyte-arm64-v8a.apk', url: 'https://example.test/a.apk', size: 10)],
+      assets: [ReleaseAsset(name: 'nexbyte-arm64-v8a.apk', url: 'https://example.test/a.apk', size: 10)],
     );
 
 void _noop() {}
