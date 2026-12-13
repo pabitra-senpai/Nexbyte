@@ -102,25 +102,25 @@
 
 - [x] ✅ **L-01** `[P2]` Settings divider inset 54 vs text start 50
   - **Files:** `lib/features/settings/settings_screen.dart:733`
-  - **Acceptance:** The divider aligns with the text (50). — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** The divider aligns with the text (50). — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-02** `[P2]` Section labels at 32 vs row text at 40
   - **Files:** `lib/features/settings/settings_screen.dart:570-574`
-  - **Acceptance:** Section labels align with row text. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** Section labels align with row text. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-03** `[P2]` Duplicate semantics: Home active pill, Settings status chip
   - **Files:** `lib/features/home/home_screen.dart:550-553`; `lib/features/settings/settings_screen.dart:602-603`
-  - **Acceptance:** Use `excludeSemantics: true` or exclude the child text; each label is announced once. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** Use `excludeSemantics: true` or exclude the child text; each label is announced once. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [ ] ⬜ **L-04** `[P2]` Possible search label/hint duplicate
   - **Files:** `lib/shared/widgets/nx_search_field.dart:62-70`
   - **Acceptance:** TalkBack announces the label/hint once. — pending
 - [x] ✅ **L-05** `[P2]` Unused Sora/Manrope (~1.3 MB of 3.1 MB)
   - **Files:** `pubspec.yaml:39-65`
-  - **Acceptance:** Unused font families/assets are removed; app size drops. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** Unused font families/assets are removed; app size drops. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-06** `[P2]` `NxSplash` is dead code and ignores reduce-motion
   - **Files:** `lib/shared/widgets/nx_splash.dart`
-  - **Acceptance:** The file is removed, or it is used and respects reduce-motion. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** The file is removed, or it is used and respects reduce-motion. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-07** `[P2]` Three version numbers can disagree (`1.1.0` / `1.1.215` / `1.0.0`)
   - **Files:** `pubspec.yaml:4`; `CHANGELOG.md:13`; `lib/core/app_config.dart:6`
-  - **Acceptance:** One source of truth; the fallback version is updated. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** One source of truth; the fallback version is updated. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [ ] ⬜ **L-08** `[P2]` Version shown twice in Settings
   - **Files:** `lib/features/settings/settings_screen.dart:310, 543`
   - **Acceptance:** Keep only the header or the footer. — pending
@@ -132,19 +132,19 @@
   - **Acceptance:** The doc matches the radius scale. — pending
 - [x] ✅ **L-11** `[P2]` Error log has two copy actions with different follow-ups
   - **Files:** `lib/features/settings/error_log_dialog.dart`
-  - **Acceptance:** One primary copy action + one secondary; the label makes the intent clear. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** One primary copy action + one secondary; the label makes the intent clear. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-12** `[P2]` `_SparkPainter.shouldRepaint => true`
   - **Files:** `lib/features/downloads/downloads_screen.dart:556`
-  - **Acceptance:** Repaint only when samples/length change. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** Repaint only when samples/length change. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [ ] ⬜ **L-13** `[P2]` First-frame nav bar is hard-coded dark
   - **Files:** `lib/main.dart:46`
   - **Acceptance:** The initial nav color follows the saved theme. — pending
 - [x] ✅ **L-14** `[P2]` Player bars are nearly full width on tablets
   - **Files:** `lib/features/player/player_screen.dart:461-505`
-  - **Acceptance:** Bars are constrained to the content frame. — ✅ fixed (2026-12-12; CI not run yet; device check pending) (already fixed with M-08, v1.1.220)
+  - **Acceptance:** Bars are constrained to the content frame. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending) (already fixed with M-08, v1.1.220)
 - [x] ✅ **L-15** `[P2]` Selection bar can sit under the keyboard
   - **Files:** `lib/features/library/library_screen.dart:328`
-  - **Acceptance:** The bar accounts for `viewInsets` when the keyboard is open. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** The bar accounts for `viewInsets` when the keyboard is open. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [ ] ⬜ **L-16** `[P2]` Format preview has no shimmer
   - **Files:** `lib/features/format/format_screen.dart:666`
   - **Acceptance:** The preview shows `NxShimmer`/a placeholder while loading. — pending
@@ -156,10 +156,10 @@
   - **Acceptance:** The detail header treatment is documented/consistent. — pending
 - [x] ✅ **L-19** `[P2]` Player control fade ignores reduce-motion
   - **Files:** `lib/features/player/player_screen.dart:300`
-  - **Acceptance:** The fade uses `nxMotion`. — ✅ fixed (2026-12-12; CI not run yet; device check pending) (already fixed with M-09, v1.1.219)
+  - **Acceptance:** The fade uses `nxMotion`. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending) (already fixed with M-09, v1.1.219)
 - [x] ✅ **L-20** `[P2]` `NxEmptyState` hard-codes an 18px title
   - **Files:** `lib/shared/widgets/nx_empty_state.dart:44-51`
-  - **Acceptance:** The title uses an `AppText` token. — ✅ fixed (2026-12-12; CI not run yet; device check pending)
+  - **Acceptance:** The title uses an `AppText` token. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 
 ---
 
@@ -192,7 +192,7 @@
 | 2026-12-12 | 68c42fb | M-08, M-14 | CI passed (v1.1.220); device check pending. |
 | 2026-12-12 | 788a162 | M-01, M-02 | CI passed (v1.1.221); device check pending. |
 | 2026-12-12 | 75c0f22 | M-10 | CI passed (v1.1.222); device check pending. |
-| 2026-12-12 | (pending) | L-01, L-02, L-03, L-05, L-06, L-07, L-11, L-12, L-14, L-15, L-19, L-20 | CI not run yet. Removed NxSplash and Sora/Manrope fonts. L-14/L-19 were already fixed by M-08/M-09. |
+| 2026-12-12 | 0981500 | L-01, L-02, L-03, L-05, L-06, L-07, L-11, L-12, L-14, L-15, L-19, L-20 | CI passed in v1.1.223. Removed NxSplash and Sora/Manrope fonts. L-14/L-19 were already fixed by M-08/M-09. |
 
 ---
 

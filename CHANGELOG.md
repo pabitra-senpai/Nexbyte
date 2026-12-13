@@ -9,6 +9,16 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.223](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.223) - 2026-12-13
+
+- Settings: dividers and section labels line up with the row text
+- Screen readers announce the active-downloads pill and the update chip once
+- Selection bar in Library stays above the keyboard
+- Smaller app: removed two unused fonts
+- Error log buttons are clearer: "Copy and report on GitHub" / "Copy only"
+
+---
+
 ## [1.1.222](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.222) - 2026-12-12
 
 - Picking several items (files in Library, playlist videos, languages) now uses one check mark style everywhere.
