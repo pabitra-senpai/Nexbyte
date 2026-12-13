@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 import 'nx_radio_row.dart';
@@ -32,7 +33,7 @@ Future<T?> showNxPopup<T>(BuildContext context, {required WidgetBuilder builder}
                   // Liquid glass over the dimmed page. The Material is transparent: it is only here
                   // so the rows inside can show their ink splash.
                   child: NxGlass(
-                    radius: 28,
+                    radius: AppRadius.sheet,
                     blur: 22,
                     lifted: true,
                     child: Material(

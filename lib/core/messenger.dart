@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../shared/widgets/nx_glass.dart';
 import 'theme/app_colors.dart';
+import 'theme/app_radius.dart';
 import 'theme/app_text.dart';
 
 /// Lets code outside the widget tree (share intake, services) show snackbars.
@@ -27,13 +28,13 @@ SnackBar nxSnackBar({
     persist: false,
     duration: duration,
     content: NxGlass(
-      radius: 28,
+      radius: AppRadius.sheet,
       blur: 14,
       lifted: true,
       padding: EdgeInsets.fromLTRB(16, 10, actionLabel == null ? 16 : 8, 10),
       child: Row(
         children: [
-          Expanded(child: Text(message, style: AppText.body.copyWith(fontSize: 14))),
+          Expanded(child: Text(message, style: AppText.body.copyWith(fontSize: AppText.base))),
           if (actionLabel != null)
             SnackBarAction(label: actionLabel, textColor: AppColors.lime, onPressed: onAction ?? () {}),
         ],

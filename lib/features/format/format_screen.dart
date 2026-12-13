@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/motion.dart';
 import '../../core/layout.dart';
@@ -684,7 +685,7 @@ class _Preview extends StatelessWidget {
                 bottom: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xCC0A0F1A), borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: const Color(0xCC0A0F1A), borderRadius: BorderRadius.circular(AppRadius.pill)),
                   child: Text(
                     formatDuration(info.duration!),
                     style: AppText.chip.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPhoto),
@@ -841,7 +842,7 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
   /// The address pill at the top.
   Widget _linkPill() {
     return NxGlass(
-      radius: 26,
+      radius: AppRadius.card,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
@@ -858,7 +859,7 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
               _address,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.bodyStrong.copyWith(fontSize: 14),
+              style: AppText.bodyStrong.copyWith(fontSize: AppText.base),
             ),
           ),
         ],
@@ -939,7 +940,7 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: AppText.display,
-                          fontSize: 18,
+                          fontSize: AppText.large,
                           height: 1.3,
                           letterSpacing: -0.2,
                           fontWeight: FontWeight.w600,
@@ -967,7 +968,7 @@ class _SkeletonState extends State<_Skeleton> with TickerProviderStateMixin {
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 shape: const StadiumBorder(),
                 side: BorderSide(color: AppColors.border),
-                textStyle: AppText.chip.copyWith(fontSize: 14),
+                textStyle: AppText.chip.copyWith(fontSize: AppText.base),
               ),
               child: const Text('Cancel'),
             ),
@@ -1625,7 +1626,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                                 foregroundColor: AppColors.lime,
                                 minimumSize: const Size(200, 48),
                                 side: BorderSide(color: AppColors.limeBorder),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
                               ),
                               child: _loadingMore
                                   ? SizedBox(
@@ -1662,7 +1663,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
                   // The size is shown here, before the button, not only in a question afterwards.
                   Text(
                     _playlistSizeLine(n),
-                    style: AppText.metaSmall.copyWith(fontSize: 12),
+                    style: AppText.metaSmall.copyWith(fontSize: AppText.small),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -1687,7 +1688,7 @@ class _PlaylistBodyState extends ConsumerState<_PlaylistBody> {
 /// The look of [NxCard] (solid surface, thin border, radius 24) for the playlist rows, which
 /// are slivers and so cannot sit inside a card widget.
 BoxDecoration _rowsCardDecoration() {
-  final r = BorderRadius.circular(24);
+  final r = BorderRadius.circular(AppRadius.card);
   if (NxGlass.liquid) {
     return BoxDecoration(
       borderRadius: r,
@@ -1756,10 +1757,10 @@ class _PlaylistRow extends StatelessWidget {
               excludeSemantics: true,
               child: InkWell(
                 borderRadius: BorderRadius.only(
-                  topLeft: isFirst ? const Radius.circular(24) : Radius.zero,
-                  bottomLeft: isLast ? const Radius.circular(24) : Radius.zero,
-                  topRight: isFirst && onFormat == null ? const Radius.circular(24) : Radius.zero,
-                  bottomRight: isLast && onFormat == null ? const Radius.circular(24) : Radius.zero,
+                  topLeft: isFirst ? const Radius.circular(AppRadius.card) : Radius.zero,
+                  bottomLeft: isLast ? const Radius.circular(AppRadius.card) : Radius.zero,
+                  topRight: isFirst && onFormat == null ? const Radius.circular(AppRadius.card) : Radius.zero,
+                  bottomRight: isLast && onFormat == null ? const Radius.circular(AppRadius.card) : Radius.zero,
                 ),
                 onTap: onTap,
                 child: Padding(
@@ -1774,7 +1775,7 @@ class _PlaylistRow extends StatelessWidget {
                           children: [
                             Text(
                               entry.title,
-                              style: AppText.body.copyWith(fontSize: 14.5, color: selected ? AppColors.text : AppColors.muted),
+                              style: AppText.body.copyWith(fontSize: AppText.base, color: selected ? AppColors.text : AppColors.muted),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1902,7 +1903,7 @@ class _RangeDialogState extends State<_RangeDialog> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.field,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               border: Border.all(color: AppColors.border),
             ),
             child: TextField(

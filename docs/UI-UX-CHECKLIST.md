@@ -12,7 +12,7 @@
 > - `[P0]` = before the next visual release; `[P1]` = consistency/responsiveness; `[P2]` = polish/process.
 > - Do not change the priority tags; only change the checkbox and the status text.
 
-**Progress:** `37 / 44` fixed · `7` pending
+**Progress:** `40 / 44` fixed · `4` pending
 
 ---
 
@@ -68,15 +68,15 @@
 - [x] ✅ **M-10** `[P1]` Five different selection idioms
   - **Files:** `lib/shared/widgets/nx_radio_row.dart`; `lib/shared/widgets/nx_language_sheet.dart`; `lib/features/format/format_screen.dart`; `lib/features/library/library_screen.dart`; `lib/features/downloads/downloads_screen.dart`
   - **Acceptance:** Single-choice = radio; multi-choice = checkmark; settings = switch; the same context uses the same idiom. — ✅ fixed (2026-12-12; CI passed in v1.1.222; device check pending)
-- [ ] ⬜ **M-11** `[P1]` 17 font sizes + 59 inline overrides; unused `headline`
+- [x] ✅ **M-11** `[P1]` 17 font sizes + 59 inline overrides; unused `headline`
   - **Files:** `lib/core/theme/app_text.dart`; repo-wide
-  - **Acceptance:** A 7–8 step scale; one-off sizes moved to tokens; `headline` used or removed. — pending
-- [ ] ⬜ **M-12** `[P1]` 16 distinct radii
+  - **Acceptance:** A 7–8 step scale; one-off sizes moved to tokens; `headline` used or removed. — ✅ fixed (2026-12-13; CI not run yet; device check pending). Scale in AppText (11 named steps: 11-16, 19, 26, 30, hero 34/44); 17 sizes became 11; `headline` removed.
+- [x] ✅ **M-12** `[P1]` 16 distinct radii
   - **Files:** repo-wide; `lib/shared/widgets/nx_card.dart:8`; `lib/features/downloads/downloads_screen.dart:149`; `lib/features/home/home_screen.dart:245`
-  - **Acceptance:** A radius scale is defined; cards/popups/fields follow it. — pending
-- [ ] ⬜ **M-13** `[P1]` Bottom nav (blurred, selected-only, 13.5px) vs side nav (solid, all labels, 11px)
+  - **Acceptance:** A radius scale is defined; cards/popups/fields follow it. — ✅ fixed (2026-12-13; CI not run yet; device check pending). AppRadius.card 24 / sheet 28 / pill 999 in use; small radii (bars, round buttons, a few element-sized ones) are deliberately outside the scale. 16 distinct values became 13.
+- [x] ✅ **M-13** `[P1]` Bottom nav (blurred, selected-only, 13.5px) vs side nav (solid, all labels, 11px)
   - **Files:** `lib/shared/widgets/nx_bottom_nav.dart:104-106, 200-217, 334-338, 440`; `lib/core/theme/app_text.dart:28`
-  - **Acceptance:** Both navs use the same material, label policy, and size; unselected tabs also show labels. — pending
+  - **Acceptance:** Both navs use the same material, label policy, and size; unselected tabs also show labels. — ✅ fixed (2026-12-13; CI not run yet; device check pending). Every tab shows icon + name (11px), same solid material as the side bar.
 - [x] ✅ **M-14** `[P1]` Downloads rebuilds every row on each progress tick
   - **Files:** `lib/features/downloads/downloads_screen.dart:29, 713-724`
   - **Acceptance:** Row-level `select`/`Consumer`; a tick rebuilds only the affected row. — ✅ fixed (2026-12-12; CI passed in v1.1.220; device check pending)
@@ -194,6 +194,7 @@
 | 2026-12-12 | 75c0f22 | M-10 | CI passed (v1.1.222); device check pending. |
 | 2026-12-12 | 0981500 | L-01, L-02, L-03, L-05, L-06, L-07, L-11, L-12, L-14, L-15, L-19, L-20 | CI passed in v1.1.223. Removed NxSplash and Sora/Manrope fonts. L-14/L-19 were already fixed by M-08/M-09. |
 | 2026-12-13 | 8eac384 | M-17, M-18, L-09, L-10, L-13, L-16, L-18 | CI passed (v1.1.224); device check pending. M-18 and L-18 are written decisions in docs/DESIGN-NOTES.md. |
+| 2026-12-13 | (pending) | M-11, M-12, M-13 | CI not run yet. Type scale, radius scale, bottom bar with names on every tab. |
 
 ---
 

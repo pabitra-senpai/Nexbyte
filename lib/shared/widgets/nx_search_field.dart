@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 
 /// The one search field of the app (Library, "1,000+ more" sites, playlist search).
@@ -75,7 +76,7 @@ class _NxSearchFieldState extends State<NxSearchField> {
       padding: EdgeInsets.fromLTRB(14, 0, hasText ? 2 : 14, 0),
       decoration: BoxDecoration(
         color: AppColors.field,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: AppColors.border, width: 0.5),
       ),
       child: Row(

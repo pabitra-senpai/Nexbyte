@@ -142,7 +142,7 @@ class _StepTimeline extends StatelessWidget {
                         child: Text(
                           '${i + 1}',
                           style: AppText.bodyStrong.copyWith(
-                            fontSize: 14,
+                            fontSize: AppText.base,
                             color: i == 0 ? AppColors.onLime : AppColors.lime,
                           ),
                         ),

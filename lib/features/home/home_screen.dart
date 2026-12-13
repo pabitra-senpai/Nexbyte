@@ -10,6 +10,7 @@ import '../../core/app_config.dart';
 import '../../core/messenger.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_handler.dart';
@@ -266,7 +267,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
                           decoration: BoxDecoration(
                             color: AppColors.field,
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(AppRadius.sheet),
                             border: Border.all(color: AppColors.border, width: 0.5),
                           ),
                           child: Row(
@@ -334,7 +335,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           Expanded(
                             child: Text(
                               hint,
-                              style: AppText.metaSmall.copyWith(fontSize: 12, color: calm ? AppColors.muted : AppColors.warn),
+                              style: AppText.metaSmall.copyWith(fontSize: AppText.small, color: calm ? AppColors.muted : AppColors.warn),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -461,7 +462,7 @@ class _ClipboardPopup extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF141416) : AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: isDark ? const Color(0x52FFFFFF) : AppColors.border),
         ),
         child: Column(
@@ -486,8 +487,8 @@ class _ClipboardPopup extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Link copied', style: AppText.bodyStrong.copyWith(fontSize: 13)),
-                        Text(link, style: AppText.metaSmall.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text('Link copied', style: AppText.bodyStrong.copyWith(fontSize: AppText.compact)),
+                        Text(link, style: AppText.metaSmall.copyWith(fontSize: AppText.small), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     ),
                   ),
@@ -505,7 +506,7 @@ class _ClipboardPopup extends StatelessWidget {
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     shape: const StadiumBorder(),
-                    textStyle: AppText.button.copyWith(fontSize: 13),
+                    textStyle: AppText.button.copyWith(fontSize: AppText.compact),
                   ),
                   child: const Text('Continue'),
                 ),
@@ -527,7 +528,7 @@ class _ClipboardPopup extends StatelessWidget {
                     foregroundColor: AppColors.muted,
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    textStyle: AppText.metaSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                    textStyle: AppText.metaSmall.copyWith(fontSize: AppText.small, fontWeight: FontWeight.w600),
                   ),
                   child: const Text("Don't show again"),
                 ),
@@ -576,7 +577,7 @@ class _ActivePill extends StatelessWidget {
                     decoration: BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
-                  Text('$count active', style: AppText.chip.copyWith(fontSize: 12, color: AppColors.text)),
+                  Text('$count active', style: AppText.chip.copyWith(fontSize: AppText.small, color: AppColors.text)),
                 ],
               ),
             ),
@@ -670,7 +671,7 @@ class _MoreSitesChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(color: AppColors.lime),
           ),
           child: Row(
@@ -701,7 +702,7 @@ class _SiteChip extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: AppColors.border, width: 0.5),
       ),
       child: Row(
@@ -721,7 +722,7 @@ class _SiteChip extends StatelessWidget {
           ),
           if (!on) ...[
             const SizedBox(width: 6),
-            Text('Soon', style: AppText.metaSmall.copyWith(fontSize: 11, color: AppColors.muted)),
+            Text('Soon', style: AppText.metaSmall.copyWith(fontSize: AppText.caption, color: AppColors.muted)),
           ],
         ],
       ),

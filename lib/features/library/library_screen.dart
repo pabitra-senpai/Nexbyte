@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/messenger.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/engine/engine_channel.dart';
@@ -396,7 +397,7 @@ class _SelectionBar extends StatelessWidget {
     );
     final count = Text(
       '$shownSelected of $shownTotal selected${hiddenSelected > 0 ? ' · +$hiddenSelected hidden' : ''}',
-      style: AppText.bodyStrong.copyWith(fontSize: 14),
+      style: AppText.bodyStrong.copyWith(fontSize: AppText.base),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
@@ -434,7 +435,7 @@ class _SelectionBar extends StatelessWidget {
         child: Transform.translate(offset: Offset(0, (1 - t) * 14), child: child),
       ),
       child: NxGlass(
-        radius: 28,
+        radius: AppRadius.sheet,
         blur: 14,
         lifted: true,
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -594,7 +595,7 @@ class _LibraryRow extends ConsumerWidget {
                   children: [
                     Text(
                       item.title,
-                      style: (item.missing ? AppText.bodyStrong.copyWith(color: AppColors.muted) : AppText.bodyStrong).copyWith(fontSize: 15),
+                      style: (item.missing ? AppText.bodyStrong.copyWith(color: AppColors.muted) : AppText.bodyStrong).copyWith(fontSize: AppText.bodySize),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -642,7 +643,7 @@ class _LibraryRow extends ConsumerWidget {
       child: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: selected
               ? Border.all(color: AppColors.lime, width: 1.5)
               : (item.missing ? Border.all(color: AppColors.error.withAlpha(0x66), width: 1.2) : null),

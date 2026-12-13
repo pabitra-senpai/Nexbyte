@@ -3,14 +3,15 @@ import 'dart:ui' show ImageFilter, MaskFilter, BlurStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 import '../../core/motion.dart';
 import 'nx_pressable.dart';
 import 'nx_semantics.dart';
 
-/// The bottom navigation bar: a floating glass pill ("Glass Pill" design). The selected tab
-/// is a solid pill with its name next to the icon; the other tabs show only their icon.
+/// The bottom navigation bar: a floating pill ("Glass Pill" design). Every tab shows its icon and
+/// its name; the selected tab sits on a solid accent pill.
 class NxBottomNav extends StatelessWidget {
   const NxBottomNav({super.key, required this.currentIndex, required this.onTap});
 
@@ -36,13 +37,10 @@ class NxBottomNav extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: _GlassPill(
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               for (var i = 0; i < _pillItems.length; i++)
-                // Only the selected tab may shrink (a very narrow screen or a large font):
-                // its name is then cut with "...", the icons never move out of the bar.
-                _maybeFlexible(
-                  selected: i == currentIndex,
+                // Four equal tabs, each with its icon and its name. A long name is cut with "...".
+                Expanded(
                   child: _PillItem(
                     glyph: _pillItems[i].$1,
                     label: _pillItems[i].$2,
@@ -59,9 +57,6 @@ class NxBottomNav extends StatelessWidget {
       ),
     );
   }
-
-  static Widget _maybeFlexible({required bool selected, required Widget child}) =>
-      selected ? Flexible(child: child) : child;
 }
 
 /// The pill itself: 64 px high, fully rounded, a see-through white gradient with a thin light
@@ -156,7 +151,8 @@ class _PillShadowPainter extends CustomPainter {
   bool shouldRepaint(_PillShadowPainter old) => old.radius != radius || old.brightness != brightness;
 }
 
-/// One tab of the pill. Selected: solid accent pill with icon and name. Not selected: icon only.
+/// One tab of the pill: the icon with its name under it, always. The selected tab sits on a solid
+/// accent pill. Same label policy and size (11) as [NxSideNav].
 class _PillItem extends StatelessWidget {
   const _PillItem({
     required this.glyph,
@@ -186,15 +182,15 @@ class _PillItem extends StatelessWidget {
         child: AnimatedContainer(
           duration: nxMotion(context, 250),
           curve: Curves.ease,
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 15),
+          height: 52,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
             // Same color with zero alpha, so the fade never passes through grey.
             color: selected ? AppColors.lime : AppColors.lime.withAlpha(0),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(26),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: fg),
@@ -205,24 +201,15 @@ class _PillItem extends StatelessWidget {
                   child: CustomPaint(painter: _GlyphPainter(glyph, color ?? fg)),
                 ),
               ),
-              AnimatedSize(
-                duration: nxMotion(context, 250),
-                curve: Curves.ease,
-                alignment: Alignment.centerLeft,
-                child: selected
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          // Capped like the side bar: a huge system font must not push the other tabs out.
-                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                          style: AppText.nav.copyWith(fontSize: 13.5, letterSpacing: 0, color: fg),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                // Capped like the side bar: a huge system font must not push the other tabs out.
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                style: AppText.nav.copyWith(color: fg),
               ),
             ],
           ),
@@ -340,7 +327,7 @@ class NxSideNav extends StatelessWidget {
         child: SizedBox(
           width: width,
           child: NxGlass(
-            radius: 26,
+            radius: AppRadius.card,
             blur: 20,
             lifted: true,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),

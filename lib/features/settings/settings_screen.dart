@@ -11,6 +11,7 @@ import '../../core/backup.dart';
 import '../../core/messenger.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/file_names.dart';
 import '../../core/utils/formatters.dart';
@@ -303,7 +304,7 @@ class SettingsScreen extends ConsumerWidget {
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(24)),
+                    decoration: BoxDecoration(color: AppColors.limeSoft, borderRadius: BorderRadius.circular(AppRadius.card)),
                     child: const Center(child: NxBrandMark(size: 28)),
                   ),
                   const SizedBox(width: 12),
@@ -623,7 +624,7 @@ class _StatusChip extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: checking ? null : onTap,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Center(
@@ -633,7 +634,7 @@ class _StatusChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 color: good ? AppColors.limeSoft : AppColors.bg,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
                 border: Border.all(color: good ? const Color(0x00000000) : AppColors.border, width: 0.5),
               ),
               child: Text(
@@ -699,7 +700,7 @@ class _Row extends StatelessWidget {
                 Text(title, style: (danger ? AppText.body.copyWith(color: AppColors.error) : AppText.body).copyWith(fontWeight: FontWeight.w600)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!, style: AppText.metaSmall.copyWith(fontSize: 12)),
+                  Text(subtitle!, style: AppText.metaSmall.copyWith(fontSize: AppText.small)),
                 ],
               ],
             ),

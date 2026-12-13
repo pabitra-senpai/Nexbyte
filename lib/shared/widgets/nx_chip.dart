@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import 'nx_glass.dart';
 import 'nx_pressable.dart';
@@ -33,7 +34,7 @@ class NxChip extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [AppColors.glassTop, AppColors.glassBottom],
               ),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: active ? AppColors.lime : AppColors.border, width: 0.5),
       ),
       child: Center(widthFactor: 1, child: Text(label, style: AppText.chip.copyWith(color: fg))),
@@ -44,7 +45,7 @@ class NxChip extends StatelessWidget {
       selected: active,
       child: NxPressable(child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Center(widthFactor: 1, child: pill),

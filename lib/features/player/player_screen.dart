@@ -11,6 +11,7 @@ import '../../core/layout.dart';
 import '../../core/messenger.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/thumb_cache.dart';
@@ -374,7 +375,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
   /// Loading / buffering: a small glass puck instead of a bare spinner.
   Widget _spinner() {
     return const NxGlass(
-      radius: 28,
+      radius: AppRadius.sheet,
       blur: 12,
       tint: NxGlass.overMedia,
       padding: EdgeInsets.all(14),
@@ -463,7 +464,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: NxGlass(
-          radius: 24,
+          radius: AppRadius.card,
           blur: 16,
           lifted: true,
           tint: NxGlass.overMedia,
@@ -503,7 +504,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: NxGlass(
-          radius: 28,
+          radius: AppRadius.sheet,
           blur: 16,
           lifted: true,
           shadowDy: -4,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import 'nx_pressable.dart';
 
 /// The app's switch, iOS style: a round pill whose white knob glides across.
@@ -44,7 +45,7 @@ class NxToggle extends StatelessWidget {
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
                 color: value ? AppColors.success : AppColors.radioOff,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: AnimatedAlign(
                 duration: d,
