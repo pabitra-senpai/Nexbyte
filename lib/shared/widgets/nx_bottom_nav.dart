@@ -79,8 +79,16 @@ class _GlassPill extends StatelessWidget {
     final isDark = AppColors.brightness == Brightness.dark;
     const radius = BorderRadius.all(Radius.circular(_radius));
 
+    // Same rule as every other surface (see NxGlass): solid unless the liquid look is on.
+    final solid = !NxGlass.liquid;
     Widget body = DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: solid
+          ? BoxDecoration(
+              borderRadius: radius,
+              color: AppColors.surface,
+              border: Border.all(color: AppColors.border, width: 0.5),
+            )
+          : BoxDecoration(
         borderRadius: radius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -101,7 +109,7 @@ class _GlassPill extends StatelessWidget {
     );
 
     // Blurs the page that scrolls behind the bar, so text under it stays calm and readable.
-    if (NxGlass.blurEnabled) {
+    if (NxGlass.liquid && NxGlass.blurEnabled) {
       body = BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: body);
     }
 
