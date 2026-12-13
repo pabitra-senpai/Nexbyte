@@ -9,6 +9,12 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.228](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.228) - 2026-12-13
+
+- Docs: remove the completed UI/UX checklist (#30)
+
+---
+
 ## [1.1.227](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.227) - 2026-12-13
 
 - The theme switch no longer flashes a half light, half dark frame
