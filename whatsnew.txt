@@ -1,2 +1,0 @@
-- Bottom bar shows the name of every tab
-- One type scale and one corner scale across the app

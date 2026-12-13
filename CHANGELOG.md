@@ -9,6 +9,13 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.225](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.225) - 2026-12-13
+
+- Bottom bar shows the name of every tab
+- One type scale and one corner scale across the app
+
+---
+
 ## [1.1.224](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.224) - 2026-12-13
 
 - Bottom navigation bar is now solid like the side bar
