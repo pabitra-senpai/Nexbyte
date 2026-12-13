@@ -20,6 +20,7 @@ import '../../data/models/media_models.dart';
 import '../../data/platforms/platform_registry.dart';
 import '../../data/platforms/platform_handler.dart';
 import '../../shared/widgets/nx_glass.dart';
+import '../../shared/widgets/nx_shimmer.dart';
 import '../../shared/widgets/widgets.dart';
 import '../downloads/downloads_provider.dart';
 import '../settings/settings_provider.dart';
