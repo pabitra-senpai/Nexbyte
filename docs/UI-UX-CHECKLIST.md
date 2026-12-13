@@ -111,7 +111,7 @@
   - **Acceptance:** Use `excludeSemantics: true` or exclude the child text; each label is announced once. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-04** `[P2]` Possible search label/hint duplicate
   - **Files:** `lib/shared/widgets/nx_search_field.dart:62-70`
-  - **Acceptance:** TalkBack announces the label/hint once. — ✅ fixed (2026-12-13; CI not run yet; device check pending). L-04: the label is added only when it differs from the hint. L-08: version stays in the header, the footer shows name and license only.
+  - **Acceptance:** TalkBack announces the label/hint once. — ✅ fixed (2026-12-13; CI passed in v1.1.226; device check pending). L-04: the label is added only when it differs from the hint. L-08: version stays in the header, the footer shows name and license only.
 - [x] ✅ **L-05** `[P2]` Unused Sora/Manrope (~1.3 MB of 3.1 MB)
   - **Files:** `pubspec.yaml:39-65`
   - **Acceptance:** Unused font families/assets are removed; app size drops. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
@@ -123,7 +123,7 @@
   - **Acceptance:** One source of truth; the fallback version is updated. — ✅ fixed (2026-12-12; CI passed in v1.1.223; device check pending)
 - [x] ✅ **L-08** `[P2]` Version shown twice in Settings
   - **Files:** `lib/features/settings/settings_screen.dart:310, 543`
-  - **Acceptance:** Keep only the header or the footer. — ✅ fixed (2026-12-13; CI not run yet; device check pending). L-04: the label is added only when it differs from the hint. L-08: version stays in the header, the footer shows name and license only.
+  - **Acceptance:** Keep only the header or the footer. — ✅ fixed (2026-12-13; CI passed in v1.1.226; device check pending). L-04: the label is added only when it differs from the hint. L-08: version stays in the header, the footer shows name and license only.
 - [x] ✅ **L-09** `[P2]` Hard-coded dark colors bypass the palette
   - **Files:** `lib/shared/widgets/nx_glass.dart:75`; `lib/features/home/home_screen.dart:455`; `lib/features/downloads/downloads_screen.dart:827`
   - **Acceptance:** Move to tokens or a documented “over media” constant. — ✅ fixed (2026-12-13; CI passed in v1.1.224; device check pending)
@@ -195,7 +195,7 @@
 | 2026-12-12 | 0981500 | L-01, L-02, L-03, L-05, L-06, L-07, L-11, L-12, L-14, L-15, L-19, L-20 | CI passed in v1.1.223. Removed NxSplash and Sora/Manrope fonts. L-14/L-19 were already fixed by M-08/M-09. |
 | 2026-12-13 | 8eac384 | M-17, M-18, L-09, L-10, L-13, L-16, L-18 | CI passed (v1.1.224); device check pending. M-18 and L-18 are written decisions in docs/DESIGN-NOTES.md. |
 | 2026-12-13 | 9c54588 | M-11, M-12, M-13 | CI passed (v1.1.225); device check pending. Type scale, radius scale, bottom bar with names on every tab. |
-| 2026-12-13 | (pending) | L-04, L-08 | CI not run yet. |
+| 2026-12-13 | 22497e2 | L-04, L-08 | CI passed (v1.1.226); device check pending. |
 
 ---
 

@@ -1,2 +1,0 @@
-- Search fields are read once by screen readers
-- Settings shows the version once
