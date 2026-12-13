@@ -1,4 +1,4 @@
-/// The corner radius scale (UI checklist M-12). Surfaces use one of these steps instead of a
+/// The corner radius scale. Surfaces use one of these steps instead of a
 /// number of their own. Tiny radii of bars, dots and icon strokes, and radii that are half of an
 /// element's height (a round button), stay as they are.
 abstract final class AppRadius {

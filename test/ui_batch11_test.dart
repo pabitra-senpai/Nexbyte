@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexbyte/shared/widgets/widgets.dart';
 
-/// UI/UX checklist L-04: a search field is announced with one name, not the label and the hint.
+/// UI fix L-04: a search field is announced with one name, not the label and the hint.
 
 Future<void> _pump(WidgetTester tester, {String? label}) {
   return tester.pumpWidget(MaterialApp(

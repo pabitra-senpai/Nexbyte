@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexbyte/shared/widgets/widgets.dart';
 
-/// UI/UX checklist M-10: one mark for "picked" when several can be picked.
+/// UI fix M-10: one mark for "picked" when several can be picked.
 
 void main() {
   testWidgets('NxSelectMark shows a check only when picked', (tester) async {

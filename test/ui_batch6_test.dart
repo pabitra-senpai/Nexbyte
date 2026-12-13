@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexbyte/core/theme/app_colors.dart';
 import 'package:nexbyte/shared/widgets/widgets.dart';
 
-/// UI/UX checklist M-01 (one input fill) and M-02 (a `success` green token).
+/// UI fixes M-01 (one input fill) and M-02 (a `success` green token).
 
 Color? _fillOf(WidgetTester tester, Finder inside) {
   final box = find

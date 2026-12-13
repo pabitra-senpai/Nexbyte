@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
-/// UI/UX checklist H-02: the update screen can always be left, and fits short screens.
+/// UI fix H-02: the update screen can always be left, and fits short screens.
 
 ReleaseInfo _release(String notes) => ReleaseInfo(
       tag: 'v1.1.0',

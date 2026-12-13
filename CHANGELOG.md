@@ -9,6 +9,12 @@ using the real version number from the Releases page (see [docs/RELEASING.md](do
 
 ---
 
+## [1.1.227](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.227) - 2026-12-13
+
+- The theme switch no longer flashes a half light, half dark frame
+
+---
+
 ## [1.1.226](https://github.com/pabitra-senpai/Nexbyte/releases/tag/v1.1.226) - 2026-12-13
 
 - Search fields are read once by screen readers

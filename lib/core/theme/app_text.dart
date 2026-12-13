@@ -11,7 +11,7 @@ abstract final class AppText {
   static const display = 'Inter';
   static const _b = 'Inter';
 
-  /// The type scale (UI checklist M-11). Every font size in the app is one of these steps; a
+  /// The type scale. Every font size in the app is one of these steps; a
   /// screen that needs another size picks the nearest step instead of writing a number.
   /// Small text: caption 11, small 12, compact 13, base 14, body 15, large 16.
   /// Headings: sheet title 19, title 26, large title 30. Big numbers: hero 34 (update screen), 44 (speed).

@@ -4,7 +4,7 @@ import 'package:nexbyte/core/app_config.dart';
 import 'package:nexbyte/core/theme/app_text.dart';
 import 'package:nexbyte/shared/widgets/widgets.dart';
 
-/// UI/UX checklist Low items: L-07 (version fallback), L-20 (empty state title token).
+/// Low-priority UI fixes L-07 (version fallback), L-20 (empty state title token).
 
 void main() {
   test('L-07: the fallback version is not older than the pubspec base version', () {

@@ -4,7 +4,7 @@ import 'package:nexbyte/core/theme/app_radius.dart';
 import 'package:nexbyte/core/theme/app_text.dart';
 import 'package:nexbyte/shared/widgets/widgets.dart';
 
-/// UI/UX checklist M-13 (every tab of the bottom bar shows its name), M-11 (type scale),
+/// UI fixes M-13 (every tab of the bottom bar shows its name), M-11 (type scale),
 /// M-12 (radius scale).
 
 Future<void> _pumpNav(WidgetTester tester, {required double width, double textScale = 1}) async {

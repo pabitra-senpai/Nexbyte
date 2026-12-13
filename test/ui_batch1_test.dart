@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
-/// UI/UX checklist, first batch: H-01, H-03 and H-04.
+/// First batch of UI fixes: H-01, H-03 and H-04.
 
 void main() {
   testWidgets('H-01: in the light theme the player buttons still use the dark palette', (tester) async {
