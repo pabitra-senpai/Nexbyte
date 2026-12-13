@@ -73,9 +73,12 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
     final changed = _applied != null && _applied != brightness;
     _applied = brightness;
     if (changed) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _rebuildEverything();
-      });
+      // Mark the whole subtree dirty right now, not after the frame: a post-frame
+      // callback paints the new palette over the old one for a single frame (the
+      // const parts of the tree, such as the backdrop, keep their old colors).
+      // Descendants of the element that is building are allowed to be marked
+      // dirty during build, so they rebuild in this very frame.
+      _rebuildEverything();
     }
 
     final isDark = brightness == Brightness.dark;

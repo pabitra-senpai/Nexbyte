@@ -1,0 +1,46 @@
+name: Goldens
+
+# Generates the baseline screenshots for test/golden_test.dart and commits them back to the
+# branch the workflow was run on. Run it from the Actions tab on your feature branch, then push
+# the generated files with your pull request; CI compares against them from then on.
+#
+# The baseline is rendered with the default Flutter test font (not Inter), so it is stable on
+# any machine. A Flutter stable upgrade can change rendering: rerun this workflow and commit the
+# new files if the golden job fails right after an upgrade.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The ref chosen in the Actions dropdown (a branch, not main).
+          ref: ${{ github.ref }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Render the goldens
+        run: flutter test --update-goldens test/golden_test.dart
+
+      - name: Commit the new baselines
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test/goldens
+          if git diff --cached --quiet; then
+            echo "Goldens are already up to date."
+          else
+            git commit -m "test: update golden screenshots"
+            git push
+          fi
