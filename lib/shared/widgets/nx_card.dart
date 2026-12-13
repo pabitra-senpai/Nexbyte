@@ -19,6 +19,6 @@ class NxCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NxGlass(radius: 24, padding: padding, blur: blur, child: child);
+    return NxGlass(radius: AppRadius.card, padding: padding, blur: blur, child: child);
   }
 }
