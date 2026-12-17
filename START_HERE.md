@@ -32,7 +32,7 @@ flutter run        # a real phone, or an emulator with Google APIs
   in-app update check is on. **If you fork**, change them to your own repository.
 - `LICENSE` and `NOTICE`: the project is GPL-3.0; keep both when forking.
 - `README.md`: download and update links point to `pabitra-senpai/Nexbyte`; change them for a fork.
-  The header uses `docs/icon.png` and red badges (`FB2640`) to match the default app icon.
+  The header uses red badges (`FB2640`) to match the default app icon.
 - `whatsnew.txt`: the notes for the next release and the in-app update screen (max 10 lines starting with `- `).
   Write it **before** you push.
 - `CHANGELOG.md`: release history, newest first. Add a section **after** a release succeeded, using the real
