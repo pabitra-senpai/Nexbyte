@@ -156,7 +156,9 @@ void main() {
     });
 
     group('automatic retry', () {
-      setUp(() => DownloadsNotifier.retryDelays = const [Duration(milliseconds: 40), Duration(milliseconds: 40)]);
+      // A full second (not 40 ms) so the queue can settle on a slow test machine before the
+      // retry timer fires: the test is about retrying after a wait, not that the wait is tiny.
+      setUp(() => DownloadsNotifier.retryDelays = const [Duration(seconds: 1), Duration(seconds: 1)]);
       tearDown(() => DownloadsNotifier.retryDelays = const [Duration(seconds: 10), Duration(seconds: 30), Duration(seconds: 90)]);
 
       test('a dropped connection is tried again, then fails after the last retry', () async {
@@ -168,7 +170,7 @@ void main() {
         expect(h.task(a).status, DownloadStatus.queued);
         expect(h.task(a).message, contains('1 of 2'));
 
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await Future<void>.delayed(const Duration(seconds: 2));
         await settle();
         expect(h.task(a).status, DownloadStatus.downloading);
         expect(h.startedIds.where((i) => i == a).length, 2);
@@ -176,7 +178,7 @@ void main() {
         h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
         await settle();
         expect(h.task(a).message, contains('2 of 2'));
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await Future<void>.delayed(const Duration(seconds: 2));
         await settle();
 
         h.engine.emit({'type': 'error', 'taskId': a, 'code': 'network', 'message': 'boom'});
