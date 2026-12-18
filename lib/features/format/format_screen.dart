@@ -542,7 +542,6 @@ class _FormatBodyState extends ConsumerState<_FormatBody> {
                           index: i,
                           url: info.images[i].preview,
                           selected: _selectedImages.contains(i),
-                          downscale: true,
                           onTap: () => _toggleImage(i),
                         ),
                     ],
@@ -669,15 +668,24 @@ class _Preview extends StatelessWidget {
             if (url == null)
               fallback
             else
-              Image.network(
-                url,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                // While the picture loads: a calm placeholder with the same light sweep as the other loading states.
-                loadingBuilder: (context, child, progress) => progress == null
-                    ? child
-                    : NxShimmer(child: ColoredBox(color: AppColors.field)),
-                errorBuilder: (_, __, ___) => fallback,
+              LayoutBuilder(
+                builder: (context, box) {
+                  final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+                  final w = box.maxWidth;
+                  return Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    // Decoded at about the size it is drawn (e.g. 1170 px on a sharp phone), not
+                    // at the picture's own size (often 1280-1920 px wide).
+                    cacheWidth: w.isFinite && w > 0 ? (w * dpr * 1.5).ceil() : null,
+                    // While the picture loads: a calm placeholder with the same light sweep as the other loading states.
+                    loadingBuilder: (context, child, progress) => progress == null
+                        ? child
+                        : NxShimmer(child: ColoredBox(color: AppColors.field)),
+                    errorBuilder: (_, __, ___) => fallback,
+                  );
+                },
               ),
             if (showDuration && info.duration != null)
               Positioned(
@@ -705,7 +713,6 @@ class _ImageTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.fit = BoxFit.cover,
-    this.downscale = false,
   });
 
   final int index;
@@ -713,10 +720,6 @@ class _ImageTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final BoxFit fit;
-
-  /// Small grid tile: decode the picture near the tile size instead of its full size
-  /// (a carousel of large photos used to be decoded at full resolution).
-  final bool downscale;
 
   @override
   Widget build(BuildContext context) {
@@ -745,7 +748,9 @@ class _ImageTile extends StatelessWidget {
                     url,
                     fit: fit,
                     gaplessPlayback: true,
-                    cacheWidth: downscale && w.isFinite && w > 0 ? (w * dpr * 1.5).ceil() : null,
+                    // Near the tile's own size: a grid tile or one big picture is not decoded
+                    // at its full camera or cover resolution.
+                    cacheWidth: w.isFinite && w > 0 ? (w * dpr * 1.5).ceil() : null,
                     errorBuilder: (_, __, ___) => Center(child: Icon(Icons.image_outlined, color: AppColors.muted)),
                   );
                 },
