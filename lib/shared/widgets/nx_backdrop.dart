@@ -69,7 +69,12 @@ class NxBackdropPage extends StatelessWidget {
 
 /// Slowly drifting lime and teal glows on the dark base color.
 class NxBackdrop extends StatefulWidget {
-  const NxBackdrop({super.key});
+  const NxBackdrop({super.key, this.active = true});
+
+  /// false while a full-screen page covers this one (a pushed page with its own backdrop, or
+  /// the player over its black screen): the glow holds still and paints nothing, so the hidden
+  /// backdrop does not take a frame from the page that is on screen.
+  final bool active;
 
   @override
   State<NxBackdrop> createState() => _NxBackdropState();
@@ -113,16 +118,22 @@ class _NxBackdropState extends State<NxBackdrop> with WidgetsBindingObserver {
         (state != AppLifecycleState.paused && state != AppLifecycleState.hidden && state != AppLifecycleState.detached);
   }
 
-  /// Runs only while the app is on screen, animations are on and nothing else is moving (see
-  /// [BackdropMotion.pauseFor]).
+  /// Runs only while the app is on screen, this backdrop is not covered (see [NxBackdrop.active]),
+  /// animations are on and nothing else is moving (see [BackdropMotion.pauseFor]).
   void _syncTimer() {
-    final want = !_reduce && !_underTest && _appVisible && !BackdropMotion.paused.value;
+    final want = !_reduce && !_underTest && widget.active && _appVisible && !BackdropMotion.paused.value;
     if (!want) {
       _timer?.cancel();
       _timer = null;
       return;
     }
     _timer ??= Timer.periodic(_tick, (_) => _phase.value = _now());
+  }
+
+  @override
+  void didUpdateWidget(NxBackdrop old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) _syncTimer();
   }
 
   @override

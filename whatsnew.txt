@@ -1,2 +1,3 @@
 - Removed unused icon files
 - The drifting background now paints 20 times a second on a timer and stops when the app is hidden
+- The shell's background stops drawing while a full-screen page sits on top of it
