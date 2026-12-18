@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -76,55 +75,64 @@ class NxBackdrop extends StatefulWidget {
   State<NxBackdrop> createState() => _NxBackdropState();
 }
 
-class _NxBackdropState extends State<NxBackdrop> with SingleTickerProviderStateMixin {
+class _NxBackdropState extends State<NxBackdrop> with WidgetsBindingObserver {
   final _phase = ValueNotifier<double>(0);
-  Ticker? _ticker;
+  Timer? _timer;
+
+  /// The glow drifts once in 28 seconds, so it only needs a few pictures a second: a soft
+  /// light moving a fraction of a pixel per tick looks the same at 20 as at 60. A timer (not a
+  /// ticker) means no frame is asked for between ticks, so the phone can rest its display and
+  /// the backdrop is not painted again for nothing (it used to hold every vsync awake for a
+  /// 33-paint-a-second drift that nobody touches).
+  static const _tick = Duration(milliseconds: 50);
 
   /// Fixed under test: the shared stopwatch would start the glow at a slightly different
   /// place in every run, which no golden screenshot could match.
   double _now() => _underTest ? 0.0 : (_clock.elapsedMicroseconds / 1e6 / _periodSeconds) % 1.0;
-
-  /// The glow drifts once in 28 seconds, so 30 frames a second look the same as 60 but
-  /// repaint the background (and every frosted card on top of it) half as often.
-  int _lastPaintMs = -1000;
 
   bool _reduce = false;
 
   @override
   void initState() {
     super.initState();
-    BackdropMotion.paused.addListener(_syncTicker);
+    WidgetsBinding.instance.addObserver(this);
+    BackdropMotion.paused.addListener(_syncTimer);
     _phase.value = _now();
-    _ticker = createTicker((_) {
-      final ms = _clock.elapsedMilliseconds;
-      if (ms - _lastPaintMs < 30) return;
-      _lastPaintMs = ms;
-      _phase.value = _now();
-    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    _syncTicker();
+    _syncTimer();
   }
 
-  /// Runs only when nothing else is moving and animations are on.
-  void _syncTicker() {
-    final ticker = _ticker;
-    if (ticker == null) return;
-    if (_reduce || _underTest || BackdropMotion.paused.value) {
-      if (ticker.isActive) ticker.stop();
-    } else if (!ticker.isActive) {
-      ticker.start();
+  bool get _appVisible {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == null ||
+        (state != AppLifecycleState.paused && state != AppLifecycleState.hidden && state != AppLifecycleState.detached);
+  }
+
+  /// Runs only while the app is on screen, animations are on and nothing else is moving (see
+  /// [BackdropMotion.pauseFor]).
+  void _syncTimer() {
+    final want = !_reduce && !_underTest && _appVisible && !BackdropMotion.paused.value;
+    if (!want) {
+      _timer?.cancel();
+      _timer = null;
+      return;
     }
+    _timer ??= Timer.periodic(_tick, (_) => _phase.value = _now());
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _syncTimer();
+
+  @override
   void dispose() {
-    BackdropMotion.paused.removeListener(_syncTicker);
-    _ticker?.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    BackdropMotion.paused.removeListener(_syncTimer);
+    _timer?.cancel();
     _phase.dispose();
     super.dispose();
   }
