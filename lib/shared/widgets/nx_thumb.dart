@@ -15,6 +15,29 @@ IconData kindIcon(MediaKind kind) => switch (kind) {
       MediaKind.image => Icons.image_outlined,
     };
 
+/// The preview sides (pixels on the saved file) the phone can be asked for, smallest first.
+const List<int> kThumbPreviewSteps = [256, 384, 512, 768, 1024];
+
+const int kThumbPreviewMin = 256;
+const int kThumbPreviewMax = 1024;
+
+/// Preview side (pixels) to ask for a tile whose longer side is [longSide] dp on a [dpr] screen.
+///
+/// A row of 60-68 dp keeps the old 256 px preview (so it stays as light as before); a larger
+/// tile (a Recent card, the player's cover, a download's picture) gets a larger preview instead
+/// of that same 256 px one stretched over it, which looked soft on a sharp screen.
+/// The answer is rounded up to one of [kThumbPreviewSteps], so neighbouring tile sizes share
+/// one preview and a saved picture is not decoded again for a few pixels more.
+int thumbPreviewSize(double longSide, double dpr) {
+  if (!longSide.isFinite || longSide <= 0 || !dpr.isFinite || dpr <= 0) return kThumbPreviewMin;
+  // A little headroom: BoxFit.cover crops, so the picture is drawn a bit wider than the tile.
+  final px = longSide * dpr * 1.1;
+  for (final step in kThumbPreviewSteps) {
+    if (px <= step) return step;
+  }
+  return kThumbPreviewMax;
+}
+
 /// Thumbnail with an icon fallback (used when there is no URL or it cannot be loaded).
 /// The picture is saved on the phone (see [ThumbCache]), so it also shows without internet.
 class NxThumb extends StatefulWidget {
@@ -51,8 +74,8 @@ class NxThumb extends StatefulWidget {
 }
 
 class _NxThumbState extends State<NxThumb> {
-  late Future<dynamic> _future;
-  static const _previewSize = 256;
+  Future<dynamic>? _future;
+  int _preview = kThumbPreviewMin;
 
   // A picture that could not be loaded (no internet, a slow link) is tried again by itself:
   // after a short wait, and at once when the connection comes back. Before, the first failure
@@ -65,7 +88,26 @@ class _NxThumbState extends State<NxThumb> {
   void initState() {
     super.initState();
     ThumbCache.retryTick.addListener(_onRetryTick);
-    _future = _track(_resolve());
+    // A saved picture waits for didChangeDependencies, where the screen's pixel ratio is known.
+    if (!widget._fromFile) _future = _track(_resolve());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget._fromFile) return;
+    final size = _targetPreview();
+    if (_future == null || size != _preview) {
+      _preview = size;
+      _future = _track(_resolve());
+    }
+  }
+
+  /// The preview side this tile asks for, from its own size and the screen's pixel ratio.
+  int _targetPreview() {
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+    final side = widget.width > widget.height ? widget.width : widget.height;
+    return thumbPreviewSize(side, dpr);
   }
 
   @override
@@ -111,12 +153,19 @@ class _NxThumbState extends State<NxThumb> {
     if (old.url != widget.url || old.localUri != widget.localUri || old.localPath != widget.localPath) {
       _retryTimer?.cancel();
       _attempt = 0;
+      if (widget._fromFile) _preview = _targetPreview();
       _future = _track(_resolve());
+    } else if (widget._fromFile) {
+      final size = _targetPreview();
+      if (size != _preview) {
+        _preview = size;
+        _future = _track(_resolve());
+      }
     }
   }
 
   Future<dynamic> _resolve() {
-    if (widget._fromFile) return LocalThumbs.get(widget.localUri ?? '', widget.localPath, size: _previewSize);
+    if (widget._fromFile) return LocalThumbs.get(widget.localUri ?? '', widget.localPath, size: _preview);
     final u = widget.url;
     if (u == null || u.isEmpty) return Future.value(null);
     return ThumbCache.get(u);
@@ -134,11 +183,11 @@ class _NxThumbState extends State<NxThumb> {
     Widget content;
     if (widget._fromFile) {
       final uri = widget.localUri ?? '';
-      final ready = LocalThumbs.peek(uri, widget.localPath, _previewSize);
+      final ready = LocalThumbs.peek(uri, widget.localPath, _preview);
       content = ready != null
           ? _bytes(ready, placeholder)
           : FutureBuilder<dynamic>(
-              key: ValueKey('f|$uri|${widget.localPath}'),
+              key: ValueKey('f|$uri|${widget.localPath}|$_preview'),
               future: _future,
               builder: (context, snap) {
                 final data = snap.data;
@@ -191,11 +240,16 @@ class _NxThumbState extends State<NxThumb> {
 
   /// A preview made from the saved file (see [LocalThumbs]).
   Widget _bytes(Uint8List bytes, Widget placeholder) {
+    // The preview can be larger than the tile (see [thumbPreviewSize]): decode it at about the
+    // size it is drawn, not whole, so a big preview in a row does not hold a big bitmap.
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+    final longSide = widget.width > widget.height ? widget.width : widget.height;
     return Image.memory(
       bytes,
-      key: ValueKey(Object.hash(widget.localUri, widget.localPath, bytes.length)),
+      key: ValueKey(Object.hash(widget.localUri, widget.localPath, _preview, bytes.length)),
       fit: BoxFit.cover,
       gaplessPlayback: false,
+      cacheWidth: longSide.isFinite && longSide > 0 ? (longSide * dpr * 1.5).ceil() : null,
       errorBuilder: (_, __, ___) => placeholder,
     );
   }
