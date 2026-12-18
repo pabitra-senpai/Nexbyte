@@ -34,6 +34,13 @@ MediaInfo _info(int count) => MediaInfo(
       ],
     );
 
+/// The bytes behind a memory image. A tile decodes its preview at its own drawn size, which
+/// wraps the provider in a [ResizeImage]; the bytes are still the saved picture's.
+Uint8List _memoryBytes(ImageProvider provider) {
+  final real = provider is ResizeImage ? provider.imageProvider : provider;
+  return (real as MemoryImage).bytes;
+}
+
 /// A valid 1x1 PNG, so Image.memory can really decode it.
 final Uint8List _png = Uint8List.fromList(const [
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
@@ -124,6 +131,42 @@ void main() {
     });
   });
 
+  group('preview size', () {
+    test('a small row keeps the 256 px preview', () {
+      expect(thumbPreviewSize(68, 3.0), 256); // Library row: 68 dp on a 3x screen
+      expect(thumbPreviewSize(60, 2.0), 256); // Downloads row
+    });
+
+    test('a bigger tile asks for a bigger preview so it is not stretched soft', () {
+      expect(thumbPreviewSize(148, 3.0), 512); // Home Recent card: 148 dp wide
+      expect(thumbPreviewSize(148, 2.0), 384);
+      expect(thumbPreviewSize(260, 3.0), 1024); // player cover
+      expect(thumbPreviewSize(600, 3.0), 1024); // never more than the cap
+    });
+
+    test('the next tile size reuses the same preview; only a step up makes a new one', () {
+      expect(thumbPreviewSize(148, 3.0), thumbPreviewSize(150, 3.0));
+      expect(thumbPreviewSize(0, 3.0), 256);
+      expect(thumbPreviewSize(double.nan, 3.0), 256);
+    });
+
+    testWidgets('a big saved-picture tile asks the phone for the larger preview', (t) async {
+      LocalThumbs.clear();
+      final asked = <int>[];
+      LocalThumbs.loader = (uri, path, size) async {
+        asked.add(size);
+        return _png;
+      };
+      t.view.devicePixelRatio = 3.0;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const MaterialApp(
+        home: Scaffold(body: Center(child: NxThumb(width: 148, height: 104, kind: MediaKind.image, localUri: 'content://m/1'))),
+      ));
+      await t.pumpAndSettle();
+      expect(asked, [512]);
+    });
+  });
+
   group('NxThumb on a picture', () {
     setUp(() {
       LocalThumbs.clear();
@@ -145,7 +188,7 @@ void main() {
       await t.pumpAndSettle();
       expect(asked, ['content://m/1']);
       expect(find.byType(Image), findsOneWidget);
-      expect((t.widget<Image>(find.byType(Image)).image as MemoryImage).bytes, _png);
+      expect(_memoryBytes(t.widget<Image>(find.byType(Image)).image), _png);
     });
 
     testWidgets('a card whose file is gone shows the icon, not the cover', (t) async {
@@ -166,11 +209,11 @@ void main() {
 
       await pump(t, card('content://m/1'));
       await t.pumpAndSettle();
-      expect((t.widget<Image>(find.byType(Image)).image as MemoryImage).bytes, _png);
+      expect(_memoryBytes(t.widget<Image>(find.byType(Image)).image), _png);
 
       await pump(t, card('content://m/2'));
       await t.pumpAndSettle();
-      expect((t.widget<Image>(find.byType(Image)).image as MemoryImage).bytes, other);
+      expect(_memoryBytes(t.widget<Image>(find.byType(Image)).image), other);
     });
   });
 }

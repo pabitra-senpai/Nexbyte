@@ -53,5 +53,12 @@ void main() {
       BackdropMotion.pauseFor(const Duration(milliseconds: 200));
       expect(BackdropMotion.paused.value, isFalse);
     });
+
+    testWidgets('the backdrop asks for no frame of its own while nothing moves', (t) async {
+      await t.pumpWidget(host(const NxBackdrop()));
+      await t.pumpAndSettle();
+      expect(t.binding.hasScheduledFrame, isFalse);
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
   });
 }

@@ -11,6 +11,7 @@ import 'package:nexbyte/features/home/home_screen.dart';
 import 'package:nexbyte/features/onboarding/welcome_screen.dart';
 import 'package:nexbyte/features/settings/update_provider.dart';
 import 'package:nexbyte/shared/widgets/app_shell.dart';
+import 'package:nexbyte/shared/widgets/nx_backdrop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
@@ -205,4 +206,37 @@ void main() {
     appRouter.go('/');
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('the shell backdrop rests while a full-screen page covers it', (tester) async {
+    SharedPreferences.setMockInitialValues({'auto_update_engine': false});
+    final prefs = await SharedPreferences.getInstance();
+    firstRunAccepted.value = true;
+    addTearDown(() {
+      appRouter.go('/');
+    });
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      child: const NexbyteApp(),
+    ));
+    await tester.pumpAndSettle();
+    appRouter.go('/');
+    await tester.pumpAndSettle();
+
+    // On a tab the shell's own backdrop is the one drifting.
+    expect(tester.widgetList<NxBackdrop>(find.byType(NxBackdrop)).every((b) => b.active), isTrue);
+
+    // A pushed page (About) draws its own backdrop: the shell's one under it holds still.
+    appRouter.push('/about/privacy');
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<NxBackdrop>(find.byType(NxBackdrop)).any((b) => !b.active), isTrue);
+
+    appRouter.pop();
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<NxBackdrop>(find.byType(NxBackdrop)).every((b) => b.active), isTrue);
+
+    // Leave nothing running for the next test.
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_config.dart';
@@ -25,14 +26,42 @@ class NexbyteApp extends ConsumerStatefulWidget {
 class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObserver {
   Brightness? _applied;
 
+  /// True while the tab shell (Home, Downloads, Library, Settings) is the page on top. The
+  /// other routes draw their own backdrop or an opaque screen (Player), so the shell's glow
+  /// under them is covered and does not need to keep drifting.
+  final _shellOnTop = ValueNotifier<bool>(true);
+
+  static bool _shellIsOnTop() {
+    final config = appRouter.routerDelegate.currentConfiguration;
+    // An imperative push (Format, About, Player) keeps the shell's location in `uri` and sits
+    // on top as an extra match; a tab change or go() replaces the match list instead.
+    if (config.matches.isNotEmpty && config.matches.last is ImperativeRouteMatch) return false;
+    final path = config.uri.path;
+    return path == '/' || path == '/downloads' || path == '/library' || path == '/settings';
+  }
+
+  void _onRouteChanged() {
+    if (!mounted) return;
+    final onTop = _shellIsOnTop();
+    if (onTop == _shellOnTop.value) return;
+    // A route can change in the middle of a build (a redirect): apply it after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _shellOnTop.value = onTop;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _shellOnTop.value = _shellIsOnTop();
+    appRouter.routerDelegate.addListener(_onRouteChanged);
   }
 
   @override
   void dispose() {
+    appRouter.routerDelegate.removeListener(_onRouteChanged);
+    _shellOnTop.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -104,7 +133,14 @@ class _NexbyteAppState extends ConsumerState<NexbyteApp> with WidgetsBindingObse
           },
           child: Stack(
           children: [
-            const Positioned.fill(child: RepaintBoundary(child: NxBackdrop())),
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _shellOnTop,
+                  builder: (context, onTop, _) => NxBackdrop(active: onTop),
+                ),
+              ),
+            ),
             if (child != null) child,
             if (update.blocksApp)
               Positioned.fill(
